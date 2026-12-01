@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.2.2] - Repeated panels, clear polarity and block apertures reach the outline and the mask (not tried on a machine)
+
 - **Every board of a panel is in the cut round the board (fix, changes what is cut):** the outline of a Gerber file with a step and repeat was read as one board, and block apertures, image transforms and old-style millimetre or incremental coordinates were read in the wrong place or left out, without a word. They are put in place now; an outline drawn with clear polarity, or with a part that cannot be placed, is refused (`ISOCAM-OUTLINE-001` and `-002`, explained in the eight languages). The shapes an outline stamps (flashes, macros included) are counted and said.
 - **The openings of a mask made from the copper are every shape of its flashes (fix, changes what is written):** a pad drawn by a macro or by a block aperture was left covered or opened only in part. Flashes of clear polarity open nothing. `mask` and the window refuse a layer with something that is not drawn (`--force`, or the box of the window, writes anyway); the window also showed none of the notes of the layer.
 - **`silk` refuses a layer that is not drawn as its file says (safety):** it wrote the engraving with a warning; `--force` writes it as before.
