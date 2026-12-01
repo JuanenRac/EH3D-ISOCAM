@@ -6,7 +6,7 @@ EH3D-ISOCAM is a working program on a computer: a library (`eh3d_isocam`), a com
 
 ## Capabilities
 
-The official state of each capability is in `REQUIREMENTS.md`. The register has 54 requirements: 44 implemented, 6 prototype, 4 planned and 0 validated. By progress: 44 done, 6 partial, 1 pending and 3 blocked. This page never states a state that `REQUIREMENTS.md` does not.
+The official state of each capability is in `REQUIREMENTS.md`. The register has 55 requirements: 45 implemented, 6 prototype, 4 planned and 0 validated. By progress: 45 done, 6 partial, 1 pending and 3 blocked. This page never states a state that `REQUIREMENTS.md` does not.
 
 ## Open questions
 
@@ -17,7 +17,7 @@ The official state of each capability is in `REQUIREMENTS.md`. The register has 
 
 ## What it needs from other repositories
 
-* `EH3D-CORE-LIBS`, `EH3D-GERBERVIEWER` and `EH3D-COMMON`, as sibling folders at the versions named in the workflows (EH3D-COMMON at the tag v0.3.8; EH3D-GERBERVIEWER at the tag v0.1.0).
+* `EH3D-CORE-LIBS`, `EH3D-GERBERVIEWER` and `EH3D-COMMON`, as sibling folders at the versions named in the workflows (EH3D-COMMON at the tag v0.4.0; EH3D-GERBERVIEWER at the tag v0.1.3).
 * The tool crib program for the CSV table, and the autolevel program for the height map.
 * A milling machine, a board and a person, for the only validation that counts.
 

@@ -15,6 +15,10 @@ use crate::problems::ProblemRules;
 use crate::tolerance::ToleranceScope;
 use crate::transform::{Axis, HolePattern, Layout};
 use crate::units::{parse_length, Unit};
+use eh3d_gerberviewer::compose::Compose;
+
+/// The most that the limits of a composed layer may be.
+pub const MAX_COMPOSE_LIMIT: usize = 10_000_000;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Settings {
@@ -161,6 +165,14 @@ pub struct Settings {
     pub rapid_mm_min: f64,
     /// The largest distance, in mm, between an arc of a layer and the polygon that is drawn for it.
     pub arc_tolerance_mm: f64,
+    /// Whether a layer with clear polarity, block apertures or apertures that are not one solid shape is composed (yes by default); off draws as before and says what it leaves out.
+    pub compose_layers: bool,
+    /// The most commands a file may have once its step and repeat blocks are written out; 0 draws each block once and says so.
+    pub step_repeat_max_commands: usize,
+    /// The most objects of a composed layer.
+    pub compose_max_items: usize,
+    /// The most times a clear shape cuts a shape of a composed layer.
+    pub compose_max_cuts: usize,
     /// Put the cut round the outline (`--outline`) first in a plot of `isolate`.
     pub plot_outline: bool,
     /// The pen of the cut round the outline when it is in the plot; 0 takes the first pen after those of the passes.
@@ -320,6 +332,10 @@ impl Default for Settings {
             min_tool_mm: 0.02,
             rapid_mm_min: 0.0,
             arc_tolerance_mm: 0.005,
+            compose_layers: true,
+            step_repeat_max_commands: Compose::default().max_repeated,
+            compose_max_items: Compose::default().max_items,
+            compose_max_cuts: Compose::default().max_cuts,
             plot_outline: false,
             hpgl_outline_pen: 0,
             hpgl_isolation_pen: 0,
@@ -394,6 +410,25 @@ fn flag(key: &str, v: &str) -> Result<bool, String> {
 }
 
 impl Settings {
+    /// How these settings say a layer is turned into shapes.
+    pub fn compose(&self) -> Compose {
+        Compose {
+            enabled: self.compose_layers,
+            max_repeated: self.step_repeat_max_commands,
+            max_items: self.compose_max_items,
+            max_cuts: self.compose_max_cuts,
+        }
+    }
+
+    /// How a copper layer is read for the pads that open the solder mask: every pad as it is flashed, so that a pad with a hole or with corners keeps its opening; the copies of a
+    /// step and repeat are drawn all the same.
+    pub fn compose_pads(&self) -> Compose {
+        Compose {
+            enabled: false,
+            ..self.compose()
+        }
+    }
+
     /// Sets one value by its key (dashes and underscores are the same). The old short names of the command line are accepted too.
     pub fn set(&mut self, key: &str, v: &str) -> Result<(), String> {
         let key = key.trim().trim_start_matches('-').replace('-', "_");
@@ -550,6 +585,10 @@ impl Settings {
             "min_tool_mm" => self.min_tool_mm = num(key, v)?,
             "rapid_mm_min" => self.rapid_mm_min = num(key, v)?,
             "arc_tolerance_mm" => self.arc_tolerance_mm = num(key, v)?,
+            "compose_layers" => self.compose_layers = flag(key, v)?,
+            "step_repeat_max_commands" => self.step_repeat_max_commands = count(key, v)?,
+            "compose_max_items" => self.compose_max_items = count(key, v)?,
+            "compose_max_cuts" => self.compose_max_cuts = count(key, v)?,
             "plot_outline" => self.plot_outline = flag(key, v)?,
             "hpgl_outline_pen" => self.hpgl_outline_pen = pen(key, v)?,
             "hpgl_isolation_pen" => self.hpgl_isolation_pen = pen(key, v)?,
@@ -716,6 +755,10 @@ max_input_mb = {}
 min_tool_mm = {}
 rapid_mm_min = {}
 arc_tolerance_mm = {}
+compose_layers = {}
+step_repeat_max_commands = {}
+compose_max_items = {}
+compose_max_cuts = {}
 excellon_format = {}
 drill_format = {}
 crib_file = {}
@@ -762,6 +805,10 @@ rubout_ring_order = {}
             self.min_tool_mm,
             self.rapid_mm_min,
             self.arc_tolerance_mm,
+            self.compose_layers,
+            self.step_repeat_max_commands,
+            self.compose_max_items,
+            self.compose_max_cuts,
             self.excellon_format.name(),
             NumberFormat::setting(self.drill_format),
             self.crib_file,
@@ -1137,6 +1184,17 @@ rubout_ring_order = {}
         range("spindle_wait_s", self.spindle_wait_s, 0.0, 60.0)?;
         range("max_input_mb", self.max_input_mb, 1.0, 4096.0)?;
         range("arc_tolerance_mm", self.arc_tolerance_mm, 0.0001, 1.0)?;
+        for (key, value, low) in [
+            ("step_repeat_max_commands", self.step_repeat_max_commands, 0),
+            ("compose_max_items", self.compose_max_items, 1),
+            ("compose_max_cuts", self.compose_max_cuts, 0),
+        ] {
+            if !(low..=MAX_COMPOSE_LIMIT).contains(&value) {
+                return Err(format!(
+                    "{key} is {value}: it must be from {low} to {MAX_COMPOSE_LIMIT}"
+                ));
+            }
+        }
         range("scale_x", self.scale_x, 0.5, 2.0)?;
         range("scale_y", self.scale_y, 0.5, 2.0)?;
         range("offset_x_mm", self.offset_x_mm, -10_000.0, 10_000.0)?;

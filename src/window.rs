@@ -19,7 +19,8 @@ use crate::transform::{Axis, Board};
 use crate::units::Unit;
 use crate::viewport::Viewport;
 use crate::{dxf, filetype};
-use eh3d_gerberviewer::scene::{from_gerber_with, Bounds, Scene, SceneOptions};
+use eh3d_gerberviewer::compose::gerber_scene;
+use eh3d_gerberviewer::scene::{Bounds, Scene, SceneOptions};
 use eh3d_parser_gcode::emit::{header_with_units, sha256_hex, Header};
 use eh3d_parser_gerber::{parse_bytes_with, InputLimits};
 use eh3d_project::manufacturing::{self as suite, JobFile};
@@ -593,6 +594,8 @@ pub struct Layer {
     pub path: PathBuf,
     pub name: String,
     pub scene: Scene,
+    /// The same copper with every pad as it is flashed: what the openings of the solder mask are made from when there is no mask layer.
+    pub pads: Scene,
     pub drawing: Drawing,
     /// The SHA-256 of the bytes the layer was read from: what a program made from it names as its source.
     pub sha256: Option<String>,
@@ -1894,7 +1897,7 @@ impl Window {
 
     /// Writes the openings of the solder mask as a Gerber file: from the mask layer when one is open, else from the pads of the copper layer.
     pub fn export_mask(&mut self, out: &Path) -> bool {
-        let Some(copper) = self.layer.as_ref().map(|l| l.scene.clone()) else {
+        let Some(copper) = self.layer.as_ref().map(|l| l.pads.clone()) else {
             self.status = Status::NoLayer;
             return false;
         };
@@ -1932,12 +1935,11 @@ pub fn read_layer(path: &Path, settings: &Settings) -> Result<Layer, String> {
         max_bytes: board::input_limit(settings),
     };
     let file = parse_bytes_with(text.as_bytes(), &limits).map_err(|e| format!("{name}: {e}"))?;
-    let scene = from_gerber_with(
-        &file,
-        &SceneOptions {
-            arc_tolerance_mm: settings.arc_tolerance_mm,
-        },
-    );
+    let options = SceneOptions {
+        arc_tolerance_mm: settings.arc_tolerance_mm,
+    };
+    let scene = gerber_scene(&file, &options, &settings.compose());
+    let pads = gerber_scene(&file, &options, &settings.compose_pads());
     if scene.shapes.is_empty() {
         return Err(format!("{name}: has nothing to draw"));
     }
@@ -1946,6 +1948,7 @@ pub fn read_layer(path: &Path, settings: &Settings) -> Result<Layer, String> {
         path: path.to_path_buf(),
         name,
         scene,
+        pads,
         drawing,
         sha256,
     })
