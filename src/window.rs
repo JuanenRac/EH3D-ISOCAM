@@ -19,7 +19,6 @@ use crate::transform::{Axis, Board};
 use crate::units::Unit;
 use crate::viewport::Viewport;
 use crate::{dxf, filetype};
-use eh3d_gerberviewer::compose::gerber_scene;
 use eh3d_gerberviewer::scene::{Bounds, Scene, SceneOptions};
 use eh3d_parser_gcode::emit::{header_with_units, sha256_hex, Header};
 use eh3d_parser_gerber::{parse_bytes_with, InputLimits};
@@ -405,6 +404,8 @@ pub enum Status {
     Failed(String),
     Gaps(usize),
     NotDrawn(String),
+    /// The openings of the mask would be missing or wrong.
+    MaskNotDrawn(String),
     Stale,
     BadValue {
         label: Msg,
@@ -508,6 +509,7 @@ impl Status {
             ),
             Status::Gaps(n) => fill(Msg::Gaps.tr(lang), &[n.to_string().as_str()]),
             Status::NotDrawn(why) => fill(Msg::NotDrawn.tr(lang), &[why.as_str()]),
+            Status::MaskNotDrawn(why) => fill(Msg::MaskNotDrawn.tr(lang), &[why.as_str()]),
             Status::Stale => Msg::Stale.tr(lang).to_string(),
             Status::BadValue { label, why } => {
                 fill(Msg::BadValue.tr(lang), &[label.tr(lang), why.as_str()])
@@ -594,8 +596,10 @@ pub struct Layer {
     pub path: PathBuf,
     pub name: String,
     pub scene: Scene,
-    /// The same copper with every pad as it is flashed: what the openings of the solder mask are made from when there is no mask layer.
+    /// Every shape of every flash of the copper: what the openings of the solder mask are made from when there is no mask layer.
     pub pads: Scene,
+    /// The tracks and regions of the copper, which stay covered by such a mask.
+    pub covered: usize,
     pub drawing: Drawing,
     /// The SHA-256 of the bytes the layer was read from: what a program made from it names as its source.
     pub sha256: Option<String>,
@@ -1310,6 +1314,12 @@ impl Window {
                     open_runs: o.open_runs,
                 };
                 self.notes.clear();
+                if o.flashes > 0 {
+                    self.notes.push(fill(
+                        Msg::NoteOutlineFlashes.tr(self.lang),
+                        &[o.flashes.to_string().as_str()],
+                    ));
+                }
                 self.outline = Some(o);
                 self.settle(opened);
                 true
@@ -1897,7 +1907,7 @@ impl Window {
 
     /// Writes the openings of the solder mask as a Gerber file: from the mask layer when one is open, else from the pads of the copper layer.
     pub fn export_mask(&mut self, out: &Path) -> bool {
-        let Some(copper) = self.layer.as_ref().map(|l| l.pads.clone()) else {
+        let Some((pads, covered)) = self.layer.as_ref().map(|l| (l.pads.clone(), l.covered)) else {
             self.status = Status::NoLayer;
             return false;
         };
@@ -1908,9 +1918,23 @@ impl Window {
         if !self.output_allowed(out) {
             return false;
         }
-        match board::mask_job(&copper, mask_scene.as_ref(), settings.mask_margin_mm) {
+        let source = mask_scene.as_ref().unwrap_or(&pads);
+        let mut notes = source.notes.clone();
+        // openings that would leave pads covered or open the wrong places are written only with the box that forces it
+        if !self.force && !notes.is_empty() {
+            self.status = Status::MaskNotDrawn(notes.join("; "));
+            return false;
+        }
+        if mask_scene.is_none() && covered > 0 {
+            notes.push(fill(
+                Msg::NoteMaskCovered.tr(self.lang),
+                &[covered.to_string().as_str()],
+            ));
+        }
+        match board::openings_job(&pads, mask_scene.as_ref(), settings.mask_margin_mm) {
             Ok(job) => {
-                self.notes = job.notes;
+                notes.extend(job.notes);
+                self.notes = notes;
                 self.write_out(out, job.text)
             }
             Err(why) => {
@@ -1938,8 +1962,8 @@ pub fn read_layer(path: &Path, settings: &Settings) -> Result<Layer, String> {
     let options = SceneOptions {
         arc_tolerance_mm: settings.arc_tolerance_mm,
     };
-    let scene = gerber_scene(&file, &options, &settings.compose());
-    let pads = gerber_scene(&file, &options, &settings.compose_pads());
+    let scene = crate::layers::layer_scene(&file, &options, &settings.compose());
+    let pads = crate::layers::pads_scene(&file, &options, &settings.compose());
     if scene.shapes.is_empty() {
         return Err(format!("{name}: has nothing to draw"));
     }
@@ -1948,7 +1972,8 @@ pub fn read_layer(path: &Path, settings: &Settings) -> Result<Layer, String> {
         path: path.to_path_buf(),
         name,
         scene,
-        pads,
+        pads: pads.scene,
+        covered: pads.covered,
         drawing,
         sha256,
     })

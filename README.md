@@ -17,7 +17,7 @@
 
 ---
 
-**Honesty check - what actually runs today:** a Rust library and a command line program (`eh3d-isocam`) with 614 tests that run on a computer: traces the paths of one or several milling tools around the copper of a Gerber layer, clears the leftover copper, chooses the direction, the starting points and the order of the cuts, reads and writes drill files and board outlines, lays a board out for both sides and for a panel, checks the design rules and writes G-code or HP-GL. It has a window (built with `--features gui`) that opens a layer, a drill file, an outline, a mask layer and a table of reference points, turns the board over and repeats it on a panel, draws the copper, the holes, the outline and the paths and writes the same files as the command line, but the window has not been looked at on a screen yet; it has not been tried on a machine and it has not been checked against a collection of real files.
+**Honesty check - what actually runs today:** a Rust library and a command line program (`eh3d-isocam`) with 627 tests that run on a computer: traces the paths of one or several milling tools around the copper of a Gerber layer, clears the leftover copper, chooses the direction, the starting points and the order of the cuts, reads and writes drill files and board outlines, lays a board out for both sides and for a panel, checks the design rules and writes G-code or HP-GL. It has a window (built with `--features gui`) that opens a layer, a drill file, an outline, a mask layer and a table of reference points, turns the board over and repeats it on a panel, draws the copper, the holes, the outline and the paths and writes the same files as the command line, but the window has not been looked at on a screen yet; it has not been tried on a machine and it has not been checked against a collection of real files.
 
 ---
 
@@ -30,7 +30,7 @@
 |---|---|
 | Version | `0.2.1` |
 | Maturity | Scaffolding |
-| Tests | 614 |
+| Tests | 627 |
 | Stack | Rust |
 | On real hardware | Not tried: nothing here has run on a machine |
 
@@ -48,7 +48,7 @@ Each line is one part of this repository and the light says how far it is today.
 | Files and layout | 🟡 | reads and writes drill files and board outlines, lays a board out for both sides and for a panel, adds alignment holes and checks the design rules with the place of every finding; tested on a computer, not with files written by other programs and not on a machine. |
 | Forced isolation, correction, mask | 🟡 | forced paths along the gaps the tool does not fit in, lighter paths, scale and correction from reference points, the solder mask openings, units and the preview of the passes; tested on a computer with generated layers and damaged input, never with real boards, never on a machine, and the correction has not been compared with real measurements of a camera. |
 | Command line | 🟡 | `eh3d-isocam` runs the same functions as the library and prints the result; every error comes back as a message and a non-zero exit code. |
-| Tests | 🟡 | 614 tests pass (`cargo test`), with normal cases, edge cases and damaged input. They include a seeded simulation of a Bungard machine with the travel of its table with injected faults and recovery. |
+| Tests | 🟡 | 627 tests pass (`cargo test`), with normal cases, edge cases and damaged input. They include a seeded simulation of a Bungard machine with the travel of its table with injected faults and recovery. |
 | Security | 🟡 | Plain safe Rust (`forbid(unsafe_code)`): nothing panics on the files it is given and a bad value is an error with its reason; no independent review. |
 | Window | 🟠 | Written (egui, `--features gui`): open or drop a layer, zoom and pan, edit the main parameters, export; its logic is tested and the program of a release draws it to a picture (`--shot`), but nobody has used it on a screen yet. |
 | Real hardware | 🔴 | Not tried: nothing here has been run on a machine. |
@@ -72,11 +72,12 @@ Each line is one part of this repository and the light says how far it is today.
 * **Tolerance for pads, filling by contours, kind of file, DXF and plotter pens** (`tolerance`, `fill`, `src/filetype.rs`, `src/dxf.rs`, `src/hpgl.rs`): `conflict_tolerance_scope = pads` (all by default, as before) keeps the conflict tolerance for the gaps that have a pad beside them, and the thin-copper warning then looks at pads only. `rubout-area OUT [LAYER.gtl] --contour FILE` (or `--area`) fills the closed paths of a file, even-odd so that an inner path is a hole, with back-and-forth lines of `rubout_lines_tool_mm`; with a layer the lines are cut to the copper, the whole tool on copper plus `rubout_fill_margin_mm`. A layer that is really an Excellon, HP-GL or DXF file (or a drill file that is a Gerber layer) is refused by name, and `kind FILE...` says what each file is. `isolate` and `rubout-area` write a DXF drawing for a `.dxf`. `drills IN OUT.plt` plots the holes with a pen for each drill (`hpgl_pen_map = 1:2, 3:1`; the tools it leaves out take the lowest free pens), and `hpgl_pen_speed_cm_s` (0 = the machine's own, the default) writes the pen speed into any plot. `hpgl_isocam_style` (on) writes a plot the way the original program did: a `PA` for each point and lines of about 75 columns ended with CR LF; off writes the compact form.
 * **Two-sided boards and the plain drill file** (`src/hpgl.rs`, `src/drill.rs`, `src/filetype.rs`): `hpgl_shift_negative = no` keeps the coordinates of the board in a plot (negative ones included), so that a plot and a drill file share one origin; `isolate` with `plot_outline = yes` and `--outline FILE` puts the cut round the outline (the tool of `route_tool_mm`) first in the plot, on `hpgl_outline_pen`, with the isolation on `hpgl_isolation_pen`. `--mirror vertical` turns the holes over about the middle of the outline. `ncd_isocam_style = yes` writes a drill file as the Bungard programs do (`M48` and `%`, tools by number, a repeated coordinate left out, CR LF, `M00`) and `ncd_digits` fills the coordinates with zeros in front. A drill file with no `M48` line is known as Excellon. When the plots are shifted, `hpgl_margin_mm` fixes the common shift of the isolation plot and the hole plot of one board, so that they stay aligned. `spindle_wait_s` writes a wait (`G4`) after each spindle start in the G-code.
 * **Lighter paths, scale and correction** (`optimize`, `fiducial`): spikes are taken out and points on a straight line (within `optimize_tolerance_mm`) become one move, on by default (0.01 mm and 0.02 mm, 0 switches them off); the work can be scaled about the centre of the board, and pairs of reference points relative to that centre (where a mark should be and where it was measured) give a similarity (two pairs) or an affine fit (three or more, least squares) that is applied to every path and hole; it is refused when the scale is far from 1 or a mark does not fit.
-* **Solder mask** (`mask`): the openings are written as a Gerber layer, from the mask layer of the design or from the pads of the copper, each grown by `mask_margin_mm`; tracks stay covered.
+* **Solder mask** (`mask`): the openings are written as a Gerber layer, from the mask layer of the design or from the pads of the copper, each grown by `mask_margin_mm`; tracks stay covered. Without a mask layer every shape of every flash is opened (macros, block apertures and the copies of a step and repeat), and `mask` refuses a layer with something that is not drawn unless `--force` is given.
 * **Units and preview** (`eh3d-raster`, `src/preview.rs`): a length may carry `mm`, `mil` or `in`, the G-code can be written in inches, and `preview` draws the passes over the copper as an SVG drawing or as text.
 * **Old-style Gerber layers** (`legacy`): a layer with no format statement (RS-274D, as many older programs write it) is read when its list of apertures is given (`--apertures`, one D code and its size per line) together with its format (`--gerber-format 2.3`, `--gerber-zeros`, `--gerber-units`); it is rewritten as extended Gerber and goes through the normal reader. Tested with hand-written layers, not with files from other programs.
 * **Reading and notices by code (command line):** files are read with a size limit (`--max-bytes N` or `max_input_mb`, 64 MiB by default) and text that is not UTF-8 is read as Latin-1 with a warning (`input-not-utf8`); the notices of the Gerber reader are shown with their stable code and `--hide CODE[,CODE]` leaves out those codes. The note about the lighter paths and the one about the bridges of the cut are printed only when they changed something. `arc_tolerance_mm` sets how closely the arcs of a layer are followed. `min_tool_mm` (0.02 by default) names the thinnest tool any tool setting may have, and a tool below it is refused with the name of the setting; `rapid_mm_min` (0 by default, no estimate) is the speed of the rapid moves, with which `info` adds an estimate of the time of the job (cutting, going down, moving; the spindle wait and the tool changes by hand are not counted). `hpgl_units_per_mm` (40 by default, from 10 to 1000) sets the units of a plot file to the millimetre; the range check of 32767 units follows it (327 mm at 100).
 * **The copper is the layer as it is composed:** every copy of a step and repeat is drawn, clear polarity takes copper away, block apertures are placed at each flash and apertures keep their holes and corners (the composition is that of EH3D-GERBERVIEWER). `compose_layers` (yes), `step_repeat_max_commands` (1000000), `compose_max_items` (1000000) and `compose_max_cuts` (100000) are settings; what cannot be composed (a limit passed, an outline of more than 20000 corners to cut, `compose_layers = no`) is listed as not drawn, and then `isolate` and `rubout-area` with a layer write nothing without `--force`. `silk` cuts round a hole of a region, not along the slit that joins it to its outline. `mask` made from the copper takes the pads as they are flashed, without the composition. A pad left with a hole or with corners counts as a region, so `around_pads_min_mm` does not take it as a pad. A large pour with many clearances makes the grid slower to draw.
+* **Nothing of a panel is left out without a word:** an outline with a step and repeat, a block aperture, an image transform or old-style coordinates is put in place before the cut is worked out; one drawn with clear polarity, or with a part that cannot be placed, is refused. The shapes an outline stamps are counted and said, and `silk` refuses a layer that is not drawn as its file says unless `--force` is given.
 * **Tools from the tool crib** (`src/crib.rs`): `--crib FILE` (or `crib_file`) reads the CSV table that `eh3d-tools` exports, and `--crib-fine N`, `--crib-coarse N` and `--crib-route N` take the tools with those numbers from it: the width an end mill, a V-bit or an engraver cuts with at `depth_mm` becomes `fine_tool_mm` or `coarse_tool_mm` (a V-bit cuts `2 * depth * tan(angle / 2) + crib_vbit_flat_mm` wide, at most its diameter, cut down to a ten-thousandth of a millimetre) and the diameter of an end mill becomes `route_tool_mm`; each replacement is told on the standard error, a drill, a laser or a nozzle is refused, and a tool that is too thin for `min_tool_mm` is refused by the name of the setting. The table is read only when a tool is chosen.
 * **Limits of the machine** (`src/machine.rs`): `machine_profile` (`ccd-mtc`: 495 x 325 mm, `ccd2-mtc`: 325 x 270 mm) or `machine_x_mm` and `machine_y_mm` give the table, `machine_margin_mm` the distance kept from its edges, `machine_max_depth_mm` and `machine_max_rpm` the deepest cut and the fastest spindle. The G-code is walked move by move before it is saved and refused with its line when a move leaves the table, goes too deep or runs the spindle too fast (`--force` writes it anyway and says why); a depth or a speed of the job above the limits is refused when the settings are read. Everything is off by default.
 * **What cannot be judged is stopped:** a program with an unreadable part, a `$` command, a code that moves the origin (`G92`, `G28`, `G53`, `G10`) or blocks after its end does not pass the limits; a spindle started too fast is found even with no move at that speed, and the dry run says when the program stops (`M0`, `M1`) with the spindle on.
@@ -177,6 +178,7 @@ work on the table: --offset-x-mm N  --offset-y-mm N   (every output is moved by 
 ```text
 EH3D-ISOCAM/
 ├── src/
+│   ├── arcs.rs                                  arcs fitted to runs of short moves, within a tolerance
 │   ├── board.rs                                 the steps the command line and the window share
 │   ├── browse.rs                                the list of files of the window that opens a file
 │   ├── clearing.rs                              clearing an area with rings, in the order asked for and cut inside the area
@@ -193,37 +195,51 @@ EH3D-ISOCAM/
 │   ├── heightmap.rs                             the height map of the table, read from the file of EH3D-AUTOLEVEL
 │   ├── hpgl.rs                                  the paths as an HP-GL plot file
 │   ├── lang.rs                                  the words of the window in the eight languages
+│   ├── layers.rs                                the pads of the mask and the outline of the board, with every copy and block in place
 │   ├── machine.rs                               the machine's table, margin, depth and spindle limits, and the check of a program against them
 │   ├── lib.rs                                   the library: what every command uses
 │   ├── main.rs                                  the command line
 │   ├── preview.rs                               the passes drawn as SVG or text
+│   ├── report.rs                                the report before a job, the tools against the crib and the checks
 │   ├── shot.rs                                  the picture mode of the window (--shot): its arguments, read and checked without a screen
+│   ├── silk.rs                                  the silkscreen layer engraved: strokes joined, regions cut round the edge
 │   ├── simulate.rs                              the dry run of a G-code program: time, box, deepest cut and findings in eight languages
 │   ├── toolpath.rs                              the path of the tool of a program for the picture: rapid, plunge and cut by depth
 │   ├── viewport.rs                              zoom and pan of the picture, in plain numbers
 │   └── window.rs                                the state of the window without a screen: layer, parameters, paths, export and status
 ├── tests/
 │   ├── fuzz.rs                                  fuzz tests with a fixed seed: damaged files, cuts and odd numbers
+│   ├── gerber_paths.rs                          tests of the outline, the mask and the silkscreen with repeats, blocks and macros
 │   ├── advanced.rs                              forced isolation, correction, mask, units, preview
 │   ├── cli_reading.rs                           tests of reading files: the size limit, text that is not UTF-8, notices by code
 │   ├── crib.rs                                  tests of the tools taken from the crib
+│   ├── curve_paths.rs                           tests of the arcs fitted to the paths
 │   ├── depth_and_levelling.rs                   tests of steps of depth and of cutting along a height map
 │   ├── excellon_format.rs                       tests of the 2.4 format of the coordinates of a drill file
 │   ├── files.rs                                 tests of the drill and outline files
 │   ├── isocam.rs                                tests of the library and the command line
+│   ├── job_report.rs                            tests of the report before the job and of the crib check
 │   ├── job_safety.rs                            tests of the machine limits and of the dry run
 │   ├── kinds.rs                                 tolerance for pads, contour fills, file kinds, pens, DXF
 │   ├── layout.rs                                tests of both sides, panels, rules and the command line
 │   ├── multi.rs                                 tests of tools, rubout, direction, order and settings
 │   ├── problems.rs                              tests of problem zones, the tolerance and the alignment holes
+│   ├── silkscreen.rs                            tests of the silkscreen layer engraved
 │   ├── readme.rs                                tests that run what the README and the run scripts promise
-│   └── window_cli.rs                            tests that a build without the gui feature stays a command line
+│   ├── window_checks.rs                         tests of the checks and the report in the window
+│   ├── window_cli.rs                            tests that a build without the gui feature stays a command line
+│   ├── reqs.rs                                  tests of the register of requirements
+│   └── project.rs                               tests of the project: branches, out of date, command line and window
 ├── examples/
 │   ├── crib.csv                                 a sample tool crib (CSV) to try --crib with
 │   ├── isocam.cfg                               every setting with its default, to copy and change
 │   └── sample.gtl                               a sample to try the program with
 ├── docs/
 │   ├── architecture.json                        data of the Architecture picture
+│   ├── NOT_YET.md                               good ideas that are left out of this version, with why and when
+│   ├── REQUIREMENTS.md                          the register of requirements: state, evidence and the test of each
+│   ├── SCOPE.md                                 what the program is for, what it will not do and what it never decides
+│   ├── STATUS.md                                what exists, what is missing and what is still open
 │   └── structure.json                           data of the Repository Structure picture
 ├── tools/                                       CI check, README check and the picture tools
 ├── images/                                      banner, window screenshots and the Architecture and Structure pictures
@@ -232,6 +248,7 @@ EH3D-ISOCAM/
 ├── Cargo.toml Cargo.lock                        the workspace and its locked dependencies
 ├── rust-toolchain.toml                          the pinned Rust toolchain
 ├── CHANGELOG.md                                 what changed in each version
+├── AGENTS.md                                    the rules for anyone who changes the repository
 ├── SECURITY.md SUPPORT.md                       how to report a vulnerability and where to ask
 └── CONTRIBUTING.md CODE_OF_CONDUCT.md LICENSE   how to contribute, the code of conduct and the licence
 ```
@@ -260,7 +277,7 @@ To take a picture of the window without opening it by hand, run it with `--shot 
 
 ## 🧪 Testing
 
-The suite has 614 tests (`cargo test`, run on Windows and Linux in the CI). They check the normal cases, the edge cases and damaged input: empty files, garbage and cut files never panic. The CI also runs `cargo fmt --check`, `cargo clippy` with warnings as errors and `python -I tools/ci_validate.py`.
+The suite has 627 tests (`cargo test`, run on Windows and Linux in the CI). They check the normal cases, the edge cases and damaged input: empty files, garbage and cut files never panic. The CI also runs `cargo fmt --check`, `cargo clippy` with warnings as errors and `python -I tools/ci_validate.py`.
 
 ## 🏗️ Build & Release
 
@@ -299,6 +316,7 @@ EH3D-ISOCAM/
 │   ├── heightmap.rs                             the height map of the table, read from the file of EH3D-AUTOLEVEL
 │   ├── hpgl.rs                                  the paths as an HP-GL plot file
 │   ├── lang.rs                                  the words of the window in the eight languages
+│   ├── layers.rs                                the pads of the mask and the outline of the board, with every copy and block in place
 │   ├── machine.rs                               the machine's table, margin, depth and spindle limits, and the check of a program against them
 │   ├── lib.rs                                   the library: what every command uses
 │   ├── main.rs                                  the command line
@@ -312,6 +330,7 @@ EH3D-ISOCAM/
 │   └── window.rs                                the state of the window without a screen: layer, parameters, paths, export and status
 ├── tests/
 │   ├── fuzz.rs                                  fuzz tests with a fixed seed: damaged files, cuts and odd numbers
+│   ├── gerber_paths.rs                          tests of the outline, the mask and the silkscreen with repeats, blocks and macros
 │   ├── advanced.rs                              forced isolation, correction, mask, units, preview
 │   ├── cli_reading.rs                           tests of reading files: the size limit, text that is not UTF-8, notices by code
 │   ├── crib.rs                                  tests of the tools taken from the crib
@@ -364,7 +383,7 @@ EH3D-ISOCAM/
 * The window has not been looked at on a screen; it uses the default settings besides the parameters it shows, and it does not cover the commands `check`, `drc`, `info`, `preview` and `rubout-area`: those stay on the command line.
 * It has not been tried on a machine nor with a collection of real files, and it has had no independent review.
 * The paths are exact to half a cell, not to the curve itself; there is no Voronoi strategy, arcs are not fitted, by decision (a curve is many short moves), a forced path lets a tool wider than the gap touch the copper on both sides, the correction from reference points moves the paths but keeps the size of the tool offset, the scale is about the centre of the board, there is no silkscreen layer, and no board has been milled with these paths.
-* The solder mask follows the pads as drawn (flashed circles, rectangles and obrounds); tracks are left covered, and a negative margin does not shrink a region.
+* The solder mask follows the pads as drawn (every flash, the shapes of a macro or a block aperture included); tracks are left covered, and a negative margin does not shrink a region.
 * The removal of the leftover copper is rings of one wider tool at a distance from the copper: places narrower than that tool keep their copper, and it does not follow the edge of the board.
 * The stretches left out for a narrower tool are decided on a grid with two cells of margin; it prefers cutting a stretch twice to leaving it uncut.
 * Drill files are written in whole mils (the convention of the Bungard programs): a diameter `T1C0.8` with no unit is read as millimetres from 0.2 up and as inches below it; files with slots or routed paths have those left out, with a note. The files written have only been read back by the readers of this suite, not by other programs or machines.

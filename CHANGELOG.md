@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **Every board of a panel is in the cut round the board (fix, changes what is cut):** the outline of a Gerber file with a step and repeat was read as one board, and block apertures, image transforms and old-style millimetre or incremental coordinates were read in the wrong place or left out, without a word. They are put in place now; an outline drawn with clear polarity, or with a part that cannot be placed, is refused (`ISOCAM-OUTLINE-001` and `-002`, explained in the eight languages). The shapes an outline stamps (flashes, macros included) are counted and said.
+- **The openings of a mask made from the copper are every shape of its flashes (fix, changes what is written):** a pad drawn by a macro or by a block aperture was left covered or opened only in part. Flashes of clear polarity open nothing. `mask` and the window refuse a layer with something that is not drawn (`--force`, or the box of the window, writes anyway); the window also showed none of the notes of the layer.
+- **`silk` refuses a layer that is not drawn as its file says (safety):** it wrote the engraving with a warning; `--force` writes it as before.
+- **With `compose_layers = no` the image parameters of a file are said as not applied**, so that the commands that write refuse the layer instead of using it in the wrong place.
+- **13 more tests** of the Rust code, for the above, on synthetic layers.
+
 - **The copper is the layer as it is composed (fix, changes what is cut):** EH3D-GERBERVIEWER is taken at v0.1.3. Every copy of a step and repeat is now isolated (only the first board of a panel was drawn), clear polarity takes copper away, block apertures are placed at each flash and apertures keep their holes and corners, so a layer that was refused for these is isolated when everything in it is drawn.
 - New settings `compose_layers` (yes), `step_repeat_max_commands` (1000000), `compose_max_items` (1000000) and `compose_max_cuts` (100000). Past a limit, or with an outline of more than 20000 corners to cut, what is left is said as not drawn exactly and `isolate` refuses the layer as before.
 - **`rubout-area` with a layer refuses copper that is not drawn (safety):** the notes of the layer were dropped without a word; as in `isolate`, nothing is written without `--force`.

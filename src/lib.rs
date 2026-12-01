@@ -22,6 +22,7 @@ pub mod gui;
 pub mod heightmap;
 pub mod hpgl;
 pub mod lang;
+pub mod layers;
 pub mod machine;
 pub mod preview;
 pub mod report;

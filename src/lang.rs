@@ -231,10 +231,13 @@ pub enum Msg {
     ProjectSaved,
     ProjectStale,
     NoProject,
+    MaskNotDrawn,
+    NoteMaskCovered,
+    NoteOutlineFlashes,
 }
 
 impl Msg {
-    pub const ALL: [Msg; 143] = [
+    pub const ALL: [Msg; 146] = [
         Msg::Open,
         Msg::Export,
         Msg::Compute,
@@ -378,6 +381,9 @@ impl Msg {
         Msg::ProjectSaved,
         Msg::ProjectStale,
         Msg::NoProject,
+        Msg::MaskNotDrawn,
+        Msg::NoteMaskCovered,
+        Msg::NoteOutlineFlashes,
     ];
 
     /// The words in the order English, Spanish, German, French, Italian, Japanese, Chinese, Portuguese.
@@ -1812,6 +1818,36 @@ impl Msg {
                 "先に .eh3d プロジェクトを開いてください",
                 "请先打开 .eh3d 项目",
                 "Abra primeiro um projeto .eh3d",
+            ],
+            Msg::MaskNotDrawn => [
+                "The openings of the mask would be missing or wrong ({0}); tick the box to write anyway",
+                "Faltarían aberturas de la máscara o serían erróneas ({0}); marque la casilla para escribir de todos modos",
+                "Öffnungen der Maske würden fehlen oder falsch sein ({0}); zum Schreiben trotzdem das Kästchen anhaken",
+                "Des ouvertures du masque manqueraient ou seraient fausses ({0}) ; cochez la case pour écrire quand même",
+                "Le aperture della maschera mancherebbero o sarebbero sbagliate ({0}); spunta la casella per scrivere comunque",
+                "マスクの開口が欠けるか誤ったものになります ({0})。それでも書き出すにはチェックを入れてください",
+                "阻焊开窗将缺失或错误 ({0})；勾选此框可强制输出",
+                "Faltariam aberturas da máscara ou estariam erradas ({0}); assinale a caixa para escrever na mesma",
+            ],
+            Msg::NoteMaskCovered => [
+                "{0} tracks and regions of copper stay covered by the mask",
+                "{0} pistas y regiones de cobre quedan cubiertas por la máscara",
+                "{0} Leiterbahnen und Kupferflächen bleiben von der Maske bedeckt",
+                "{0} pistes et régions de cuivre restent couvertes par le masque",
+                "{0} piste e regioni di rame restano coperte dalla maschera",
+                "{0} 本の配線と銅領域はマスクに覆われたままです",
+                "{0} 条走线和铜区域仍被阻焊覆盖",
+                "{0} pistas e regiões de cobre ficam cobertas pela máscara",
+            ],
+            Msg::NoteOutlineFlashes => [
+                "{0} stamped shapes of the outline file are not part of the cut",
+                "{0} formas estampadas del fichero de contorno no forman parte del corte",
+                "{0} gestempelte Formen der Konturdatei gehören nicht zum Schnitt",
+                "{0} formes estampées du fichier de contour ne font pas partie de la découpe",
+                "{0} forme stampate del file di contorno non fanno parte del taglio",
+                "外形ファイルのフラッシュ図形 {0} 個は切断線に含まれません",
+                "外形文件中的 {0} 个闪绘图形不属于切割路径",
+                "{0} formas estampadas do ficheiro de contorno não fazem parte do corte",
             ],
         }
     }

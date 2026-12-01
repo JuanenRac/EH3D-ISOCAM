@@ -6,7 +6,7 @@ EH3D-ISOCAM is a working program on a computer: a library (`eh3d_isocam`), a com
 
 ## Capabilities
 
-The official state of each capability is in `REQUIREMENTS.md`. The register has 55 requirements: 45 implemented, 6 prototype, 4 planned and 0 validated. By progress: 45 done, 6 partial, 1 pending and 3 blocked. This page never states a state that `REQUIREMENTS.md` does not.
+The official state of each capability is in `REQUIREMENTS.md`. The register has 57 requirements: 47 implemented, 6 prototype, 4 planned and 0 validated. By progress: 47 done, 6 partial, 1 pending and 3 blocked. This page never states a state that `REQUIREMENTS.md` does not.
 
 ## Open questions
 
@@ -24,7 +24,7 @@ The official state of each capability is in `REQUIREMENTS.md`. The register has 
 ## Known technical debt and omitted tests
 
 * The paths are exact to half a cell, not to the curve itself, an arc stays within `arc_fit_tolerance_mm` of those paths, and a forced path lets a tool wider than the gap touch the copper on both sides.
-* The solder mask follows the pads as drawn and a negative margin does not shrink a region.
+* The solder mask follows the flashes as drawn and a negative margin does not shrink a region, so a pad drawn by a macro with regions keeps their size.
 * The design rules do not round off the corners of a square pad and do not check the copper against the board edge or the solder mask.
 * Drill files are written in whole mils, and the files written were only read back by the readers of this suite.
 * The drawing of the window is not covered by tests; only its logic is, and no person has looked at it on a screen.

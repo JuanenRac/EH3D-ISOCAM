@@ -121,6 +121,8 @@ pub struct OutlineFile {
     pub closed: Vec<Loop>,
     /// The runs that do not close; they are left out.
     pub open_runs: usize,
+    /// The shapes a Gerber outline stamps (flashes); they are not lines of the cut.
+    pub flashes: usize,
 }
 
 /// Reads the outline of a board from a Gerber outline layer, a DXF drawing or a plot file (by the extension of the name).
@@ -133,6 +135,7 @@ pub fn read_outline_file(path: &Path, s: &Settings) -> Result<OutlineFile, Strin
         name,
         closed: o.closed,
         open_runs: o.open.len(),
+        flashes: crate::layers::outline_flashes(&text),
     })
 }
 
@@ -675,6 +678,22 @@ pub fn mask_job(
         openings: open.shapes.len(),
         notes: open.notes.clone(),
     })
+}
+
+/// The openings of the mask: from the mask layer when there is one, else from the pads of the copper (see [`crate::layers::pads_scene`]), every shape of each.
+pub fn openings_job(
+    pads: &Scene,
+    mask_layer: Option<&Scene>,
+    margin_mm: f64,
+) -> Result<MaskJob, String> {
+    if mask_layer.is_none() && pads.shapes.is_empty() {
+        return Err("the copper has no pads to open".into());
+    }
+    mask_job(
+        &Scene::default(),
+        Some(mask_layer.unwrap_or(pads)),
+        margin_mm,
+    )
 }
 
 #[cfg(test)]

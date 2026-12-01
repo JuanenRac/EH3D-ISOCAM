@@ -17,7 +17,7 @@
 
 ---
 
-**Vérification d'honnêteté - ce qui fonctionne aujourd'hui :** une bibliothèque Rust et un programme en ligne de commande (`eh3d-isocam`) avec 614 tests qui s'exécutent sur un ordinateur : trace les trajets d'une ou de plusieurs fraises autour du cuivre d'une couche Gerber, retire le cuivre restant, choisit le sens, les points de départ et l'ordre des coupes, lit et écrit des fichiers de perçage et des contours de carte, dispose la carte pour les deux faces et pour un panneau, vérifie les règles de conception et écrit du G-code ou du HP-GL. Il a une fenêtre (compilée avec `--features gui`) qui ouvre une couche, un fichier de perçage, un contour, une couche de masque et une table de points de référence, retourne la carte et la répète sur un panneau, dessine le cuivre, les perçages, le contour et les trajets et écrit les mêmes fichiers que la ligne de commande, mais qui n'a pas encore été vue sur un écran ; il n'a pas été essayé sur une machine et n'a pas été vérifié sur une collection de fichiers réels.
+**Vérification d'honnêteté - ce qui fonctionne aujourd'hui :** une bibliothèque Rust et un programme en ligne de commande (`eh3d-isocam`) avec 627 tests qui s'exécutent sur un ordinateur : trace les trajets d'une ou de plusieurs fraises autour du cuivre d'une couche Gerber, retire le cuivre restant, choisit le sens, les points de départ et l'ordre des coupes, lit et écrit des fichiers de perçage et des contours de carte, dispose la carte pour les deux faces et pour un panneau, vérifie les règles de conception et écrit du G-code ou du HP-GL. Il a une fenêtre (compilée avec `--features gui`) qui ouvre une couche, un fichier de perçage, un contour, une couche de masque et une table de points de référence, retourne la carte et la répète sur un panneau, dessine le cuivre, les perçages, le contour et les trajets et écrit les mêmes fichiers que la ligne de commande, mais qui n'a pas encore été vue sur un écran ; il n'a pas été essayé sur une machine et n'a pas été vérifié sur une collection de fichiers réels.
 
 ---
 
@@ -30,7 +30,7 @@
 |---|---|
 | Version | `0.2.1` |
 | Maturité | Échafaudage |
-| Tests | 614 |
+| Tests | 627 |
 | Pile technique | Rust |
 | Sur du matériel réel | Non essayé : rien ici n'a fonctionné sur une machine |
 
@@ -48,7 +48,7 @@ Chaque ligne est une partie de ce dépôt et le feu dit où elle en est aujourd'
 | Fichiers et disposition | 🟡 | lit et écrit des fichiers de perçage et des contours de carte, dispose la carte pour les deux faces et pour un panneau, ajoute des trous d'alignement et vérifie les règles de conception avec l'endroit de chaque constat ; testé sur un ordinateur, pas avec des fichiers écrits par d'autres programmes ni sur une machine. |
 | Isolation forcée, correction, masque | 🟡 | trajets forcés dans les espaces où l'outil ne passe pas, trajets allégés, échelle et correction par points de référence, ouvertures du masque de soudure, unités et aperçu des passes ; testé sur un ordinateur avec des couches générées et des entrées abîmées, jamais avec de vraies cartes ni sur une machine, et la correction n'a pas été comparée à de vraies mesures d'une caméra. |
 | Ligne de commande | 🟡 | `eh3d-isocam` exécute les mêmes fonctions que la bibliothèque et affiche le résultat ; chaque erreur revient sous forme de message et de code de sortie non nul. |
-| Tests | 🟡 | 614 tests passent (`cargo test`), avec des cas normaux, des cas limites et des entrées abîmées. Elles incluent une simulation à graine fixe de une machine Bungard avec la course de sa table, avec pannes injectées et reprise. |
+| Tests | 🟡 | 627 tests passent (`cargo test`), avec des cas normaux, des cas limites et des entrées abîmées. Elles incluent une simulation à graine fixe de une machine Bungard avec la course de sa table, avec pannes injectées et reprise. |
 | Sécurité | 🟡 | Rust sûr et simple (`forbid(unsafe_code)`) : rien ne panique sur les fichiers reçus et une mauvaise valeur est une erreur avec sa raison ; pas de revue indépendante. |
 | Fenêtre | 🟠 | Écrite (egui, `--features gui`) : ouvrir ou déposer une couche, zoom et déplacement, modifier les principaux paramètres, exporter ; sa logique est testée et le programme d'une version la dessine dans une image (`--shot`), mais personne ne l'a encore utilisée sur un écran. |
 | Matériel réel | 🔴 | Non essayé : rien ici n'a été exécuté sur une machine. |
@@ -72,11 +72,12 @@ Chaque ligne est une partie de ce dépôt et le feu dit où elle en est aujourd'
 * **Tolérance pour les pastilles seules, remplissage par contours, type de fichier, DXF et plumes du traceur** (`tolerance`, `fill`, `src/filetype.rs`, `src/dxf.rs`, `src/hpgl.rs`) : `conflict_tolerance_scope = pads` (`all` par défaut, comme avant) réserve la tolérance de conflit aux espaces qui ont une pastille à côté, et l'avertissement de cuivre fin ne regarde alors que les pastilles. `rubout-area OUT [COUCHE.gtl] --contour FICHIER` (ou `--area`) remplit les chemins fermés d'un fichier, pair-impair pour qu'un chemin intérieur soit un trou, avec des lignes en va-et-vient de `rubout_lines_tool_mm` ; avec une couche, les lignes sont coupées au cuivre : tout l'outil sur le cuivre plus `rubout_fill_margin_mm`. Une couche qui est en fait un fichier Excellon, HP-GL ou DXF (ou un fichier de perçage qui est une couche Gerber) est refusée par son nom, et `kind FICHIER...` dit ce qu'est chaque fichier. `isolate` et `rubout-area` écrivent un dessin DXF pour un nom en `.dxf`. `drills ENTRÉE SORTIE.plt` trace les trous avec une plume par foret (`hpgl_pen_map = 1:2, 3:1` ; les forets absents prennent les plumes libres les plus basses), et `hpgl_pen_speed_cm_s` (0 = celle de la machine, par défaut) écrit la vitesse de plume dans tout tracé. `hpgl_isocam_style` (activé) écrit le tracé comme le programme d'origine : un `PA` par point et des lignes d'environ 75 colonnes terminées par CR LF ; désactivé, il écrit la forme compacte.
 * **Cartes double face et fichier de perçage simple** (`src/hpgl.rs`, `src/drill.rs`, `src/filetype.rs`) : `hpgl_shift_negative = no` conserve dans le tracé les coordonnées de la carte (négatives comprises), de sorte que le tracé et le fichier de perçage partagent la même origine ; `isolate` avec `plot_outline = yes` et `--outline FICHIER` place d'abord dans le tracé la coupe autour du contour (avec l'outil de `route_tool_mm`), sur la plume `hpgl_outline_pen`, l'isolation étant sur la plume `hpgl_isolation_pen`. `--mirror vertical` retourne les trous autour du milieu du contour. `ncd_isocam_style = yes` écrit un fichier de perçage comme les programmes Bungard (`M48` et `%`, outils par leur seul numéro, coordonnée répétée omise, CR LF, `M00`) et `ncd_digits` complète les coordonnées par des zéros devant. Un fichier de perçage sans ligne `M48` est reconnu comme Excellon. Quand les tracés sont décalés, `hpgl_margin_mm` fixe le décalage commun du tracé d'isolation et du tracé de perçage d'une carte, pour qu'ils restent alignés. `spindle_wait_s` écrit une attente (`G4`) après chaque démarrage de la broche dans le G-code.
 * **Trajets allégés, échelle et correction** (`optimize`, `fiducial`) : les pointes sont retirées et les points alignés (dans `optimize_tolerance_mm`) deviennent un seul mouvement, activé par défaut (0,01 mm et 0,02 mm ; 0 le désactive) ; le travail peut être mis à l'échelle autour du centre de la carte, et des paires de points de référence relatives à ce centre (où une marque devrait être et où elle a été mesurée) donnent une similitude (deux paires) ou un ajustement affine (trois ou plus, moindres carrés) appliqué à chaque trajet et à chaque trou ; il est refusé quand l'échelle s'écarte beaucoup de 1 ou qu'une marque ne colle pas.
-* **Masque de soudure** (`mask`) : les ouvertures sont écrites comme une couche Gerber, à partir de la couche de masque du dessin ou des pastilles du cuivre, chacune agrandie de `mask_margin_mm` ; les pistes restent couvertes.
+* **Masque de soudure** (`mask`) : les ouvertures sont écrites comme une couche Gerber, à partir de la couche de masque du dessin ou des pastilles du cuivre, chacune agrandie de `mask_margin_mm` ; les pistes restent couvertes. Sans couche de masque, chaque forme de chaque flash est ouverte (macros, ouvertures de bloc et copies d'un step and repeat), et `mask` refuse une couche dont quelque chose n'est pas dessiné sauf avec `--force`.
 * **Unités et aperçu** (`eh3d-raster`, `src/preview.rs`) : une longueur peut porter `mm`, `mil` ou `in`, le G-code peut être écrit en pouces, et `preview` dessine les passes sur le cuivre en dessin SVG ou en texte.
 * **Couches Gerber anciennes** (`legacy`) : une couche sans instruction de format (RS-274D, comme l'écrivent beaucoup d'anciens programmes) est lue quand on donne sa liste d'ouvertures (`--apertures`, un code D et sa taille par ligne) avec son format (`--gerber-format 2.3`, `--gerber-zeros`, `--gerber-units`) ; elle est réécrite en Gerber étendu et passe par le lecteur normal. Testé avec des couches écrites à la main, pas avec des fichiers d'autres programmes.
 * **Lecture et avis par code (ligne de commande) :** les fichiers sont lus avec une limite de taille (`--max-bytes N` ou `max_input_mb`, 64 MiB par défaut) et le texte non UTF-8 est lu comme du Latin-1 avec un avertissement (`input-not-utf8`) ; les avis du lecteur Gerber sont affichés avec leur code stable et `--hide CODE[,CODE]` omet ces codes. La note sur les tracés allégés et celle sur les ponts de la découpe ne sont affichées que lorsqu'elles ont changé quelque chose. `arc_tolerance_mm` fixe la précision avec laquelle les arcs d'une couche sont suivis. `min_tool_mm` (0,02 par défaut) fixe l'outil le plus fin que peut avoir un réglage d'outil, et un outil plus fin est refusé avec le nom du réglage ; `rapid_mm_min` (0 par défaut, pas d'estimation) est la vitesse des déplacements rapides, avec laquelle `info` ajoute une estimation de la durée du travail (coupe, descente, déplacements ; l'attente de la broche et les changements d'outil à la main ne sont pas comptés). `hpgl_units_per_mm` (40 par défaut, de 10 à 1000) fixe les unités d'un fichier de tracé par millimètre ; la vérification de la plage de 32767 unités le suit (327 mm avec 100).
 * **Le cuivre est la couche telle qu'elle est composée :** toutes les copies d'un step and repeat sont dessinées, la polarité claire retire du cuivre, les ouvertures de bloc sont placées à chaque flash et les ouvertures gardent leurs trous et leurs coins (la composition est celle d'EH3D-GERBERVIEWER). `compose_layers` (yes), `step_repeat_max_commands` (1000000), `compose_max_items` (1000000) et `compose_max_cuts` (100000) sont des réglages ; ce qui ne peut pas être composé (une limite dépassée, un contour de plus de 20000 coins à découper, `compose_layers = no`) est signalé comme non dessiné, et alors `isolate` et `rubout-area` avec une couche n'écrivent rien sans `--force`. `silk` découpe autour du trou d'une région, pas le long de la fente qui le relie à son contour. Un `mask` fait à partir du cuivre prend les pastilles telles qu'elles sont flashées, sans la composition. Une pastille qui garde un trou ou des coins compte comme une région, donc `around_pads_min_mm` ne la prend pas pour une pastille. Un grand plan de cuivre avec beaucoup de dégagements rend la grille plus lente à dessiner.
+* **Rien d'un panneau n'est perdu sans le dire :** un contour avec step and repeat, ouverture de bloc, transformation d'image ou anciennes coordonnées est placé avant le calcul de la découpe ; un contour tracé en polarité claire, ou dont une partie ne peut pas être placée, est refusé. Les formes estampées d'un contour sont comptées et signalées, et `silk` refuse une couche qui n'est pas dessinée comme le dit son fichier sauf avec `--force`.
 * **Outils du magasin** (`src/crib.rs`) : `--crib FICHIER` (ou `crib_file`) lit le tableau CSV qu'exporte `eh3d-tools`, et `--crib-fine N`, `--crib-coarse N` et `--crib-route N` y prennent les outils portant ces numéros : la largeur avec laquelle une fraise, une fraise en V ou un graveur coupe à `depth_mm` devient `fine_tool_mm` ou `coarse_tool_mm` (une fraise en V coupe `2 * profondeur * tan(angle / 2) + crib_vbit_flat_mm` de large, au plus son diamètre, arrondie par défaut au dix-millième de millimètre) et le diamètre d'une fraise devient `route_tool_mm` ; chaque remplacement est signalé sur la sortie d'erreur, un foret, un laser ou une buse est refusé, et un outil trop fin pour `min_tool_mm` est refusé avec le nom du réglage. Le tableau n'est lu que lorsqu'un outil est choisi.
 * **Limites de la machine** (`src/machine.rs`) : `machine_profile` (`ccd-mtc` : 495 x 325 mm, `ccd2-mtc` : 325 x 270 mm) ou `machine_x_mm` et `machine_y_mm` donnent la table, `machine_margin_mm` la distance gardée par rapport à ses bords, `machine_max_depth_mm` et `machine_max_rpm` la coupe la plus profonde et la broche la plus rapide. Le G-code est parcouru mouvement par mouvement avant d'être enregistré et refusé avec sa ligne quand un mouvement sort de la table, descend trop ou fait tourner la broche trop vite (`--force` l'écrit quand même et dit pourquoi) ; une profondeur ou une vitesse du travail au-dessus des limites est refusée à la lecture des réglages. Tout est désactivé par défaut.
 * **Ce qui ne peut pas être jugé est arrêté :** un programme avec une partie illisible, une commande `$`, un code qui déplace l'origine (`G92`, `G28`, `G53`, `G10`) ou des blocs après sa fin ne respecte pas les limites ; une broche lancée trop vite est trouvée même sans déplacement à cette vitesse, et la passe à blanc dit quand le programme s'arrête (`M0`, `M1`) broche en marche.
@@ -177,6 +178,7 @@ work on the table: --offset-x-mm N  --offset-y-mm N   (every output is moved by 
 ```text
 EH3D-ISOCAM/
 ├── src/
+│   ├── arcs.rs                                  arcs ajustés à des suites de petits déplacements, avec tolérance
 │   ├── board.rs                                 les étapes que la ligne de commande et la fenêtre partagent
 │   ├── browse.rs                                la liste des fichiers de la fenêtre d'ouverture d'un fichier
 │   ├── clearing.rs                              le dégagement d'une zone par anneaux, dans l'ordre voulu et à l'intérieur de la zone
@@ -193,37 +195,51 @@ EH3D-ISOCAM/
 │   ├── heightmap.rs                             la carte des hauteurs de la table, lue dans le fichier d'EH3D-AUTOLEVEL
 │   ├── hpgl.rs                                  les trajets en fichier de tracé HP-GL
 │   ├── lang.rs                                  les mots de la fenêtre dans les huit langues
+│   ├── layers.rs                                les pastilles du masque et le contour de la carte, chaque copie et bloc en place
 │   ├── machine.rs                               la table, la marge et les limites de profondeur et de broche de la machine, et la vérification d'un programme contre elles
 │   ├── lib.rs                                   la bibliothèque : ce que chaque commande utilise
 │   ├── main.rs                                  la ligne de commande
 │   ├── preview.rs                               les passes dessinées en SVG ou en texte
+│   ├── report.rs                                le rapport avant le travail, les outils face au magasin et les vérifications
 │   ├── shot.rs                                  le mode capture de la fenêtre (--shot) : ses arguments, lus et vérifiés sans écran
+│   ├── silk.rs                                  la sérigraphie gravée : traits reliés, régions coupées le long du bord
 │   ├── simulate.rs                              la passe à blanc d'un programme G-code : durée, parcours, coupe la plus profonde et trouvailles en huit langues
 │   ├── toolpath.rs                              le parcours de l'outil d'un programme pour l'image : rapide, plongée et coupe par profondeur
 │   ├── viewport.rs                              zoom et déplacement de l'image, en simples nombres
 │   └── window.rs                                l'état de la fenêtre sans écran : couche, paramètres, trajets, export et état
 ├── tests/
 │   ├── fuzz.rs                                  tests à graine fixe : fichiers abîmés, coupures et nombres étranges
+│   ├── gerber_paths.rs                          tests du contour, du masque et de la sérigraphie avec répétitions, blocs et macros
 │   ├── advanced.rs                              isolation forcée, correction, masque, unités, aperçu
 │   ├── cli_reading.rs                           tests de lecture des fichiers : la limite de taille, le texte non UTF-8, les avis par code
 │   ├── crib.rs                                  tests des outils pris dans le magasin
+│   ├── curve_paths.rs                           tests des arcs ajustés aux parcours
 │   ├── depth_and_levelling.rs                   tests des passes de profondeur et de la coupe selon une carte des hauteurs
 │   ├── excellon_format.rs                       tests du format 2.4 des coordonnées d'un fichier de perçage
 │   ├── files.rs                                 tests des fichiers de perçage et de contour
 │   ├── isocam.rs                                tests de la bibliothèque et de la ligne de commande
+│   ├── job_report.rs                            tests du rapport avant le travail et de la vérification du magasin
 │   ├── job_safety.rs                            tests des limites de la machine et de la passe à blanc
 │   ├── kinds.rs                                 tolérance pastilles, remplissages, types de fichier, plumes, DXF
 │   ├── layout.rs                                tests du double face, des panneaux, des règles et de la ligne de commande
 │   ├── multi.rs                                 tests des outils, du cuivre restant, du sens, de l'ordre et des réglages
 │   ├── problems.rs                              tests des zones à problème, de la tolérance et des trous d'alignement
+│   ├── silkscreen.rs                            tests de la sérigraphie gravée
 │   ├── readme.rs                                tests qui exécutent ce que promettent le README et les scripts run
-│   └── window_cli.rs                            tests qu'une compilation sans la fonctionnalité gui reste une ligne de commande
+│   ├── window_checks.rs                         tests des vérifications et du rapport dans la fenêtre
+│   ├── window_cli.rs                            tests qu'une compilation sans la fonctionnalité gui reste une ligne de commande
+│   ├── reqs.rs                                  tests du registre des exigences
+│   └── project.rs                               tests du projet : branches, périmé, ligne de commande et fenêtre
 ├── examples/
 │   ├── crib.csv                                 un magasin d'exemple (CSV) pour essayer --crib
 │   ├── isocam.cfg                               tous les réglages avec leur valeur par défaut, à copier et modifier
 │   └── sample.gtl                               un exemple pour essayer le programme
 ├── docs/
 │   ├── architecture.json                        données de l'image d'Architecture
+│   ├── NOT_YET.md                               de bonnes idées hors de cette version, avec pourquoi et quand
+│   ├── REQUIREMENTS.md                          le registre des exigences : état, preuve et test de chacune
+│   ├── SCOPE.md                                 à quoi il sert, ce qu'il ne fera pas et ce qu'il ne décide jamais
+│   ├── STATUS.md                                ce qui existe, ce qui manque et ce qui reste ouvert
 │   └── structure.json                           données de l'image de Structure
 ├── tools/                                       contrôle de la CI et du README et outils d'images
 ├── images/                                      bannière, captures de la fenêtre et images d'Architecture et de Structure
@@ -232,6 +248,7 @@ EH3D-ISOCAM/
 ├── Cargo.toml Cargo.lock                        le workspace et ses dépendances verrouillées
 ├── rust-toolchain.toml                          la toolchain Rust épinglée
 ├── CHANGELOG.md                                 ce qui a changé dans chaque version
+├── AGENTS.md                                    les règles pour qui modifie le dépôt
 ├── SECURITY.md SUPPORT.md                       signaler une vulnérabilité et poser des questions
 └── CONTRIBUTING.md CODE_OF_CONDUCT.md LICENSE   contribuer, code de conduite et licence
 ```
@@ -260,7 +277,7 @@ Pour prendre une capture de la fenêtre sans l'ouvrir à la main, lancez-la avec
 
 ## 🧪 Tests
 
-La suite compte 614 tests (`cargo test`, exécutés sous Windows et Linux dans le CI). Ils vérifient les cas normaux, les cas limites et les entrées abîmées : fichiers vides, bruit et fichiers coupés ne font jamais paniquer. Le CI exécute aussi `cargo fmt --check`, `cargo clippy` avec les avertissements comme erreurs et `python -I tools/ci_validate.py`.
+La suite compte 627 tests (`cargo test`, exécutés sous Windows et Linux dans le CI). Ils vérifient les cas normaux, les cas limites et les entrées abîmées : fichiers vides, bruit et fichiers coupés ne font jamais paniquer. Le CI exécute aussi `cargo fmt --check`, `cargo clippy` avec les avertissements comme erreurs et `python -I tools/ci_validate.py`.
 
 ## 🏗️ Compilation et publication
 
@@ -299,6 +316,7 @@ EH3D-ISOCAM/
 │   ├── heightmap.rs                             la carte des hauteurs de la table, lue dans le fichier d'EH3D-AUTOLEVEL
 │   ├── hpgl.rs                                  les trajets en fichier de tracé HP-GL
 │   ├── lang.rs                                  les mots de la fenêtre dans les huit langues
+│   ├── layers.rs                                les pastilles du masque et le contour de la carte, chaque copie et bloc en place
 │   ├── machine.rs                               la table, la marge et les limites de profondeur et de broche de la machine, et la vérification d'un programme contre elles
 │   ├── lib.rs                                   la bibliothèque : ce que chaque commande utilise
 │   ├── main.rs                                  la ligne de commande
@@ -312,6 +330,7 @@ EH3D-ISOCAM/
 │   └── window.rs                                l'état de la fenêtre sans écran : couche, paramètres, trajets, export et état
 ├── tests/
 │   ├── fuzz.rs                                  tests à graine fixe : fichiers abîmés, coupures et nombres étranges
+│   ├── gerber_paths.rs                          tests du contour, du masque et de la sérigraphie avec répétitions, blocs et macros
 │   ├── advanced.rs                              isolation forcée, correction, masque, unités, aperçu
 │   ├── cli_reading.rs                           tests de lecture des fichiers : la limite de taille, le texte non UTF-8, les avis par code
 │   ├── crib.rs                                  tests des outils pris dans le magasin
@@ -364,7 +383,7 @@ EH3D-ISOCAM/
 * La fenêtre n'a pas été vue sur un écran ; elle utilise les réglages par défaut en dehors des paramètres qu'elle montre, et ne couvre pas les commandes `check`, `drc`, `info`, `preview` et `rubout-area` : elles restent en ligne de commande.
 * Il n'a été essayé ni sur une machine ni avec une collection de fichiers réels, et n'a eu aucune revue indépendante.
 * Les trajets sont exacts à une demi-cellule près, pas à la courbe elle-même ; il n'y a pas de stratégie Voronoï, les arcs ne sont pas ajustés, par choix (une courbe est faite de nombreux petits mouvements), un trajet forcé laisse un outil plus large que l'espace toucher le cuivre des deux côtés, la correction par points de référence déplace les trajets mais garde la taille du décalage de l'outil, l'échelle se fait par rapport au centre de la carte, il n'y a pas de couche de sérigraphie, et aucune carte n'a été fraisée avec ces trajets.
-* Le masque de soudure suit les pastilles telles qu'elles sont dessinées (cercles, rectangles et obronds) ; les pistes restent couvertes et une marge négative ne rétrécit pas une région.
+* Le masque de soudure suit les pastilles telles qu'elles sont dessinées (chaque flash, formes d'une macro ou d'une ouverture de bloc comprises) ; les pistes restent couvertes et une marge négative ne rétrécit pas une région.
 * Le retrait du cuivre restant se fait par anneaux d'un outil plus large à distance du cuivre : les endroits plus étroits que cet outil gardent leur cuivre, et il ne suit pas le bord de la carte.
 * Les tronçons omis pour un outil plus fin sont décidés sur une grille avec deux cellules de marge ; on préfère couper un tronçon deux fois que le laisser non coupé.
 * Les fichiers de perçage sont écrits en millièmes de pouce entiers (convention des programmes Bungard) : un diamètre `T1C0.8` sans unité est lu en millimètres à partir de 0,2 et en pouces en dessous ; les fichiers avec des rainures ou des trajets de détourage les laissent de côté avec une note. Les fichiers écrits n'ont été relus que par les lecteurs de cette suite, pas par d'autres programmes ni machines.
