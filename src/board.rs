@@ -22,8 +22,9 @@ use crate::mask;
 use crate::order::{arrange, Cut};
 use crate::transform::{alignment_pattern, lay_out, Axis, Board};
 use crate::units::Unit;
-use eh3d_gerberviewer::scene::{Bounds, Scene};
+use eh3d_gerberviewer::scene::{Bounds, Scene, Shape};
 use eh3d_parser_gerber::{read_file_limited, InputLimits};
+use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -631,13 +632,44 @@ pub struct MaskJob {
     pub notes: Vec<String>,
 }
 
+/// A region with a hole is one outline with a slit of no width to the hole, walked there and back. The margin round a region is a round pen along its edges, and along a slit it would
+/// open the mask across the hole: those strokes are taken out.
+fn drop_slit_margins(open: &mut Scene, layer: &Scene, margin_mm: f64) {
+    let key =
+        |a: (f64, f64), b: (f64, f64)| [a.0.to_bits(), a.1.to_bits(), b.0.to_bits(), b.1.to_bits()];
+    let mut slits = HashSet::new();
+    for shape in &layer.shapes {
+        if let Shape::Region { pts } = shape {
+            let edges: Vec<_> = (0..pts.len())
+                .map(|i| (pts[i], pts[(i + 1) % pts.len()]))
+                .collect();
+            let walked: HashSet<_> = edges.iter().map(|e| key(e.0, e.1)).collect();
+            slits.extend(
+                edges
+                    .iter()
+                    .filter(|e| walked.contains(&key(e.1, e.0)))
+                    .map(|e| key(e.0, e.1)),
+            );
+        }
+    }
+    open.shapes.retain(|s| match s {
+        Shape::Stroke { x0, y0, x1, y1, w } => {
+            *w != 2.0 * margin_mm || !slits.contains(&key((*x0, *y0), (*x1, *y1)))
+        }
+        _ => true,
+    });
+}
+
 /// The openings of the solder mask, from the mask layer when there is one or from the pads of the copper, `margin_mm` beyond each pad.
 pub fn mask_job(
     copper: &Scene,
     mask_layer: Option<&Scene>,
     margin_mm: f64,
 ) -> Result<MaskJob, String> {
-    let open = mask::openings(copper, mask_layer, margin_mm)?;
+    let mut open = mask::openings(copper, mask_layer, margin_mm)?;
+    if let Some(layer) = mask_layer.filter(|_| margin_mm > 0.0) {
+        drop_slit_margins(&mut open, layer, margin_mm);
+    }
     Ok(MaskJob {
         text: mask::write_gerber(&open)?,
         openings: open.shapes.len(),

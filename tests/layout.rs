@@ -493,9 +493,12 @@ fn copper_that_is_not_drawn_is_not_isolated_unless_forced() {
     )
     .unwrap();
     let out = tmp("isocam_macro.nc");
-    let (ok, _, err) = run(&["isolate", &layer, &out]);
+    // composed, the moire is drawn; without the composition it is not, and nothing is written
+    let (_, _, err) = run(&["isolate", &layer, &out]);
+    assert!(!err.contains("not drawn"), "{err}");
+    let (ok, _, err) = run(&["isolate", &layer, &out, "--compose-layers", "no"]);
     assert!(!ok && err.contains("not drawn"), "{err}");
-    let (ok, _, err) = run(&["isolate", &layer, &out, "--force"]);
+    let (ok, _, err) = run(&["isolate", &layer, &out, "--compose-layers", "no", "--force"]);
     assert!(ok, "{err}");
 }
 
@@ -894,4 +897,199 @@ fn the_cut_gets_bridges_and_the_alignment_holes_come_in_six() {
         "3",
     ]);
     assert!(!ok && err.contains("2 or 6"), "{err}");
+}
+
+// ---- the layer as its file composes it ----
+
+const HEAD: &str = "%FSLAX24Y24*%\n%MOMM*%\n";
+/// A square of copper of 10 mm with a round clearance of 4 mm of diameter in its middle.
+const CLEARED_POUR: &str = "%ADD11C,4.0*%\nG01*\nG36*\nX0Y0D02*\nX100000Y0D01*\nX100000Y100000D01*\nX0Y100000D01*\nX0Y0D01*\nG37*\n%LPC*%\nD11*\nX50000Y50000D03*\n";
+
+fn layer_file(name: &str, body: &str) -> String {
+    let path = tmp(name);
+    std::fs::write(&path, format!("{HEAD}{body}M02*\n")).unwrap();
+    path
+}
+
+fn layer_of(name: &str, body: &str, s: &eh3d_isocam::config::Settings) -> Scene {
+    let path = layer_file(name, body);
+    eh3d_isocam::window::read_layer(std::path::Path::new(&path), s)
+        .unwrap()
+        .scene
+}
+
+fn is_copper(scene: &Scene, x: f64, y: f64) -> bool {
+    scene.shapes.iter().any(|s| match s {
+        Shape::Region { pts } => eh3d_isocam::bitmap::inside_polygon(x, y, pts),
+        Shape::Disc { x: cx, y: cy, r } => (x - cx).hypot(y - cy) <= *r,
+        _ => false,
+    })
+}
+
+#[test]
+fn every_copy_of_a_repeat_and_of_a_block_aperture_is_copper() {
+    let body = "%ADD10C,1.0*%\n%ABD20*%\nD10*\nX0Y0D03*\nX20000Y0D03*\n%AB*%\nD10*\n%SRX3Y2I4.0J3.0*%\nX20000Y20000D03*\n%SR*%\nD20*\nX150000Y100000D03*\n";
+    let scene = layer_of("composed_repeat.gtl", body, &Default::default());
+    assert!(scene.notes.is_empty(), "{:?}", scene.notes);
+    assert_eq!(scene.shapes.len(), 8, "{:?}", scene.shapes);
+    for x in [2.0, 6.0, 10.0] {
+        for y in [2.0, 5.0] {
+            assert!(scene.shapes.contains(&disc(x, y, 0.5)), "{x} {y}");
+        }
+    }
+    for x in [15.0, 17.0] {
+        assert!(scene.shapes.contains(&disc(x, 10.0, 0.5)), "{x}");
+    }
+}
+
+#[test]
+fn a_clearance_in_a_pour_is_not_copper_and_the_tool_goes_round_it() {
+    let s = eh3d_isocam::config::Settings::default();
+    let scene = layer_of("composed_pour.gtl", CLEARED_POUR, &s);
+    assert!(scene.notes.is_empty(), "{:?}", scene.notes);
+    for (x, y, copper) in [
+        (1.0, 1.0, true),
+        (7.5, 5.0, true),
+        (5.0, 5.0, false),
+        (6.5, 5.0, false),
+        (3.5, 5.0, false),
+    ] {
+        assert_eq!(is_copper(&scene, x, y), copper, "({x}, {y})");
+    }
+    let passes =
+        eh3d_isocam::isolate::plan_with_pads(&scene, &s.plan().unwrap(), s.around_pads()).unwrap();
+    assert!(
+        passes
+            .iter()
+            .flat_map(|p| p.paths.iter().chain(p.open.iter()))
+            .flatten()
+            .any(|p| (p.0 - 5.0).hypot(p.1 - 5.0) < 2.0),
+        "no path inside the clearance"
+    );
+}
+
+#[test]
+fn an_outline_with_more_corners_than_can_be_cut_is_said_and_not_taken_as_cut() {
+    let mut body = String::from("%ADD11C,2.0*%\nG01*\nG36*\n");
+    let corners = 20_100;
+    for k in 0..=corners {
+        let a = std::f64::consts::TAU * f64::from(k % corners) / f64::from(corners);
+        let code = if k == 0 { 2 } else { 1 };
+        body.push_str(&format!(
+            "X{}Y{}D0{code}*\n",
+            (100_000.0 * a.cos()).round(),
+            (100_000.0 * a.sin()).round()
+        ));
+    }
+    body.push_str("G37*\n%LPC*%\nD11*\nX100000Y0D03*\n");
+    let scene = layer_of("composed_huge.gtl", &body, &Default::default());
+    assert!(
+        scene.notes.iter().any(|n| n.contains("clear polarity")),
+        "{:?}",
+        scene.notes
+    );
+}
+
+#[test]
+fn isolate_and_the_area_clearing_refuse_what_was_not_composed() {
+    let layer = layer_file("composed_cli.gtl", CLEARED_POUR);
+    let out = tmp("composed_cli.nc");
+    let (ok, _, err) = run(&["isolate", &layer, &out]);
+    assert!(ok, "{err}");
+    let (ok, _, err) = run(&["isolate", &layer, &out, "--compose-max-cuts", "0"]);
+    assert!(!ok && err.contains("not drawn"), "{err}");
+    let lines = tmp("composed_cli_lines.nc");
+    let area = [
+        "rubout-area",
+        lines.as_str(),
+        layer.as_str(),
+        "--area",
+        "0,0,10,10",
+        "--compose-max-cuts",
+        "0",
+    ];
+    let (ok, _, err) = run(&area);
+    assert!(!ok && err.contains("not drawn"), "{err}");
+    let (ok, _, err) = run(&[&area[..], &["--force"]].concat());
+    assert!(ok, "{err}");
+}
+
+#[test]
+fn the_silkscreen_is_cut_round_a_hole_and_not_along_the_slit_to_it() {
+    let s = eh3d_isocam::config::Settings::default();
+    let scene = layer_of("composed_silk.gto", CLEARED_POUR, &s);
+    let e = eh3d_isocam::silk::engrave(&scene, &s).unwrap();
+    let rings = &e.passes[0].paths;
+    assert_eq!(rings.len(), 2, "{rings:?}");
+    for ring in rings {
+        for i in 0..ring.len() {
+            let (a, b) = (ring[i], ring[(i + 1) % ring.len()]);
+            let (x, y) = ((a.0 + b.0) / 2.0, (a.1 + b.1) / 2.0);
+            let on_square = [x, y, 10.0 - x, 10.0 - y].iter().any(|d| d.abs() < 0.001);
+            let on_circle = ((x - 5.0).hypot(y - 5.0) - 2.0).abs() < 0.01;
+            assert!(on_square || on_circle, "a cut through ({x}, {y})");
+        }
+    }
+}
+
+#[test]
+fn the_margin_of_the_mask_does_not_open_the_slit_to_a_hole() {
+    let s = eh3d_isocam::config::Settings::default();
+    let mask = layer_of("composed_mask.gts", CLEARED_POUR, &s);
+    let job = eh3d_isocam::board::mask_job(&Scene::default(), Some(&mask), 0.1).unwrap();
+    let back = eh3d_gerberviewer::scene::from_gerber(&eh3d_parser_gerber::parse(&job.text));
+    let middles: Vec<(f64, f64)> = back
+        .shapes
+        .iter()
+        .filter_map(|shape| match shape {
+            Shape::Stroke { x0, y0, x1, y1, .. } => Some(((x0 + x1) / 2.0, (y0 + y1) / 2.0)),
+            _ => None,
+        })
+        .collect();
+    assert!(middles.len() > 8, "{middles:?}");
+    assert!(
+        middles.iter().all(|m| (m.0 - 8.5).hypot(m.1 - 5.0) > 0.5),
+        "{middles:?}"
+    );
+}
+
+#[test]
+fn a_pad_with_a_hole_keeps_its_opening_of_the_mask() {
+    let layer = layer_file(
+        "composed_pad.gtl",
+        "%ADD10C,2.0X0.5*%\nD10*\nX50000Y50000D03*\n",
+    );
+    let out = tmp("composed_pad.gts");
+    let (ok, said, err) = run(&["mask", &layer, &out]);
+    assert!(ok && said.contains("1 openings"), "{said} {err}");
+    // the copper itself keeps the hole
+    let read =
+        eh3d_isocam::window::read_layer(std::path::Path::new(&layer), &Default::default()).unwrap();
+    assert!(!is_copper(&read.scene, 5.0, 5.0) && is_copper(&read.scene, 5.7, 5.0));
+    assert_eq!(read.pads.shapes, [disc(5.0, 5.0, 1.0)]);
+}
+
+#[test]
+fn the_keys_of_the_composition_are_read_written_and_checked() {
+    use eh3d_isocam::config::Settings;
+    let s = Settings::parse(
+        "compose_layers = no\nstep_repeat_max_commands = 0\ncompose_max_items = 5\ncompose_max_cuts = 7\n",
+    )
+    .unwrap();
+    let c = s.compose();
+    assert_eq!(
+        (c.enabled, c.max_repeated, c.max_items, c.max_cuts),
+        (false, 0, 5, 7)
+    );
+    assert_eq!(Settings::parse(&s.to_text()).unwrap(), s);
+    let d = Settings::default().compose();
+    assert!(d.enabled && !Settings::default().compose_pads().enabled);
+    for bad in [
+        "compose_layers = maybe\n",
+        "step_repeat_max_commands = -1\n",
+        "compose_max_items = 0\n",
+        "compose_max_cuts = 10000001\n",
+    ] {
+        assert!(Settings::parse(bad).is_err(), "{bad}");
+    }
 }

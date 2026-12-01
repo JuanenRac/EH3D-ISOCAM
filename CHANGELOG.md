@@ -4,6 +4,13 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **The copper is the layer as it is composed (fix, changes what is cut):** EH3D-GERBERVIEWER is taken at v0.1.3. Every copy of a step and repeat is now isolated (only the first board of a panel was drawn), clear polarity takes copper away, block apertures are placed at each flash and apertures keep their holes and corners, so a layer that was refused for these is isolated when everything in it is drawn.
+- New settings `compose_layers` (yes), `step_repeat_max_commands` (1000000), `compose_max_items` (1000000) and `compose_max_cuts` (100000). Past a limit, or with an outline of more than 20000 corners to cut, what is left is said as not drawn exactly and `isolate` refuses the layer as before.
+- **`rubout-area` with a layer refuses copper that is not drawn (safety):** the notes of the layer were dropped without a word; as in `isolate`, nothing is written without `--force`.
+- **`silk` and the margin of `mask` follow the real edges:** a region with a hole is cut round both and not along the slit that joins them, and a mask layer with such a region does not open along the slit. A track of a silkscreen that a clear shape cuts becomes a region, cut round its edge.
+- **The openings of a mask made from the copper are those of the pads as they are flashed**, so a pad with a hole or with corners keeps its opening; the copies of a step and repeat are opened too. The notes of the layer the openings come from are printed.
+- **8 more tests** of the Rust code, for the above, on synthetic layers.
+
 ## [0.2.1] - Drill files declare their number format and ask for it when missing, and third-party notices in the packages
 
 - **The workflows take EH3D-COMMON at its tag v0.4.0** instead of a commit; no code changes.

@@ -2,7 +2,8 @@
 // Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
 #![forbid(unsafe_code)]
 
-use eh3d_gerberviewer::scene::{from_gerber_with, SceneOptions};
+use eh3d_gerberviewer::compose::{gerber_scene, Compose};
+use eh3d_gerberviewer::scene::SceneOptions;
 use eh3d_isocam::board::{
     centre_of, drills_job, finish_plot, gcode_program, isolation_plot, mark_rows, mask_job,
     plot_options, plot_outside_table, route_job,
@@ -285,14 +286,20 @@ fn too_large(size: usize, limit: usize) -> String {
     }
 }
 
-/// The shapes of a Gerber layer, with the arc tolerance of the settings.
+/// The shapes of a Gerber layer, composed as the settings say and with their arc tolerance.
 fn scene_of(cli: &Cli, file: &eh3d_parser_gerber::GerberFile) -> eh3d_gerberviewer::scene::Scene {
-    from_gerber_with(
-        file,
-        &SceneOptions {
-            arc_tolerance_mm: cli.settings.arc_tolerance_mm,
-        },
-    )
+    scene_as(cli, file, &cli.settings.compose())
+}
+
+fn scene_as(
+    cli: &Cli,
+    file: &eh3d_parser_gerber::GerberFile,
+    compose: &Compose,
+) -> eh3d_gerberviewer::scene::Scene {
+    let options = SceneOptions {
+        arc_tolerance_mm: cli.settings.arc_tolerance_mm,
+    };
+    gerber_scene(file, &options, compose)
 }
 
 /// The most a settings file may hold; a file of settings is a few lines, so a larger one is not one.
@@ -875,7 +882,7 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
             }
             let (passes, unfixed) =
                 build_passes(&cli, &board, centre_of(&whole), cmd == "isolate")?;
-            // copper that the reader cannot draw (macro apertures, clear polarity, step and repeat) is not isolated: the cutter would go over it
+            // copper that is not drawn as the file says (a macro primitive, a limit of the composition passed) is not isolated: the cutter would go over it
             if cmd == "isolate" && !board.scene.notes.is_empty() && !cli.force {
                 return Err(format!(
                     "the layer has copper that is not drawn, so the paths would be wrong ({}); --force writes anyway",
@@ -1064,6 +1071,18 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
                     Some(l) => Some(scene_of(&cli, &read_layer(&cli, l)?)),
                     None => None,
                 };
+                // lines cut to copper that is not drawn as the file says would go over what is there
+                if let Some(scene) = copper.as_ref().filter(|c| !c.notes.is_empty()) {
+                    if !cli.force {
+                        return Err(format!(
+                            "the layer has copper that is not drawn, so the lines would be wrong ({}); --force writes anyway",
+                            scene.notes.join("; ")
+                        ));
+                    }
+                    for n in &scene.notes {
+                        eprintln!("note: {n}");
+                    }
+                }
                 rubout_contours(
                     &contours,
                     copper.as_ref(),
@@ -1202,11 +1221,15 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
         "mask" => {
             let layer = arg(&cli, 0, "mask needs a copper layer")?;
             let out = arg(&cli, 1, "mask needs an output file")?;
-            let copper = scene_of(&cli, &read_layer(&cli, layer)?);
+            // the openings made from the copper are those of its pads as they are flashed
+            let copper = scene_as(&cli, &read_layer(&cli, layer)?, &s.compose_pads());
             let mask_scene = match &cli.mask_layer {
                 Some(m) => Some(scene_of(&cli, &read_layer(&cli, m)?)),
                 None => None,
             };
+            for n in &mask_scene.as_ref().unwrap_or(&copper).notes {
+                eprintln!("note: {n}");
+            }
             let job = mask_job(&copper, mask_scene.as_ref(), s.mask_margin_mm)?;
             for n in &job.notes {
                 eprintln!("note: {n}");

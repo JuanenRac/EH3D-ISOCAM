@@ -7,6 +7,7 @@ use crate::contour::Loop;
 use crate::isolate::Pass;
 use eh3d_gerberviewer::scene::{Scene, Shape};
 use std::collections::BTreeMap;
+use std::collections::HashMap;
 
 /// Two ends closer than this, in mm, are the same point.
 const JOIN_MM: f64 = 1e-4;
@@ -109,6 +110,33 @@ fn chain(segs: &[Stroke]) -> (Vec<Loop>, Vec<Loop>) {
     (closed, open)
 }
 
+/// The rings of the outline of a region. A region with a hole is one outline with a slit of no width to the hole, walked there and back: cut as it is, the tool would go along the
+/// slit, where the layer has no edge. The outline is split at every corner it passes twice, and what has no inside (the slit itself) is left out.
+fn rings_of(pts: &[(f64, f64)]) -> Vec<Loop> {
+    let key = |p: (f64, f64)| (p.0.to_bits(), p.1.to_bits());
+    let mut rings: Vec<Loop> = Vec::new();
+    let mut path: Loop = Vec::new();
+    let mut place: HashMap<(u64, u64), usize> = HashMap::new();
+    for &p in pts {
+        if let Some(&i) = place.get(&key(p)) {
+            let ring: Loop = path.split_off(i + 1);
+            for q in &ring {
+                place.remove(&key(*q));
+            }
+            if ring.len() >= 2 {
+                rings.push(std::iter::once(path[i]).chain(ring).collect());
+            }
+        } else {
+            place.insert(key(p), path.len());
+            path.push(p);
+        }
+    }
+    if path.len() >= 3 {
+        rings.push(path);
+    }
+    rings
+}
+
 /// The engraving of a silkscreen layer for these settings.
 pub fn engrave(scene: &Scene, s: &Settings) -> Result<Engraving, String> {
     if !(s.silk_tool_mm.is_finite() && s.silk_tool_mm > 0.0) {
@@ -138,7 +166,7 @@ pub fn engrave(scene: &Scene, s: &Settings) -> Result<Engraving, String> {
                 }
                 if p.len() >= 3 {
                     e.regions += 1;
-                    loops.push(p);
+                    loops.extend(rings_of(&p));
                 }
             }
             Shape::Disc { .. } | Shape::Rect { .. } | Shape::Obround { .. } => {
