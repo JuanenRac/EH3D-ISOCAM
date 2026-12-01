@@ -30,7 +30,7 @@
 |---|---|
 | バージョン | `0.2.2` |
 | 成熟度 | 足場 |
-| テスト | 627 |
+| テスト | 631 |
 | 技術スタック | Rust |
 | 実機での動作 | 未試験：ここにあるものは機械で動かしたことがありません |
 
@@ -48,7 +48,7 @@
 | ファイルと配置 | 🟡 | ドリルファイルと基板外形を読み書きし、基板を両面およびパネル用に配置し、位置合わせ穴を追加し、設計ルールを検出位置つきで確認します。コンピュータ上でテスト済みで、他のプログラムが書いたファイルや実機では試していません。 |
 | 強制アイソレーション・補正・マスク | 🟡 | 工具が入らない隙間に沿う強制経路、軽い経路、基準点によるスケールと補正、ソルダーマスクの開口部、単位とパスのプレビュー。生成したレイヤーと破損入力でコンピュータ上でテストしましたが、実際の基板や機械では試しておらず、補正はカメラの実測値と比較していません。 |
 | コマンドライン | 🟡 | `eh3d-isocam` はライブラリと同じ関数を実行して結果を表示します。エラーはメッセージと 0 以外の終了コードで返ります。 |
-| テスト | 🟡 | 627 件のテストが通ります（`cargo test`）。通常ケース、境界ケース、破損入力を含みます。固定シードによるテーブルの移動範囲を持つ Bungard 機のシミュレーション（障害の注入と復旧を含む）も含まれます。 |
+| テスト | 🟡 | 631 件のテストが通ります（`cargo test`）。通常ケース、境界ケース、破損入力を含みます。固定シードによるテーブルの移動範囲を持つ Bungard 機のシミュレーション（障害の注入と復旧を含む）も含まれます。 |
 | セキュリティ | 🟡 | 安全な Rust のみ（`forbid(unsafe_code)`）。受け取ったファイルでパニックせず、不正な値は理由付きのエラーになります。独立したレビューはありません。 |
 | ウィンドウ | 🟠 | 作成済み（egui、`--features gui`）：レイヤーを開くかドロップ、拡大縮小と移動、主なパラメーターの編集、書き出し。ロジックはテスト済みで、リリース版のプログラムが画像に描き出します（`--shot`）が、画面で実際に使った人はまだいません。 |
 | 実機 | 🔴 | 未試験：ここにあるものは機械で実行したことがありません。 |
@@ -81,7 +81,7 @@
 * **工具庫の工具**（`src/crib.rs`）：`--crib ファイル`（または `crib_file`）は `eh3d-tools` が書き出す CSV 表を読み、`--crib-fine N`、`--crib-coarse N`、`--crib-route N` がその番号の工具を取り出します。エンドミル、V ビット、彫刻刃が `depth_mm` の深さで切る幅が `fine_tool_mm` または `coarse_tool_mm` になり（V ビットの幅は `2 * 深さ * tan(角度 / 2) + crib_vbit_flat_mm`、最大でも直径まで、1万分の1ミリ未満は切り捨て）、エンドミルの直径は `route_tool_mm` になります。置き換えのたびに標準エラー出力へ知らせ、ドリル、レーザー、ノズルは拒否され、`min_tool_mm` より細い工具は設定名つきで拒否されます。表は工具を選んだときだけ読みます。
 * **機械の限界**（`src/machine.rs`）：`machine_profile`（`ccd-mtc`：495 x 325 mm、`ccd2-mtc`：325 x 270 mm）または `machine_x_mm` と `machine_y_mm` がテーブルを、`machine_margin_mm` が縁から保つ距離を、`machine_max_depth_mm` と `machine_max_rpm` が最も深い切削と最も速いスピンドルを決めます。G-code は保存の前に動きを一つずつたどり、動きがテーブルから出る、深すぎる、スピンドルが速すぎるときは行番号つきで拒否されます（`--force` なら理由を示して書き出します）。作業の深さや回転数が限界を超える設定は、設定の読み込み時に拒否されます。すべて初期状態では無効です。
 * **判断できないものは止めます：** 読み取れない部分、`$` コマンド、原点を動かすコード（`G92`、`G28`、`G53`、`G10`）、終了後のブロックがあるプログラムは限界の確認を通りません。その回転数で移動がなくても速すぎる主軸の起動を検出し、空運転は主軸が回ったまま停止（`M0`、`M1`）する箇所を知らせます。
-* **プログラムの空運転**（`src/simulate.rs`）：`eh3d-isocam simulate プログラム.nc` は任意の G-code プログラムを動作ごとにたどり、長さ、動く範囲、最も深い切削、時間（送りでの切削、切り込み送りでの下降、`rapid_mm_min` での早送り、`G4` の待ち）を表示し、材料へ入る早送り、スピンドルが止まった切削や送りのない切削、終わらないプログラム、破った機械の限界を行番号つきで挙げます。指摘があれば終了コードは 1 です。報告は 8 言語で出ます。
+* **プログラムの空運転**（`src/simulate.rs`）：`eh3d-isocam simulate プログラム.nc` は任意の G-code プログラムを動作ごとにたどり、長さ、動く範囲、最も深い切削、時間（送りでの切削、切り込み送りでの下降、`rapid_mm_min` での早送り、`G4` の待ち）を表示し、材料へ入る早送り、スピンドルが止まった切削や送りのない切削、終わらないプログラム、破った機械の限界を行番号つきで挙げます。指摘があれば終了コードは 2 です。報告は 8 言語で出ます。
 * **深さの段階と高さマップ**（`src/heightmap.rs`）：`depth_step_mm` は各経路を深さごとに切り直し（閉じた経路はもう一周、開いた経路は戻りながら、工具を持ち上げずに）、`--height-map ファイル`（`heightmap_file`）は EH3D-AUTOLEVEL のマップを読み、各切削の Z をその点でのテーブルの下の深さにし、動きは `heightmap_max_segment_mm` 以下の断片に分けます。測定されていない点があるマップや、平らから離れすぎたテーブル（`heightmap_max_range_mm`）は拒否されます。どちらも初期状態では無効です。
 * **トラック幅から決める深さ**（`src/crib.rs`）：`--crib-fine-width-mm W` は、工具庫の V ビットや彫刻刃が幅 `W` のトラックを切る深さを求めて `depth_mm` とします。工具が切れない幅やエンドミルは拒否されます。
 * **ドリルの短い経路**（`src/drill.rs`）：`drill_order = nearest|optimized`（`--drill-order`）は、工具の順序を保ったまま、各工具の穴を工具の開始点からの短い経路に並べ、`drills` はファイルの順序より移動がどれだけ短いかを知らせます。`file`（初期値）はファイルの順序を保ちます。
@@ -146,7 +146,7 @@ EH3D-ISOCAM は EH3D Fabrication Suite のプログラムの一つです。ラ�
 
 ライブラリは`eh3d_isocam`（`use eh3d_isocam::...`）、コマンドラインは`eh3d-isocam`です。各コマンドは結果を標準出力に表示し、エラーは標準エラー出力に非ゼロの終了コードで報告します。ネットワークアクセスはありません。ヘルプ（`eh3d-isocam help`）の文章は英語です。
 
-終了コードはスイートの規約に従います。実行が成功した場合は 0、作業が失敗した場合（たとえば読めないファイル）は 1、コマンドラインの使い方が誤っている場合（未知のコマンドやオプション、コマンドに必要なものが足りない場合）は 64 です。
+終了コードはスイートの規約に従います。実行が成功した場合は 0、作業が失敗した場合（たとえば読めないファイル）は 1、検証に合格しなかった場合は 2、コマンドラインの使い方が誤っている場合（未知のコマンドやオプション、コマンドに必要なものが足りない場合）は 64 です。`check`、`drc`、`report`、`simulate` は、指摘がある場合に加えて、何も見つからなくてもファイルの一部を確認できなかった場合（描画されない銅、途中で切れている可能性のあるファイル、穴から除かれたスロット、動作のないプログラム）にも 2 で終了します。これは判定できない結果であり、合格ではありません。設定ファイルの `inconclusive_exit_zero = yes`（`--inconclusive-exit-zero yes`）を指定すると判定できない実行は 0 で終了しますが、出力にはその旨が表示されます。
 
 ```text
 eh3d-isocam isolate LAYER.gtl OUT.nc|OUT.plt|OUT.dxf  paths round the copper (G-code, HP-GL for a .plt, DXF for a .dxf)
@@ -168,7 +168,7 @@ drill and routing files: --excellon-format auto|2.4   (2.4 = two digits before t
 drill files: --drill-format mils|inch-2.4-tz|inch-2.4-lz|metric-3.3-tz|metric-3.3-lz   (数値書式を宣言していないドリルファイルは、指定がなければ拒否されます)
 tools from the crib: --crib FILE  --crib-fine N  --crib-coarse N  --crib-route N  --crib-fine-width-mm W   (N = the number of the tool in the table of eh3d-tools; 0 = keep the setting; W = the width the V-bit is to cut, the depth follows)
 machine limits: --machine-profile none|ccd-mtc|ccd2-mtc  --machine-x-mm N  --machine-y-mm N  --machine-margin-mm N  --machine-max-depth-mm N  --machine-max-rpm N   (0 = not checked)
-dry run of a program: eh3d-isocam simulate PROGRAM.nc [--rapid-mm-min N]   (time, box, deepest cut, findings with their lines; exit code 1 on any finding)
+dry run of a program: eh3d-isocam simulate PROGRAM.nc [--rapid-mm-min N]   (time, box, deepest cut, findings with their lines; exit code 2 on any finding)
 depth and surface: --depth-step-mm N  --height-map FILE  --heightmap-ref-x-mm N  --heightmap-ref-y-mm N  --heightmap-max-segment-mm N  --heightmap-max-range-mm N   (the map is the text file of EH3D-AUTOLEVEL)
 drill order: --drill-order file|nearest|optimized   (the holes of each tool in a short path from --start-x-mm and --start-y-mm; file keeps the order of the file)
 clearing an area: --rubout-style lines|rings  --rubout-ring-order outside-in|inside-out  --rubout-overlap N  --rubout-lines-tool-mm N   (rings follow the edge inwards, never cut to a layer; the paths are checked against the machine table first)
@@ -277,7 +277,7 @@ cargo run --release --features gui -- --shot screen.png examples/sample.gtl   # 
 
 ## 🧪 テスト
 
-テストは 627 件あります（`cargo test`、CI では Windows と Linux で実行）。通常ケース、境界ケース、破損入力を確認し、空のファイル、ゴミデータ、途中で切れたファイルでもパニックしません。CI は `cargo fmt --check`、警告をエラーにした `cargo clippy`、`python -I tools/ci_validate.py` も実行します。
+テストは 631 件あります（`cargo test`、CI では Windows と Linux で実行）。通常ケース、境界ケース、破損入力を確認し、空のファイル、ゴミデータ、途中で切れたファイルでもパニックしません。CI は `cargo fmt --check`、警告をエラーにした `cargo clippy`、`python -I tools/ci_validate.py` も実行します。
 
 ## 🏗️ ビルドとリリース
 

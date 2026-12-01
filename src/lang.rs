@@ -234,10 +234,11 @@ pub enum Msg {
     MaskNotDrawn,
     NoteMaskCovered,
     NoteOutlineFlashes,
+    VerdictInconclusive,
 }
 
 impl Msg {
-    pub const ALL: [Msg; 146] = [
+    pub const ALL: [Msg; 147] = [
         Msg::Open,
         Msg::Export,
         Msg::Compute,
@@ -384,6 +385,7 @@ impl Msg {
         Msg::MaskNotDrawn,
         Msg::NoteMaskCovered,
         Msg::NoteOutlineFlashes,
+        Msg::VerdictInconclusive,
     ];
 
     /// The words in the order English, Spanish, German, French, Italian, Japanese, Chinese, Portuguese.
@@ -1838,6 +1840,16 @@ impl Msg {
                 "{0} 本の配線と銅領域はマスクに覆われたままです",
                 "{0} 条走线和铜区域仍被阻焊覆盖",
                 "{0} pistas e regiões de cobre ficam cobertas pela máscara",
+            ],
+            Msg::VerdictInconclusive => [
+                "Inconclusive: part of the files could not be checked, so this is not a pass",
+                "No concluyente: una parte de los ficheros no se pudo comprobar, así que esto no es un aprobado",
+                "Nicht schlüssig: ein Teil der Dateien konnte nicht geprüft werden, daher ist die Prüfung nicht bestanden",
+                "Non concluant : une partie des fichiers n'a pas pu être vérifiée, ce n'est donc pas une réussite",
+                "Non conclusivo: una parte dei file non è stata controllata, quindi la verifica non è superata",
+                "判定できません：ファイルの一部を確認できなかったため、合格ではありません",
+                "无法定论：文件的一部分未能检查，因此不能算通过",
+                "Inconclusivo: uma parte dos ficheiros não pôde ser verificada, por isso isto não é uma aprovação",
             ],
             Msg::NoteOutlineFlashes => [
                 "{0} stamped shapes of the outline file are not part of the cut",

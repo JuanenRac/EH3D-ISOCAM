@@ -96,7 +96,7 @@ The check is `tests/reqs.rs`: it reads this table, finds each test and fails whe
 |---|---|---|---|---|---|---|
 | ISOC-046 | The report of a job tells its passes, paths, tools, arcs, time and the findings of the dry run, in the eight languages. | implemented | done | host-test | `job_report::the_report_lists_the_passes_the_tools_and_what_is_not_checked` | The time is estimated from the speeds, not measured. |
 | ISOC-047 | Every tool of the job is set against the tool crib by the width it cuts at the depth of the job, and a tool the crib lacks is a finding. | implemented | done | host-test | `job_report::every_tool_is_set_against_the_crib_by_the_width_it_cuts` | Read from the CSV table of the crib program, not from its JSON file. |
-| ISOC-048 | A verification that is not passed ends the command with the exit code 2. | implemented | done | host-test | `job_report::the_command_tells_the_report_and_ends_with_2_when_there_is_something_to_look_at` | Only `report` ends with 2; the other commands keep 1 for a failure. |
+| ISOC-048 | A verification that is not passed ends the command with the exit code 2. | implemented | done | host-test | `job_report::the_command_tells_the_report_and_ends_with_2_when_there_is_something_to_look_at` | `check`, `drc`, `report` and `simulate` end with 2 for a finding and for a part that could not be checked (`exit_codes::a_verification_with_a_part_that_could_not_be_checked_is_not_a_pass`); `inconclusive_exit_zero` gives the exit code 0 back for the second. A rule that was not asked for (no `--drills`, no crib) is not counted as left out. |
 
 ## The project of the suite
 

@@ -37,6 +37,7 @@ use eh3d_parser_gerber::{
     codes, parse_bytes_with, read_file_limited, InputError, InputLimits, ReadError, Severity,
 };
 use eh3d_project::manufacturing as suite;
+use std::cell::RefCell;
 use std::env;
 use std::fs;
 use std::process::ExitCode;
@@ -77,6 +78,9 @@ is not UTF-8 is read as Latin-1 with a warning, and the notices of the Gerber re
 isolate --net X,Y isolates only the net that holds the point (up to half a millimetre from its copper) with the tool of net_tool_mm. route puts bridges on the cut with tab_count,
 tab_width_mm and tab_min_length_mm; tab_corner_clearance_mm moves a bridge off a corner. outline_corner_radius_mm (0 = sharp) rounds the corners of the cut and outline_min_cutout_mm leaves out the small cutouts of the outline; route refuses a cut that leaves the table of the machine settings unless --force is given. With a conflict tolerance, check and isolate warn about the tracks and pads that are thin for it (tolerance_warning_margin_mm). The alignment
 holes are 2, 3 or 6, outside the board or in a special pattern (alignment_pattern, alignment_special_a_mm and alignment_special_b_mm).
+check, drc, report and simulate end with 2 when they find something, and also when they find nothing but could not look at part of the files (copper that is not drawn, a file
+that may be cut short, slots left out of the holes, a program with no move): that is inconclusive, not a pass; --inconclusive-exit-zero yes (inconclusive_exit_zero) ends
+an inconclusive one with 0, and the output still says it.
 conflict_tolerance_scope = pads keeps the tolerance for the gaps beside a pad. A layer that is really a drill file, a plot or a drawing (and the other way round) is refused by name; kind says
 what a file is. hpgl_pen_map and hpgl_pen_speed_cm_s (0 = the machine's own) set the pens of a plot of holes and the speed of a plot. hpgl_isocam_style (on) writes a plot with a PA for each point and lines of about 75 columns, as the original program did.
 hpgl_shift_negative = no keeps the coordinates of the board in a plot, negative ones included, so that a plot and a drill file share one origin. isolate with plot_outline = yes and
@@ -119,6 +123,8 @@ struct Cli {
     command: String,
     /// The files read while the command line was understood (the settings file and the table of marks).
     read_files: Vec<String>,
+    /// What the readers lost or doubted of the files: a verification that finds nothing is not a pass while there is any.
+    unchecked: RefCell<Vec<String>>,
 }
 
 /// Numbers separated by commas, each one a length that may carry its unit.
@@ -154,6 +160,7 @@ fn parse_cli(args: Vec<String>) -> Result<Cli, String> {
         to_server: false,
         command: String::new(),
         read_files: Vec::new(),
+        unchecked: RefCell::new(Vec::new()),
     };
     // the configuration file first, so that the options on the command line win over it
     if let Some(i) = args.iter().position(|a| a == "--config") {
@@ -395,6 +402,9 @@ fn read_layer(cli: &Cli, path: &str) -> Result<eh3d_parser_gerber::GerberFile, S
             );
         }
     }
+    if let Some(why) = eh3d_isocam::report::unread_layer(&file.diagnostics) {
+        cli.unchecked.borrow_mut().push(format!("{path}: {why}"));
+    }
     Ok(file)
 }
 
@@ -439,6 +449,9 @@ fn load_board(
         .map_err(|e| format!("{d}: {e}"))?;
         for n in &drills.notes {
             eprintln!("note: {d}: {n}");
+            if eh3d_isocam::report::leaves_out(n) {
+                cli.unchecked.borrow_mut().push(format!("{d}: {n}"));
+            }
         }
         board.holes = drills.holes;
     }
@@ -453,6 +466,33 @@ fn load_board(
         board.outline = outline.closed;
     }
     lay_out(&board, &cli.settings.layout())
+}
+
+/// Everything of the files that a verification could not look at: what the readers lost or doubted and the copper that is not drawn as its file says.
+fn not_checked(cli: &Cli, board: &Board) -> Vec<String> {
+    let mut parts = cli.unchecked.borrow().clone();
+    parts.extend(board.scene.notes.iter().cloned());
+    parts
+}
+
+/// The end of a verification that found nothing. With nothing left out it is a pass; otherwise it says that it is inconclusive and ends as a verification that is not passed,
+/// unless `inconclusive_exit_zero` asks for the exit code 0.
+fn inconclusive(cli: &Cli, parts: &[String]) -> Result<(), String> {
+    if parts.is_empty() || cli.settings.inconclusive_exit_zero {
+        Ok(())
+    } else {
+        Err(format!(
+            "verification not passed: inconclusive, {} parts of the files could not be checked",
+            parts.len()
+        ))
+    }
+}
+
+/// Writes what could not be looked at.
+fn say_not_checked(parts: &[String]) {
+    for p in parts {
+        println!("  not checked: {p}");
+    }
 }
 
 /// The standard header of a G-code file: the generator and its version, the units, the file the work came from with its SHA-256 and the tools.
@@ -886,12 +926,21 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
                         c.y
                     );
                 }
-                return if close.is_empty() {
+                let parts = not_checked(&cli, &board);
+                if close.is_empty() && parts.is_empty() {
                     println!("the tool fits between every piece of copper");
-                    Ok(())
+                } else if !parts.is_empty() {
+                    println!(
+                        "{}",
+                        eh3d_isocam::report::inconclusive_text(Lang::from_env())
+                    );
+                    say_not_checked(&parts);
+                }
+                return if close.is_empty() {
+                    inconclusive(&cli, &parts)
                 } else {
                     Err(format!(
-                        "{} places where the tool does not fit",
+                        "verification not passed: {} places where the tool does not fit",
                         close.len()
                     ))
                 };
@@ -1028,11 +1077,25 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
                     "text/plain",
                 )?;
             }
-            if report.warnings.is_empty() {
-                Ok(())
-            } else {
-                Err(format!("{} findings", report.warnings.len()))
+            if !report.warnings.is_empty() {
+                return Err(format!(
+                    "verification not passed: {} findings",
+                    report.warnings.len()
+                ));
             }
+            // a program with no move at all gave the dry run nothing to walk
+            let parts: Vec<String> = (report.moves == 0)
+                .then(|| format!("{file}: the program has no move"))
+                .into_iter()
+                .collect();
+            if !parts.is_empty() {
+                println!(
+                    "{}",
+                    eh3d_isocam::report::inconclusive_text(Lang::from_env())
+                );
+                say_not_checked(&parts);
+            }
+            inconclusive(&cli, &parts)
         }
         "rubout-area" => {
             let out = arg(&cli, 0, "rubout-area needs an output file")?;
@@ -1218,18 +1281,21 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
                 Some(crib::parse_csv(&text).map_err(|e| format!("{}: {e}", s.crib_file))?)
             };
             let lang = eh3d_isocam::lang::Lang::from_env();
-            let r = eh3d_isocam::report::job_report(&passes, s, unfixed, tools.as_deref())?;
+            let mut r = eh3d_isocam::report::job_report(&passes, s, unfixed, tools.as_deref())?;
+            let mut c = eh3d_isocam::report::checks(&board, s)?;
+            c.not_checked = not_checked(&cli, &board);
+            r.not_checked = c.not_checked.len();
             print!("{}", r.text(lang, &|mm| len(&cli, mm)));
-            let c = eh3d_isocam::report::checks(&board, s)?;
             println!("{}", c.text(lang));
             for d in &c.details {
                 println!("  {d}");
             }
+            say_not_checked(&c.not_checked);
             if let Some(a) = eh3d_isocam::board::arc_comparison(&passes, s)? {
                 println!("{}", a.note(lang, s.arc_fit_tolerance_mm));
             }
             match r.findings() + c.total() {
-                0 => Ok(()),
+                0 => inconclusive(&cli, &c.not_checked),
                 n => Err(format!("verification not passed: {n} findings")),
             }
         }
@@ -1283,11 +1349,20 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
             for v in &found {
                 println!("{}", v.describe());
             }
-            if found.is_empty() {
+            let parts = not_checked(&cli, &board);
+            if found.is_empty() && parts.is_empty() {
                 println!("the layer meets the rules");
-                Ok(())
+            } else if !parts.is_empty() {
+                println!(
+                    "{}",
+                    eh3d_isocam::report::inconclusive_text(Lang::from_env())
+                );
+                say_not_checked(&parts);
+            }
+            if found.is_empty() {
+                inconclusive(&cli, &parts)
             } else {
-                Err(format!("{} findings", found.len()))
+                Err(format!("verification not passed: {} findings", found.len()))
             }
         }
         "drills" => {
@@ -1469,7 +1544,7 @@ fn main() -> ExitCode {
     }
 }
 
-/// The exit code of the convention of the suite for a run that ended badly: 64 when the command line was used wrongly (an unknown command, option or setting, or something it needs that is missing), 2 when a verification was not passed (`report` with something to look at) and 1 for a failure of the work itself.
+/// The exit code of the convention of the suite for a run that ended badly: 64 when the command line was used wrongly (an unknown command, option or setting, or something it needs that is missing), 2 when a verification was not passed (`check`, `drc`, `report` and `simulate` with a finding or with a part that could not be checked) and 1 for a failure of the work itself.
 fn exit_code(message: &str) -> u8 {
     const USAGE: [&str; 6] = [
         "unknown command",
