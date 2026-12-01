@@ -4,7 +4,7 @@
 
 use eh3d_gerberviewer::scene::SceneOptions;
 use eh3d_isocam::board::{
-    centre_of, drills_job, finish_plot, gcode_program, isolation_plot, mark_rows, mask_job,
+    centre_of, drills_job, finish_plot, gcode_program, isolation_plot, mark_rows, openings_job,
     plot_options, plot_outside_table, route_job,
 };
 use eh3d_isocam::clearing::{fill_rings, Rings, Style as RuboutStyle};
