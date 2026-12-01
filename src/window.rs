@@ -593,6 +593,8 @@ impl Status {
 /// The layer that is open.
 #[derive(Debug, Clone)]
 pub struct Layer {
+    /// What the reader lost or doubted of the file: the checks of the layer cannot be a pass while there is any.
+    pub unread: Option<String>,
     pub path: PathBuf,
     pub name: String,
     pub scene: Scene,
@@ -1758,8 +1760,16 @@ impl Window {
             return None;
         }
         let settings = self.ready_settings()?;
+        let parts = match self.lay_all(&settings) {
+            Ok((board, _)) => self.not_checked(&board),
+            Err(why) => {
+                self.status = Status::Failed(why);
+                return None;
+            }
+        };
         match crate::report::job_report(&self.passes, &settings, self.unfixed, crib) {
-            Ok(r) => {
+            Ok(mut r) => {
+                r.not_checked = parts.len();
                 let mm = |v: f64| format!("{v:.3} mm");
                 let mut text = r.text(self.lang, &mm);
                 if let Ok(Some(a)) = board::arc_comparison(&self.passes, &settings) {
@@ -1775,6 +1785,20 @@ impl Window {
         }
     }
 
+    /// Everything of the open files that a check cannot look at, as the command line counts it.
+    fn not_checked(&self, board: &Board) -> Vec<String> {
+        let mut parts: Vec<String> = self.layer.iter().filter_map(|l| l.unread.clone()).collect();
+        parts.extend(
+            self.drills
+                .iter()
+                .flat_map(|d| &d.notes)
+                .filter(|n| crate::report::leaves_out(n))
+                .cloned(),
+        );
+        parts.extend(board.scene.notes.iter().cloned());
+        parts
+    }
+
     /// The checks of the layer as the command line makes them (`check` and `drc`), in the language of the window: the summary first and then one line for each finding with its place.
     pub fn checks_text(&mut self) -> Option<String> {
         if self.layer.is_none() {
@@ -1782,13 +1806,15 @@ impl Window {
             return None;
         }
         let settings = self.ready_settings()?;
-        let found = self
-            .lay_all(&settings)
-            .and_then(|(board, _)| crate::report::checks(&board, &settings));
+        let found = self.lay_all(&settings).and_then(|(board, _)| {
+            let mut c = crate::report::checks(&board, &settings)?;
+            c.not_checked = self.not_checked(&board);
+            Ok(c)
+        });
         match found {
             Ok(c) => {
                 let mut text = c.text(self.lang);
-                for d in &c.details {
+                for d in c.details.iter().chain(&c.not_checked) {
                     text.push_str("\n  ");
                     text.push_str(d);
                 }
@@ -1969,6 +1995,7 @@ pub fn read_layer(path: &Path, settings: &Settings) -> Result<Layer, String> {
     }
     let drawing = Drawing::new(&scene.shapes);
     Ok(Layer {
+        unread: crate::report::unread_layer(&file.diagnostics),
         path: path.to_path_buf(),
         name,
         scene,

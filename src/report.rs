@@ -10,6 +10,26 @@ use crate::lang::{fill, Lang, Msg};
 use crate::simulate;
 use crate::tolerance::close_pieces_scoped;
 use crate::transform::Board;
+use eh3d_parser_gerber::{Diagnostic, Severity};
+
+/// What a check says of a layer whose reader found errors or doubts: the shapes may not be the whole board, or may have another size.
+pub fn unread_layer(diagnostics: &[Diagnostic]) -> Option<String> {
+    let lost = diagnostics.iter().any(|d| d.severity == Severity::Error)
+        || eh3d_gerberviewer::doubtful(diagnostics);
+    lost.then(|| {
+        "the layer file has errors, may be cut short or may be in other units (see the warnings of the reader)".to_string()
+    })
+}
+
+/// Whether a note of a drill file says that a part of it was left out or supposed. A tool that was only given another number was read whole.
+pub fn leaves_out(drill_note: &str) -> bool {
+    !drill_note.starts_with("tool-number-too-large")
+}
+
+/// The sentence of a verification that cannot be taken as a pass.
+pub fn inconclusive_text(lang: Lang) -> &'static str {
+    Msg::VerdictInconclusive.tr(lang)
+}
 
 /// The width a tool is taken to cut, in mm, within which a tool of the crib is the one the job needs.
 pub const CRIB_MATCH_MM: f64 = 0.005;
@@ -39,6 +59,8 @@ pub struct JobReport {
     pub unfixed: usize,
     /// The dry run of the program the paths would be written as.
     pub dry: simulate::Report,
+    /// How many parts of the files could not be looked at; above 0 the report cannot say that nothing was found.
+    pub not_checked: usize,
 }
 
 impl JobReport {
@@ -102,8 +124,12 @@ impl JobReport {
         }
         t.push_str(&self.dry.text(lang.code(), length));
         match self.findings() {
-            0 => line(&mut t, Msg::ReportClean, &[]),
+            0 if self.not_checked == 0 => line(&mut t, Msg::ReportClean, &[]),
+            0 => {}
             n => line(&mut t, Msg::ReportFindings, &[&n.to_string()]),
+        }
+        if self.not_checked > 0 {
+            line(&mut t, Msg::VerdictInconclusive, &[]);
         }
         t
     }
@@ -157,6 +183,7 @@ pub fn job_report(
         crib_read: crib.is_some(),
         unfixed,
         dry,
+        not_checked: 0,
     })
 }
 
@@ -171,6 +198,8 @@ pub struct Checks {
     pub rules: usize,
     /// One line for each finding, with its place, in English.
     pub details: Vec<String>,
+    /// What of the files could not be looked at, in English: above none, finding nothing is not a pass.
+    pub not_checked: Vec<String>,
 }
 
 impl Checks {
@@ -180,17 +209,27 @@ impl Checks {
 
     /// The summary in a language.
     pub fn text(&self, lang: Lang) -> String {
+        let unsure = !self.not_checked.is_empty();
         if self.total() == 0 {
-            return Msg::ChecksClean.tr(lang).to_string();
+            return if unsure {
+                inconclusive_text(lang).to_string()
+            } else {
+                Msg::ChecksClean.tr(lang).to_string()
+            };
         }
-        fill(
+        let mut found = fill(
             Msg::ChecksFound.tr(lang),
             &[
                 &self.gaps.to_string(),
                 &self.problem_zones.to_string(),
                 &self.rules.to_string(),
             ],
-        )
+        );
+        if unsure {
+            found.push('\n');
+            found.push_str(inconclusive_text(lang));
+        }
+        found
     }
 }
 
@@ -224,5 +263,6 @@ pub fn checks(board: &Board, s: &Settings) -> Result<Checks, String> {
         problem_zones: zones.len(),
         rules: rules.len(),
         details,
+        not_checked: board.scene.notes.clone(),
     })
 }

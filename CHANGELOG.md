@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **A part that could not be checked is not a pass (fix, changes exit codes):** `check`, `drc` and `report` printed that something of the files was not drawn or was left out and still ended with 0 and said that nothing was found. They now say that the result is inconclusive and end with 2: copper that is not drawn, a layer whose reader found errors or that may be cut short or in other units, and a drill file with lines or slots left out. `simulate` does the same with a program that has no move. The window says it too. New setting `inconclusive_exit_zero` (no) gives the exit code 0 back.
+- **A finding of `check`, `drc` and `simulate` ends with 2, as the one of `report` did (changes exit codes):** they ended with 1, which is the code of a failure of the work.
+- **4 more tests** of the Rust code, for the above, on synthetic files.
+
 ## [0.2.2] - Repeated panels, clear polarity and block apertures reach the outline and the mask (not tried on a machine)
 
 - **Every board of a panel is in the cut round the board (fix, changes what is cut):** the outline of a Gerber file with a step and repeat was read as one board, and block apertures, image transforms and old-style millimetre or incremental coordinates were read in the wrong place or left out, without a word. They are put in place now; an outline drawn with clear polarity, or with a part that cannot be placed, is refused (`ISOCAM-OUTLINE-001` and `-002`, explained in the eight languages). The shapes an outline stamps (flashes, macros included) are counted and said.

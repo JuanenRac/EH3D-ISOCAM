@@ -235,6 +235,8 @@ pub struct Settings {
     /// How `rubout-area` clears a contour or a box: with parallel lines back and forth (`lines`) or with rings that follow its edge inwards (`rings`), and the order of the rings.
     pub rubout_style: crate::clearing::Style,
     pub rubout_ring_order: crate::clearing::RingOrder,
+    /// A verification (`check`, `drc`, `report`, `simulate`) that found nothing but could not look at part of the files ends with 0, as it did before; off (the default) ends with 2.
+    pub inconclusive_exit_zero: bool,
 }
 
 impl Default for Settings {
@@ -368,6 +370,7 @@ impl Default for Settings {
             drill_order: DrillOrder::File,
             rubout_style: crate::clearing::Style::Lines,
             rubout_ring_order: crate::clearing::RingOrder::OutsideIn,
+            inconclusive_exit_zero: false,
         }
     }
 }
@@ -646,6 +649,7 @@ impl Settings {
             "drill_order" => self.drill_order = DrillOrder::parse(v)?,
             "rubout_style" => self.rubout_style = crate::clearing::Style::parse(v)?,
             "rubout_ring_order" => self.rubout_ring_order = crate::clearing::RingOrder::parse(v)?,
+            "inconclusive_exit_zero" => self.inconclusive_exit_zero = flag(key, v)?,
             other if crate::server::is_server_key(other) => {
                 self.server.set(other, v).map_err(|e| e.to_string())?;
             }
@@ -777,6 +781,7 @@ crib_fine_width_mm = {}
 drill_order = {}
 rubout_style = {}
 rubout_ring_order = {}
+inconclusive_exit_zero = {}
 ",
             self.conflict_tolerance_scope.name(),
             self.rubout_fill_margin_mm,
@@ -826,7 +831,8 @@ rubout_ring_order = {}
             self.crib_fine_width_mm,
             self.drill_order.name(),
             self.rubout_style.name(),
-            self.rubout_ring_order.name()
+            self.rubout_ring_order.name(),
+            b(self.inconclusive_exit_zero)
         ));
         for p in &self.fiducials {
             extra.push_str(&format!(

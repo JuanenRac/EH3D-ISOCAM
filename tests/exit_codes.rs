@@ -43,3 +43,102 @@ fn a_file_that_cannot_be_read_ends_with_1() {
     let (c, e) = code(&["info", "examples/there_is_no_such_file.gtl"]);
     assert_eq!(c, 1, "{e}");
 }
+
+/// A file of the test in the folder Cargo gives to the tests.
+fn written(name: &str, text: &str) -> String {
+    let path = format!("{}/verdict_{name}", env!("CARGO_TARGET_TMPDIR"));
+    std::fs::write(&path, text).expect("written");
+    path
+}
+
+fn said(args: &[&str]) -> (i32, String) {
+    let out = Command::new(BIN)
+        .args(args)
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .env("LC_ALL", "en_US.UTF-8")
+        .output()
+        .expect("the program runs");
+    (
+        out.status.code().expect("the program ends by itself"),
+        String::from_utf8_lossy(&out.stdout).into_owned(),
+    )
+}
+
+/// Two tracks far apart; the second one is drawn with clear polarity, which is not drawn with compose_layers = no.
+const CLEAR: &str = "%FSLAX24Y24*%\n%MOMM*%\n%ADD10C,0.3*%\nD10*\nX00000Y00000D02*\nX50000Y00000D01*\n%LPC*%\nX00000Y50000D02*\nX50000Y50000D01*\nM02*\n";
+/// The same two tracks with no end command: the file may be cut short.
+const CUT: &str = "%FSLAX24Y24*%\n%MOMM*%\n%ADD10C,0.3*%\nD10*\nX00000Y00000D02*\nX50000Y00000D01*\nX00000Y50000D02*\nX50000Y50000D01*\n";
+/// Two tracks 0.05 mm apart.
+const CLOSE: &str = "%FSLAX24Y24*%\n%MOMM*%\n%ADD10C,0.3*%\nD10*\nX00000Y00000D02*\nX50000Y00000D01*\nX00000Y03500D02*\nX50000Y03500D01*\nM02*\n";
+
+#[test]
+fn a_verification_with_a_part_that_could_not_be_checked_is_not_a_pass() {
+    let clear = written("clear.gtl", CLEAR);
+    let cut = written("cut.gtl", CUT);
+    for command in ["check", "drc", "report"] {
+        for args in [
+            vec![command, clear.as_str(), "--compose-layers", "no"],
+            vec![command, cut.as_str()],
+        ] {
+            let (c, out) = said(&args);
+            assert_eq!(c, 2, "{args:?}: {out}");
+            assert!(out.contains("Inconclusive"), "{args:?}: {out}");
+            assert!(
+                !out.contains("meets the rules")
+                    && !out.contains("fits between every")
+                    && !out.contains("nothing found")
+                    && !out.contains("Nothing found"),
+                "{args:?}: {out}"
+            );
+            // the setting gives the old exit code back; the output still says it
+            let mut old = args.clone();
+            old.extend(["--inconclusive-exit-zero", "yes"]);
+            let (c, out) = said(&old);
+            assert_eq!(c, 0, "{old:?}: {out}");
+            assert!(out.contains("Inconclusive"), "{old:?}: {out}");
+        }
+    }
+}
+
+#[test]
+fn a_finding_ends_with_2_whatever_the_setting_says() {
+    let close = written("close.gtl", CLOSE);
+    for command in ["check", "drc", "report"] {
+        let (c, out) = said(&[command, &close, "--inconclusive-exit-zero", "yes"]);
+        assert_eq!(c, 2, "{command}: {out}");
+    }
+}
+
+#[test]
+fn slots_that_are_left_out_of_the_holes_make_the_rules_inconclusive() {
+    let layer = written("slot.gtl", &format!("{CUT}M02*\n"));
+    // the hole and the slot are far from the copper, so no rule is broken: only the slot that is left out stands in the way of a pass
+    let drills = written(
+        "slot.drl",
+        "M48\nMETRIC,TZ\nT01C0.8\n%\nT01\nX20.0Y20.0\nX22.0Y20.0G85X24.0Y20.0\nM30\n",
+    );
+    let (c, out) = said(&["drc", &layer, "--drills", &drills]);
+    assert_eq!(c, 2, "{out}");
+    assert!(out.contains("slots"), "{out}");
+    let (c, out) = said(&[
+        "drc",
+        &layer,
+        "--drills",
+        &drills,
+        "--inconclusive-exit-zero",
+        "yes",
+    ]);
+    assert_eq!(c, 0, "{out}");
+}
+
+#[test]
+fn a_dry_run_of_a_program_with_no_move_is_not_a_pass() {
+    let program = written("nomove.nc", "G21\nG90\nM2\n");
+    let (c, out) = said(&["simulate", &program]);
+    assert_eq!(c, 2, "{out}");
+    assert!(out.contains("Inconclusive"), "{out}");
+    assert_eq!(
+        said(&["simulate", &program, "--inconclusive-exit-zero", "yes"]).0,
+        0
+    );
+}

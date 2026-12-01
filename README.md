@@ -17,7 +17,7 @@
 
 ---
 
-**Honesty check - what actually runs today:** a Rust library and a command line program (`eh3d-isocam`) with 627 tests that run on a computer: traces the paths of one or several milling tools around the copper of a Gerber layer, clears the leftover copper, chooses the direction, the starting points and the order of the cuts, reads and writes drill files and board outlines, lays a board out for both sides and for a panel, checks the design rules and writes G-code or HP-GL. It has a window (built with `--features gui`) that opens a layer, a drill file, an outline, a mask layer and a table of reference points, turns the board over and repeats it on a panel, draws the copper, the holes, the outline and the paths and writes the same files as the command line, but the window has not been looked at on a screen yet; it has not been tried on a machine and it has not been checked against a collection of real files.
+**Honesty check - what actually runs today:** a Rust library and a command line program (`eh3d-isocam`) with 631 tests that run on a computer: traces the paths of one or several milling tools around the copper of a Gerber layer, clears the leftover copper, chooses the direction, the starting points and the order of the cuts, reads and writes drill files and board outlines, lays a board out for both sides and for a panel, checks the design rules and writes G-code or HP-GL. It has a window (built with `--features gui`) that opens a layer, a drill file, an outline, a mask layer and a table of reference points, turns the board over and repeats it on a panel, draws the copper, the holes, the outline and the paths and writes the same files as the command line, but the window has not been looked at on a screen yet; it has not been tried on a machine and it has not been checked against a collection of real files.
 
 ---
 
@@ -30,7 +30,7 @@
 |---|---|
 | Version | `0.2.2` |
 | Maturity | Scaffolding |
-| Tests | 627 |
+| Tests | 631 |
 | Stack | Rust |
 | On real hardware | Not tried: nothing here has run on a machine |
 
@@ -48,7 +48,7 @@ Each line is one part of this repository and the light says how far it is today.
 | Files and layout | 🟡 | reads and writes drill files and board outlines, lays a board out for both sides and for a panel, adds alignment holes and checks the design rules with the place of every finding; tested on a computer, not with files written by other programs and not on a machine. |
 | Forced isolation, correction, mask | 🟡 | forced paths along the gaps the tool does not fit in, lighter paths, scale and correction from reference points, the solder mask openings, units and the preview of the passes; tested on a computer with generated layers and damaged input, never with real boards, never on a machine, and the correction has not been compared with real measurements of a camera. |
 | Command line | 🟡 | `eh3d-isocam` runs the same functions as the library and prints the result; every error comes back as a message and a non-zero exit code. |
-| Tests | 🟡 | 627 tests pass (`cargo test`), with normal cases, edge cases and damaged input. They include a seeded simulation of a Bungard machine with the travel of its table with injected faults and recovery. |
+| Tests | 🟡 | 631 tests pass (`cargo test`), with normal cases, edge cases and damaged input. They include a seeded simulation of a Bungard machine with the travel of its table with injected faults and recovery. |
 | Security | 🟡 | Plain safe Rust (`forbid(unsafe_code)`): nothing panics on the files it is given and a bad value is an error with its reason; no independent review. |
 | Window | 🟠 | Written (egui, `--features gui`): open or drop a layer, zoom and pan, edit the main parameters, export; its logic is tested and the program of a release draws it to a picture (`--shot`), but nobody has used it on a screen yet. |
 | Real hardware | 🔴 | Not tried: nothing here has been run on a machine. |
@@ -81,7 +81,7 @@ Each line is one part of this repository and the light says how far it is today.
 * **Tools from the tool crib** (`src/crib.rs`): `--crib FILE` (or `crib_file`) reads the CSV table that `eh3d-tools` exports, and `--crib-fine N`, `--crib-coarse N` and `--crib-route N` take the tools with those numbers from it: the width an end mill, a V-bit or an engraver cuts with at `depth_mm` becomes `fine_tool_mm` or `coarse_tool_mm` (a V-bit cuts `2 * depth * tan(angle / 2) + crib_vbit_flat_mm` wide, at most its diameter, cut down to a ten-thousandth of a millimetre) and the diameter of an end mill becomes `route_tool_mm`; each replacement is told on the standard error, a drill, a laser or a nozzle is refused, and a tool that is too thin for `min_tool_mm` is refused by the name of the setting. The table is read only when a tool is chosen.
 * **Limits of the machine** (`src/machine.rs`): `machine_profile` (`ccd-mtc`: 495 x 325 mm, `ccd2-mtc`: 325 x 270 mm) or `machine_x_mm` and `machine_y_mm` give the table, `machine_margin_mm` the distance kept from its edges, `machine_max_depth_mm` and `machine_max_rpm` the deepest cut and the fastest spindle. The G-code is walked move by move before it is saved and refused with its line when a move leaves the table, goes too deep or runs the spindle too fast (`--force` writes it anyway and says why); a depth or a speed of the job above the limits is refused when the settings are read. Everything is off by default.
 * **What cannot be judged is stopped:** a program with an unreadable part, a `$` command, a code that moves the origin (`G92`, `G28`, `G53`, `G10`) or blocks after its end does not pass the limits; a spindle started too fast is found even with no move at that speed, and the dry run says when the program stops (`M0`, `M1`) with the spindle on.
-* **A dry run of a program** (`src/simulate.rs`): `eh3d-isocam simulate PROGRAM.nc` walks any G-code program move by move and prints its length, the box it moves in, the deepest cut and the time (cutting at the feed, going down at the plunge feed, rapid moves at `rapid_mm_min`, `G4` waits), and lists with their lines a rapid move into the material, a cut with the spindle off or with no feed, a program that does not end and the limits of the machine it breaks; any finding gives exit code 1. The report is told in the eight languages.
+* **A dry run of a program** (`src/simulate.rs`): `eh3d-isocam simulate PROGRAM.nc` walks any G-code program move by move and prints its length, the box it moves in, the deepest cut and the time (cutting at the feed, going down at the plunge feed, rapid moves at `rapid_mm_min`, `G4` waits), and lists with their lines a rapid move into the material, a cut with the spindle off or with no feed, a program that does not end and the limits of the machine it breaks; any finding gives exit code 2. The report is told in the eight languages.
 * **Steps of depth and a height map** (`src/heightmap.rs`): `depth_step_mm` cuts every path again at each depth (a closed path goes round again, an open run is cut back the way it came, with no lift), and `--height-map FILE` (`heightmap_file`) reads the map of EH3D-AUTOLEVEL so that the Z of every cut is the depth under the table at that point, with the moves cut into pieces of at most `heightmap_max_segment_mm`; a map with a missing point, or a table too far from flat (`heightmap_max_range_mm`), is refused. Both are off by default.
 * **The depth for a track width** (`src/crib.rs`): `--crib-fine-width-mm W` works out the depth at which the V-bit or engraver of the crib cuts a track `W` wide and uses it as `depth_mm`; a width the tool cannot cut, or an end mill, is refused.
 * **A short path for the drill** (`src/drill.rs`): `drill_order = nearest|optimized` (`--drill-order`) puts the holes of each tool in a short path from the starting point of the tool, the tools keeping their order, and `drills` tells how much shorter the travel is than in the order of the file; `file` (the default) keeps the order of the file.
@@ -146,7 +146,7 @@ How the parts of this repository fit together: who uses it, what it holds and wh
 
 The library is `eh3d_isocam` (`use eh3d_isocam::...`); the command line is `eh3d-isocam`. Each command prints its result on the standard output and reports an error on the standard error with a non-zero exit code. There is no network access. The text of the help (`eh3d-isocam help`) is in English:
 
-The exit code follows the convention of the suite: 0 when the run went well, 1 when the work failed (for example a file that cannot be read) and 64 when the command line was used wrongly (an unknown command or option, or something a command needs that is missing).
+The exit code follows the convention of the suite: 0 when the run went well, 1 when the work failed (for example a file that cannot be read), 2 when a verification was not passed and 64 when the command line was used wrongly (an unknown command or option, or something a command needs that is missing). `check`, `drc`, `report` and `simulate` end with 2 for a finding and also when they find nothing but could not look at part of the files (copper that is not drawn, a file that may be cut short, slots left out of the holes, a program with no move): that result is inconclusive, not a pass. `inconclusive_exit_zero = yes` in the settings file (`--inconclusive-exit-zero yes`) ends an inconclusive run with 0, and the output still says it.
 
 ```text
 eh3d-isocam isolate LAYER.gtl OUT.nc|OUT.plt|OUT.dxf  paths round the copper (G-code, HP-GL for a .plt, DXF for a .dxf)
@@ -168,7 +168,7 @@ drill and routing files: --excellon-format auto|2.4   (2.4 = two digits before t
 drill files: --drill-format mils|inch-2.4-tz|inch-2.4-lz|metric-3.3-tz|metric-3.3-lz   (drill files that do not declare their number format are refused unless one is chosen)
 tools from the crib: --crib FILE  --crib-fine N  --crib-coarse N  --crib-route N  --crib-fine-width-mm W   (N = the number of the tool in the table of eh3d-tools; 0 = keep the setting; W = the width the V-bit is to cut, the depth follows)
 machine limits: --machine-profile none|ccd-mtc|ccd2-mtc  --machine-x-mm N  --machine-y-mm N  --machine-margin-mm N  --machine-max-depth-mm N  --machine-max-rpm N   (0 = not checked)
-dry run of a program: eh3d-isocam simulate PROGRAM.nc [--rapid-mm-min N]   (time, box, deepest cut, findings with their lines; exit code 1 on any finding)
+dry run of a program: eh3d-isocam simulate PROGRAM.nc [--rapid-mm-min N]   (time, box, deepest cut, findings with their lines; exit code 2 on any finding)
 depth and surface: --depth-step-mm N  --height-map FILE  --heightmap-ref-x-mm N  --heightmap-ref-y-mm N  --heightmap-max-segment-mm N  --heightmap-max-range-mm N   (the map is the text file of EH3D-AUTOLEVEL)
 drill order: --drill-order file|nearest|optimized   (the holes of each tool in a short path from --start-x-mm and --start-y-mm; file keeps the order of the file)
 clearing an area: --rubout-style lines|rings  --rubout-ring-order outside-in|inside-out  --rubout-overlap N  --rubout-lines-tool-mm N   (rings follow the edge inwards, never cut to a layer; the paths are checked against the machine table first)
@@ -277,7 +277,7 @@ To take a picture of the window without opening it by hand, run it with `--shot 
 
 ## 🧪 Testing
 
-The suite has 627 tests (`cargo test`, run on Windows and Linux in the CI). They check the normal cases, the edge cases and damaged input: empty files, garbage and cut files never panic. The CI also runs `cargo fmt --check`, `cargo clippy` with warnings as errors and `python -I tools/ci_validate.py`.
+The suite has 631 tests (`cargo test`, run on Windows and Linux in the CI). They check the normal cases, the edge cases and damaged input: empty files, garbage and cut files never panic. The CI also runs `cargo fmt --check`, `cargo clippy` with warnings as errors and `python -I tools/ci_validate.py`.
 
 ## 🏗️ Build & Release
 
