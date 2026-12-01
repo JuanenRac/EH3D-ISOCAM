@@ -17,7 +17,7 @@
 
 ---
 
-**Ehrlichkeitscheck - was heute wirklich läuft:** eine Rust-Bibliothek und ein Kommandozeilenprogramm (`eh3d-isocam`) mit 614 Tests, die auf einem Computer laufen: zeichnet die Bahnen eines oder mehrerer Fräswerkzeuge um das Kupfer einer Gerber-Lage, räumt das Restkupfer ab, wählt Richtung, Startpunkte und Reihenfolge der Schnitte, liest und schreibt Bohrdateien und Platinenkonturen, richtet eine Platine für beide Seiten und für einen Nutzen aus, prüft die Entwurfsregeln und schreibt G-Code oder HP-GL. Es hat ein Fenster (Build mit `--features gui`), das eine Ebene, eine Bohrdatei, einen Umriss, eine Maskenebene und eine Tabelle von Referenzpunkten öffnet, die Platine wendet und auf einem Nutzen wiederholt, das Kupfer, die Bohrungen, den Umriss und die Bahnen zeichnet und dieselben Dateien schreibt wie die Kommandozeile, das aber noch auf keinem Bildschirm angesehen wurde; es wurde auf keiner Maschine erprobt und nicht an einer Sammlung echter Dateien geprüft.
+**Ehrlichkeitscheck - was heute wirklich läuft:** eine Rust-Bibliothek und ein Kommandozeilenprogramm (`eh3d-isocam`) mit 627 Tests, die auf einem Computer laufen: zeichnet die Bahnen eines oder mehrerer Fräswerkzeuge um das Kupfer einer Gerber-Lage, räumt das Restkupfer ab, wählt Richtung, Startpunkte und Reihenfolge der Schnitte, liest und schreibt Bohrdateien und Platinenkonturen, richtet eine Platine für beide Seiten und für einen Nutzen aus, prüft die Entwurfsregeln und schreibt G-Code oder HP-GL. Es hat ein Fenster (Build mit `--features gui`), das eine Ebene, eine Bohrdatei, einen Umriss, eine Maskenebene und eine Tabelle von Referenzpunkten öffnet, die Platine wendet und auf einem Nutzen wiederholt, das Kupfer, die Bohrungen, den Umriss und die Bahnen zeichnet und dieselben Dateien schreibt wie die Kommandozeile, das aber noch auf keinem Bildschirm angesehen wurde; es wurde auf keiner Maschine erprobt und nicht an einer Sammlung echter Dateien geprüft.
 
 ---
 
@@ -30,7 +30,7 @@
 |---|---|
 | Version | `0.2.1` |
 | Reifegrad | Gerüst |
-| Tests | 614 |
+| Tests | 627 |
 | Technologie-Stack | Rust |
 | Auf echter Hardware | Nicht erprobt: nichts davon lief an einer Maschine |
 
@@ -48,7 +48,7 @@ Jede Zeile ist ein Teil dieses Repositorys, und die Ampel sagt, wie weit er heut
 | Dateien und Anordnung | 🟡 | liest und schreibt Bohrdateien und Platinenkonturen, richtet eine Platine für beide Seiten und für einen Nutzen aus, setzt Passlöcher und prüft die Entwurfsregeln mit dem Ort jedes Befunds; auf einem Computer getestet, nicht mit Dateien anderer Programme und nicht auf einer Maschine. |
 | Erzwungene Isolation, Korrektur, Maske | 🟡 | erzwungene Pfade durch Lücken, in die das Werkzeug nicht passt, leichtere Bahnen, Skalierung und Korrektur mit Referenzpunkten, die Öffnungen der Lötstoppmaske, Einheiten und die Vorschau der Durchgänge; auf einem Computer mit erzeugten Lagen und beschädigten Eingaben getestet, nie mit echten Platinen und nie auf einer Maschine, und die Korrektur wurde nicht mit echten Kameramessungen verglichen. |
 | Kommandozeile | 🟡 | `eh3d-isocam` führt dieselben Funktionen wie die Bibliothek aus und gibt das Ergebnis aus; jeder Fehler kommt als Meldung mit einem Exit-Code ungleich null zurück. |
-| Tests | 🟡 | 614 Tests bestehen (`cargo test`), mit Normalfällen, Grenzfällen und beschädigten Eingaben. Dazu gehört eine Simulation mit festem Seed für eine Bungard-Maschine mit dem Verfahrweg ihres Tisches, mit eingespeisten Fehlern und Wiederherstellung. |
+| Tests | 🟡 | 627 Tests bestehen (`cargo test`), mit Normalfällen, Grenzfällen und beschädigten Eingaben. Dazu gehört eine Simulation mit festem Seed für eine Bungard-Maschine mit dem Verfahrweg ihres Tisches, mit eingespeisten Fehlern und Wiederherstellung. |
 | Sicherheit | 🟡 | Reines sicheres Rust (`forbid(unsafe_code)`): nichts gerät bei den übergebenen Dateien in Panik und ein schlechter Wert ist ein Fehler mit Begründung; keine unabhängige Prüfung. |
 | Fenster | 🟠 | Geschrieben (egui, `--features gui`): Ebene öffnen oder hineinziehen, Zoom und Verschieben, die wichtigsten Parameter ändern, exportieren; die Logik ist getestet und das Programm einer Version zeichnet es in ein Bild (`--shot`), aber noch niemand hat es auf einem Bildschirm benutzt. |
 | Echte Hardware | 🔴 | Nicht erprobt: nichts davon wurde an einer Maschine ausgeführt. |
@@ -72,11 +72,12 @@ Jede Zeile ist ein Teil dieses Repositorys, und die Ampel sagt, wie weit er heut
 * **Toleranz nur für Pads, Füllen nach Konturen, Dateiart, DXF und Plotterstifte** (`tolerance`, `fill`, `src/filetype.rs`, `src/dxf.rs`, `src/hpgl.rs`): `conflict_tolerance_scope = pads` (Standard `all`, wie bisher) behält die Konfliktoleranz für Spalte mit einem Pad daneben, und die Warnung vor dünnem Kupfer prüft dann nur Pads. `rubout-area OUT [LAGE.gtl] --contour DATEI` (oder `--area`) füllt die geschlossenen Pfade einer Datei, gerade-ungerade, sodass ein innerer Pfad ein Loch ist, mit hin- und hergehenden Linien von `rubout_lines_tool_mm`; mit einer Lage werden die Linien aufs Kupfer beschnitten: das ganze Werkzeug auf Kupfer plus `rubout_fill_margin_mm`. Eine Lage, die in Wirklichkeit eine Excellon-, HP-GL- oder DXF-Datei ist (oder eine Bohrdatei, die eine Gerber-Lage ist), wird mit Namen abgelehnt, und `kind DATEI...` sagt, was jede Datei ist. `isolate` und `rubout-area` schreiben bei `.dxf` eine DXF-Zeichnung. `drills EIN AUS.plt` plottet die Bohrungen mit einem Stift je Bohrer (`hpgl_pen_map = 1:2, 3:1`; nicht genannte Bohrer erhalten die niedrigsten freien Stifte), und `hpgl_pen_speed_cm_s` (0 = die der Maschine, Standard) schreibt die Stiftgeschwindigkeit in jeden Plot. `hpgl_isocam_style` (an) schreibt den Plot wie das Originalprogramm: ein `PA` je Punkt und Zeilen von etwa 75 Spalten, mit CR LF beendet; aus schreibt die kompakte Form.
 * **Zweiseitige Platinen und die schlichte Bohrdatei** (`src/hpgl.rs`, `src/drill.rs`, `src/filetype.rs`): `hpgl_shift_negative = no` behält die Koordinaten der Platine im Plot bei (auch negative), sodass Plot und Bohrdatei denselben Ursprung haben; `isolate` mit `plot_outline = yes` und `--outline DATEI` setzt den Schnitt um die Kontur (mit dem Werkzeug von `route_tool_mm`) an den Anfang des Plots, auf den Stift `hpgl_outline_pen`, die Isolation auf den Stift `hpgl_isolation_pen`. `--mirror vertical` dreht die Bohrungen um die Mitte der Kontur um. `ncd_isocam_style = yes` schreibt eine Bohrdatei wie die Bungard-Programme (`M48` und `%`, Werkzeuge nur mit Nummer, wiederholte Koordinate weggelassen, CR LF, `M00`), und `ncd_digits` füllt die Koordinaten vorn mit Nullen auf. Eine Bohrdatei ohne `M48`-Zeile wird als Excellon erkannt. Werden die Plots verschoben, legt `hpgl_margin_mm` die gemeinsame Verschiebung von Isolations- und Bohrplot einer Platine fest, damit sie deckungsgleich bleiben. `spindle_wait_s` schreibt nach jedem Spindelstart im G-Code eine Wartezeit (`G4`).
 * **Leichtere Bahnen, Skalierung und Korrektur** (`optimize`, `fiducial`): Spitzen werden entfernt und Punkte auf einer Geraden (innerhalb von `optimize_tolerance_mm`) werden zu einer Bewegung, standardmäßig aktiv (0,01 mm und 0,02 mm; mit 0 abgeschaltet); die Arbeit lässt sich um die Mitte der Platine skalieren, und Paare von Referenzpunkten relativ zu dieser Mitte (wo eine Marke sein sollte und wo sie gemessen wurde) ergeben eine Ähnlichkeit (zwei Paare) oder eine affine Anpassung (drei oder mehr, kleinste Quadrate), die auf jede Bahn und jede Bohrung angewendet wird; abgelehnt wird sie, wenn der Maßstab weit von 1 abweicht oder eine Marke nicht passt.
-* **Lötstoppmaske** (`mask`): die Öffnungen werden als Gerber-Lage geschrieben, aus der Maskenlage des Entwurfs oder aus den Pads des Kupfers, jede um `mask_margin_mm` vergrößert; Leiterbahnen bleiben bedeckt.
+* **Lötstoppmaske** (`mask`): die Öffnungen werden als Gerber-Lage geschrieben, aus der Maskenlage des Entwurfs oder aus den Pads des Kupfers, jede um `mask_margin_mm` vergrößert; Leiterbahnen bleiben bedeckt. Ohne Maskenlage wird jede Form jedes Blitzes geöffnet (Makros, Block-Blenden und die Kopien eines Step-and-Repeat), und `mask` weist eine Lage, von der etwas nicht gezeichnet wird, ohne `--force` zurück.
 * **Einheiten und Vorschau** (`eh3d-raster`, `src/preview.rs`): eine Länge kann `mm`, `mil` oder `in` tragen, der G-Code kann in Zoll geschrieben werden, und `preview` zeichnet die Durchgänge über das Kupfer als SVG-Zeichnung oder als Text.
 * **Alte Gerber-Ebenen** (`legacy`): eine Ebene ohne Formatangabe (RS-274D, wie viele ältere Programme sie schreiben) wird gelesen, wenn ihre Aperturliste (`--apertures`, ein D-Code und seine Größe pro Zeile) zusammen mit ihrem Format (`--gerber-format 2.3`, `--gerber-zeros`, `--gerber-units`) angegeben wird; sie wird als erweitertes Gerber neu geschrieben und läuft durch den normalen Leser. Getestet mit von Hand geschriebenen Ebenen, nicht mit Dateien anderer Programme.
 * **Lesen und Meldungen nach Code (Kommandozeile):** Dateien werden mit einem Größenlimit gelesen (`--max-bytes N` oder `max_input_mb`, standardmäßig 64 MiB), und Text ohne UTF-8 wird mit einer Warnung (`input-not-utf8`) als Latin-1 gelesen; die Meldungen des Gerber-Lesers erscheinen mit ihrem stabilen Code, und `--hide CODE[,CODE]` lässt diese Codes weg. Der Hinweis zu den leichteren Pfaden und der zu den Stegen des Schnitts erscheinen nur, wenn sie etwas geändert haben. `arc_tolerance_mm` legt fest, wie genau die Bögen einer Ebene nachgezeichnet werden. `min_tool_mm` (standardmäßig 0,02) legt das dünnste Werkzeug fest, das eine Werkzeugeinstellung haben darf; ein dünneres wird mit dem Namen der Einstellung abgelehnt; `rapid_mm_min` (standardmäßig 0, keine Schätzung) ist die Geschwindigkeit der Eilgänge, mit der `info` eine Schätzung der Auftragszeit ergänzt (Schneiden, Eintauchen, Fahren; die Wartezeit der Spindel und Werkzeugwechsel von Hand zählen nicht). `hpgl_units_per_mm` (standardmäßig 40, von 10 bis 1000) legt die Einheiten einer Plotdatei je Millimeter fest; die Bereichsprüfung von 32767 Einheiten folgt ihm (327 mm bei 100).
 * **Das Kupfer ist die Lage, wie sie zusammengesetzt wird:** jede Kopie eines Step-and-Repeat wird gezeichnet, Clear-Polarität nimmt Kupfer weg, Block-Blenden werden bei jedem Blitz gesetzt, und Blenden behalten ihre Löcher und Ecken (die Zusammensetzung ist die von EH3D-GERBERVIEWER). `compose_layers` (yes), `step_repeat_max_commands` (1000000), `compose_max_items` (1000000) und `compose_max_cuts` (100000) sind Einstellungen; was nicht zusammengesetzt werden kann (eine überschrittene Grenze, ein Umriss mit mehr als 20000 Ecken zum Ausschneiden, `compose_layers = no`), wird als nicht gezeichnet aufgeführt, und dann schreiben `isolate` und `rubout-area` mit einer Lage ohne `--force` nichts. `silk` fräst um das Loch einer Region herum, nicht entlang des Schlitzes, der es mit dem Umriss verbindet. Eine aus dem Kupfer erzeugte `mask` nimmt die Pads so, wie sie geblitzt werden, ohne Zusammensetzung. Ein Pad, das mit Loch oder Ecken übrig bleibt, zählt als Region, daher behandelt `around_pads_min_mm` es nicht als Pad. Eine große Kupferfläche mit vielen Freistellungen macht das Zeichnen des Rasters langsamer.
+* **Von einem Nutzen geht nichts stillschweigend verloren:** eine Kontur mit Step-and-Repeat, Block-Blende, Bildtransformation oder alten Koordinaten wird platziert, bevor der Schnitt berechnet wird; eine mit Clear-Polarität gezeichnete oder eine mit einem nicht platzierbaren Teil wird zurückgewiesen. Gestempelte Formen einer Kontur werden gezählt und genannt, und `silk` weist eine Lage, die nicht wie in der Datei gezeichnet wird, ohne `--force` zurück.
 * **Werkzeuge aus dem Werkzeuglager** (`src/crib.rs`): `--crib DATEI` (oder `crib_file`) liest die CSV-Tabelle, die `eh3d-tools` exportiert, und `--crib-fine N`, `--crib-coarse N` und `--crib-route N` nehmen daraus die Werkzeuge mit diesen Nummern: die Breite, mit der ein Fingerfräser, ein V-Fräser oder ein Gravierstichel bei `depth_mm` schneidet, wird zu `fine_tool_mm` oder `coarse_tool_mm` (ein V-Fräser schneidet `2 * Tiefe * tan(Winkel / 2) + crib_vbit_flat_mm` breit, höchstens seinen Durchmesser, auf ein Zehntausendstel Millimeter abgerundet) und der Durchmesser eines Fingerfräsers wird zu `route_tool_mm`; jeder Austausch wird auf der Fehlerausgabe gemeldet, ein Bohrer, ein Laser oder eine Düse wird abgelehnt, und ein für `min_tool_mm` zu dünnes Werkzeug wird mit dem Namen der Einstellung abgelehnt. Die Tabelle wird nur gelesen, wenn ein Werkzeug gewählt wird.
 * **Grenzen der Maschine** (`src/machine.rs`): `machine_profile` (`ccd-mtc`: 495 x 325 mm, `ccd2-mtc`: 325 x 270 mm) oder `machine_x_mm` und `machine_y_mm` geben den Tisch an, `machine_margin_mm` den Abstand zu seinen Rändern, `machine_max_depth_mm` und `machine_max_rpm` den tiefsten Schnitt und die schnellste Spindel. Der G-Code wird vor dem Speichern Bewegung für Bewegung durchlaufen und mit seiner Zeile abgelehnt, wenn eine Bewegung den Tisch verlässt, zu tief geht oder die Spindel zu schnell dreht (`--force` schreibt ihn trotzdem und nennt den Grund); eine Tiefe oder Drehzahl des Auftrags über den Grenzen wird beim Lesen der Einstellungen abgelehnt. Alles ist standardmäßig aus.
 * **Was nicht beurteilt werden kann, wird angehalten:** Ein Programm mit einem unlesbaren Teil, einem `$`-Befehl, einem Code, der den Nullpunkt verschiebt (`G92`, `G28`, `G53`, `G10`), oder Sätzen nach seinem Ende besteht die Grenzen nicht; eine zu schnell gestartete Spindel wird auch ohne Bewegung bei dieser Drehzahl gefunden, und der Trockenlauf sagt, wenn das Programm bei laufender Spindel anhält (`M0`, `M1`).
@@ -177,6 +178,7 @@ work on the table: --offset-x-mm N  --offset-y-mm N   (every output is moved by 
 ```text
 EH3D-ISOCAM/
 ├── src/
+│   ├── arcs.rs                                  Bögen, an kurze Bewegungsfolgen mit Toleranz angepasst
 │   ├── board.rs                                 die Schritte, die Kommandozeile und Fenster teilen
 │   ├── browse.rs                                die Dateiliste des Fensters zum Öffnen einer Datei
 │   ├── clearing.rs                              das Räumen einer Fläche mit Ringen, in der gewünschten Reihenfolge und innerhalb der Fläche
@@ -193,37 +195,51 @@ EH3D-ISOCAM/
 │   ├── heightmap.rs                             die Höhenkarte des Tisches, gelesen aus der Datei von EH3D-AUTOLEVEL
 │   ├── hpgl.rs                                  die Bahnen als HP-GL-Plotdatei
 │   ├── lang.rs                                  die Wörter des Fensters in den acht Sprachen
+│   ├── layers.rs                                die Pads der Maske und die Kontur der Platine, mit jeder Kopie und jedem Block am Platz
 │   ├── machine.rs                               Tisch, Rand sowie Tiefen- und Spindelgrenzen der Maschine und die Prüfung eines Programms dagegen
 │   ├── lib.rs                                   die Bibliothek: was jeder Befehl nutzt
 │   ├── main.rs                                  die Kommandozeile
 │   ├── preview.rs                               die Durchgänge als SVG oder Text
+│   ├── report.rs                                der Bericht vor dem Auftrag, Werkzeuge gegen das Magazin und die Prüfungen
 │   ├── shot.rs                                  der Bildmodus des Fensters (--shot): seine Argumente, ohne Bildschirm gelesen und geprüft
+│   ├── silk.rs                                  der Bestückungsdruck graviert: Striche verbunden, Flächen am Rand geschnitten
 │   ├── simulate.rs                              der Trockenlauf eines G-Code-Programms: Zeit, Fahrbereich, tiefster Schnitt und Befunde in acht Sprachen
 │   ├── toolpath.rs                              der Werkzeugweg eines Programms für das Bild: Eilgang, Eintauchen und Schnitt nach Tiefe
 │   ├── viewport.rs                              Zoom und Verschiebung des Bildes, in einfachen Zahlen
 │   └── window.rs                                der Zustand des Fensters ohne Bildschirm: Ebene, Parameter, Bahnen, Export und Status
 ├── tests/
 │   ├── fuzz.rs                                  Tests mit festem Startwert: beschädigte Dateien, Abschnitte und seltsame Zahlen
+│   ├── gerber_paths.rs                          Tests von Kontur, Maske und Bestückungsdruck mit Wiederholungen, Blöcken und Makros
 │   ├── advanced.rs                              erzwungene Isolation, Korrektur, Maske, Einheiten, Vorschau
 │   ├── cli_reading.rs                           Tests zum Lesen von Dateien: Größenlimit, Text ohne UTF-8, Meldungen nach Code
 │   ├── crib.rs                                  Tests der aus dem Lager genommenen Werkzeuge
+│   ├── curve_paths.rs                           Tests der an die Pfade angepassten Bögen
 │   ├── depth_and_levelling.rs                   Tests der Tiefenstufen und des Schneidens nach einer Höhenkarte
 │   ├── excellon_format.rs                       Tests des Formats 2.4 der Koordinaten einer Bohrdatei
 │   ├── files.rs                                 Tests der Bohr- und Konturdateien
 │   ├── isocam.rs                                Tests von Bibliothek und Kommandozeile
+│   ├── job_report.rs                            Tests des Berichts vor dem Auftrag und der Magazinprüfung
 │   ├── job_safety.rs                            Tests der Maschinengrenzen und des Trockenlaufs
 │   ├── kinds.rs                                 Toleranz für Pads, Konturfüllung, Dateiarten, Stifte, DXF
 │   ├── layout.rs                                Tests zu beiden Seiten, Nutzen, Regeln und der Kommandozeile
 │   ├── multi.rs                                 Tests zu Werkzeugen, Restkupfer, Richtung, Reihenfolge und Einstellungen
 │   ├── problems.rs                              Tests der Problemzonen, der Toleranz und der Passlöcher
+│   ├── silkscreen.rs                            Tests des gravierten Bestückungsdrucks
 │   ├── readme.rs                                Tests, die ausführen, was README und run-Skripte versprechen
-│   └── window_cli.rs                            Tests, dass ein Build ohne das Feature gui eine reine Kommandozeile bleibt
+│   ├── window_checks.rs                         Tests der Prüfungen und des Berichts im Fenster
+│   ├── window_cli.rs                            Tests, dass ein Build ohne das Feature gui eine reine Kommandozeile bleibt
+│   ├── reqs.rs                                  Tests des Anforderungsregisters
+│   └── project.rs                               Tests des Projekts: Zweige, Veraltetes, Befehlszeile und Fenster
 ├── examples/
 │   ├── crib.csv                                 ein Beispiel-Lager (CSV) zum Ausprobieren von --crib
 │   ├── isocam.cfg                               alle Einstellungen mit ihrem Standardwert, zum Kopieren und Ändern
 │   └── sample.gtl                               ein Beispiel zum Ausprobieren
 ├── docs/
 │   ├── architecture.json                        Daten des Architektur-Bildes
+│   ├── NOT_YET.md                               gute Ideen außerhalb dieser Version, mit Grund und Zeitpunkt
+│   ├── REQUIREMENTS.md                          das Register der Anforderungen: Stand, Nachweis und Test jeder einzelnen
+│   ├── SCOPE.md                                 wofür es da ist, was es nicht tut und was es nie entscheidet
+│   ├── STATUS.md                                was es gibt, was fehlt und was offen ist
 │   └── structure.json                           Daten des Struktur-Bildes
 ├── tools/                                       CI-Prüfung, README-Prüfung und die Bildwerkzeuge
 ├── images/                                      Banner, Fenster-Screenshots und die Bilder von Architektur und Struktur
@@ -232,6 +248,7 @@ EH3D-ISOCAM/
 ├── Cargo.toml Cargo.lock                        der Workspace und seine festgelegten Abhängigkeiten
 ├── rust-toolchain.toml                          die festgelegte Rust-Toolchain
 ├── CHANGELOG.md                                 was sich in jeder Version geändert hat
+├── AGENTS.md                                    die Regeln für alle, die das Repository ändern
 ├── SECURITY.md SUPPORT.md                       Schwachstellen melden und Fragen stellen
 └── CONTRIBUTING.md CODE_OF_CONDUCT.md LICENSE   Mitwirken, Verhaltenskodex und Lizenz
 ```
@@ -260,7 +277,7 @@ Um ein Bild des Fensters aufzunehmen, ohne es von Hand zu öffnen, starten Sie e
 
 ## 🧪 Tests
 
-Die Suite hat 614 Tests (`cargo test`, in der CI unter Windows und Linux). Sie prüfen Normalfälle, Grenzfälle und beschädigte Eingaben: leere Dateien, Datenmüll und abgeschnittene Dateien lösen nie eine Panik aus. Die CI führt außerdem `cargo fmt --check`, `cargo clippy` mit Warnungen als Fehlern und `python -I tools/ci_validate.py` aus.
+Die Suite hat 627 Tests (`cargo test`, in der CI unter Windows und Linux). Sie prüfen Normalfälle, Grenzfälle und beschädigte Eingaben: leere Dateien, Datenmüll und abgeschnittene Dateien lösen nie eine Panik aus. Die CI führt außerdem `cargo fmt --check`, `cargo clippy` mit Warnungen als Fehlern und `python -I tools/ci_validate.py` aus.
 
 ## 🏗️ Build und Veröffentlichung
 
@@ -299,6 +316,7 @@ EH3D-ISOCAM/
 │   ├── heightmap.rs                             die Höhenkarte des Tisches, gelesen aus der Datei von EH3D-AUTOLEVEL
 │   ├── hpgl.rs                                  die Bahnen als HP-GL-Plotdatei
 │   ├── lang.rs                                  die Wörter des Fensters in den acht Sprachen
+│   ├── layers.rs                                die Pads der Maske und die Kontur der Platine, mit jeder Kopie und jedem Block am Platz
 │   ├── machine.rs                               Tisch, Rand sowie Tiefen- und Spindelgrenzen der Maschine und die Prüfung eines Programms dagegen
 │   ├── lib.rs                                   die Bibliothek: was jeder Befehl nutzt
 │   ├── main.rs                                  die Kommandozeile
@@ -312,6 +330,7 @@ EH3D-ISOCAM/
 │   └── window.rs                                der Zustand des Fensters ohne Bildschirm: Ebene, Parameter, Bahnen, Export und Status
 ├── tests/
 │   ├── fuzz.rs                                  Tests mit festem Startwert: beschädigte Dateien, Abschnitte und seltsame Zahlen
+│   ├── gerber_paths.rs                          Tests von Kontur, Maske und Bestückungsdruck mit Wiederholungen, Blöcken und Makros
 │   ├── advanced.rs                              erzwungene Isolation, Korrektur, Maske, Einheiten, Vorschau
 │   ├── cli_reading.rs                           Tests zum Lesen von Dateien: Größenlimit, Text ohne UTF-8, Meldungen nach Code
 │   ├── crib.rs                                  Tests der aus dem Lager genommenen Werkzeuge
@@ -364,7 +383,7 @@ EH3D-ISOCAM/
 * Das Fenster wurde auf keinem Bildschirm angesehen; es verwendet außer den gezeigten Parametern die Standardeinstellungen und deckt die Befehle `check`, `drc`, `info`, `preview` und `rubout-area` nicht ab: die bleiben in der Kommandozeile.
 * Es wurde weder auf einer Maschine noch mit einer Sammlung echter Dateien erprobt und hatte keine unabhängige Prüfung.
 * Die Bahnen sind auf eine halbe Zelle genau, nicht auf die Kurve selbst; es gibt keine Voronoi-Strategie, Bögen werden bewusst nicht angepasst (eine Kurve sind viele kurze Bewegungen), ein erzwungener Pfad lässt ein Werkzeug, das breiter als die Lücke ist, das Kupfer auf beiden Seiten berühren, die Korrektur mit Referenzpunkten verschiebt die Bahnen, behält aber die Größe des Werkzeugabstands, die Skalierung geht von der Mitte der Platine aus, es gibt keine Bestückungsdruck-Lage, und mit diesen Bahnen wurde keine Platine gefräst.
-* Die Lötstoppmaske folgt den Pads wie gezeichnet (Kreise, Rechtecke und Langlöcher); Leiterbahnen bleiben bedeckt, und ein negativer Rand verkleinert keine Fläche.
+* Die Lötstoppmaske folgt den Pads wie gezeichnet (jeder Blitz, einschließlich der Formen eines Makros oder einer Block-Blende); Leiterbahnen bleiben bedeckt, und ein negativer Rand verkleinert keine Fläche.
 * Das Abräumen des Restkupfers sind Ringe eines breiteren Werkzeugs im Abstand vom Kupfer: Stellen, die schmaler als dieses Werkzeug sind, behalten ihr Kupfer, und es folgt nicht dem Rand der Platine.
 * Die für ein schmaleres Werkzeug ausgelassenen Stücke werden auf einem Raster mit zwei Zellen Spielraum entschieden; lieber wird ein Stück doppelt geschnitten als ungeschnitten gelassen.
 * Bohrdateien werden in ganzen Mil geschrieben (Konvention der Bungard-Programme): ein Durchmesser `T1C0.8` ohne Einheit wird ab 0,2 als Millimeter und darunter als Zoll gelesen; Dateien mit Langlöchern oder gefrästen Bahnen lassen diese mit einem Hinweis weg. Die geschriebenen Dateien wurden nur von den Lesern dieser Suite zurückgelesen, nicht von anderen Programmen oder Maschinen.

@@ -69,6 +69,9 @@ pub const FORMAT_NEEDED: &str = "EH3D-FORMATS-014";
 
 /// `error` as it is said to the person in the language of the code `lang`: after a refusal for an undeclared format, the names to choose from and how ISOCAM takes the choice.
 pub fn explain(error: &str, lang: &str) -> String {
+    if let Some(said) = crate::layers::explain_outline(error, lang) {
+        return format!("{error}. {said}");
+    }
     if !error.contains(FORMAT_NEEDED) {
         return error.to_string();
     }
@@ -685,7 +688,9 @@ pub fn read_outline(name: &str, text: &str) -> Result<Outline, String> {
         }
         plotter::parse(text)
     } else {
-        gerber::outline_default(text)?
+        // a step and repeat, a block aperture or a transform is put in place first, or the file is refused
+        let placed = crate::layers::placed_outline(text)?;
+        gerber::outline_default(placed.as_deref().unwrap_or(text))?
     };
     let runs: Vec<Vec<(f64, f64)>> = plot
         .paths

@@ -1083,7 +1083,7 @@ fn the_keys_of_the_composition_are_read_written_and_checked() {
     );
     assert_eq!(Settings::parse(&s.to_text()).unwrap(), s);
     let d = Settings::default().compose();
-    assert!(d.enabled && !Settings::default().compose_pads().enabled);
+    assert!(d.enabled);
     for bad in [
         "compose_layers = maybe\n",
         "step_repeat_max_commands = -1\n",

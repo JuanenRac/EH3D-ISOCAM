@@ -420,15 +420,6 @@ impl Settings {
         }
     }
 
-    /// How a copper layer is read for the pads that open the solder mask: every pad as it is flashed, so that a pad with a hole or with corners keeps its opening; the copies of a
-    /// step and repeat are drawn all the same.
-    pub fn compose_pads(&self) -> Compose {
-        Compose {
-            enabled: false,
-            ..self.compose()
-        }
-    }
-
     /// Sets one value by its key (dashes and underscores are the same). The old short names of the command line are accepted too.
     pub fn set(&mut self, key: &str, v: &str) -> Result<(), String> {
         let key = key.trim().trim_start_matches('-').replace('-', "_");

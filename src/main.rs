@@ -2,17 +2,16 @@
 // Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
 #![forbid(unsafe_code)]
 
-use eh3d_gerberviewer::compose::{gerber_scene, Compose};
 use eh3d_gerberviewer::scene::SceneOptions;
 use eh3d_isocam::board::{
-    centre_of, drills_job, finish_plot, gcode_program, isolation_plot, mark_rows, mask_job,
+    centre_of, drills_job, finish_plot, gcode_program, isolation_plot, mark_rows, openings_job,
     plot_options, plot_outside_table, route_job,
 };
 use eh3d_isocam::clearing::{fill_rings, Rings, Style as RuboutStyle};
 use eh3d_isocam::config::Settings;
 use eh3d_isocam::crib;
 use eh3d_isocam::drc;
-use eh3d_isocam::drill::{read_drills_chosen, read_outline};
+use eh3d_isocam::drill::{read_drills_chosen, read_outline, Outline};
 use eh3d_isocam::dxf;
 use eh3d_isocam::eh3dfile;
 use eh3d_isocam::fiducial::apply_to_passes;
@@ -21,6 +20,8 @@ use eh3d_isocam::fill::{rubout_contours, Fill};
 use eh3d_isocam::forced::{forced_passes, insert};
 use eh3d_isocam::hpgl::{write_opts, PenBy};
 use eh3d_isocam::isolate::{net_scene, plan_with_pads, rubout_lines, Pass};
+use eh3d_isocam::lang::{fill, Lang, Msg};
+use eh3d_isocam::layers::{layer_scene, outline_flashes, pads_scene};
 use eh3d_isocam::machine::check_passes;
 use eh3d_isocam::optimize::optimize_passes;
 use eh3d_isocam::order::{arrange, directions, travel_mm, Cut, Strategy};
@@ -286,20 +287,35 @@ fn too_large(size: usize, limit: usize) -> String {
     }
 }
 
-/// The shapes of a Gerber layer, composed as the settings say and with their arc tolerance.
-fn scene_of(cli: &Cli, file: &eh3d_parser_gerber::GerberFile) -> eh3d_gerberviewer::scene::Scene {
-    scene_as(cli, file, &cli.settings.compose())
+/// How a layer is turned into shapes: with the arc tolerance of the settings.
+fn scene_options(cli: &Cli) -> SceneOptions {
+    SceneOptions {
+        arc_tolerance_mm: cli.settings.arc_tolerance_mm,
+    }
 }
 
-fn scene_as(
-    cli: &Cli,
-    file: &eh3d_parser_gerber::GerberFile,
-    compose: &Compose,
-) -> eh3d_gerberviewer::scene::Scene {
-    let options = SceneOptions {
-        arc_tolerance_mm: cli.settings.arc_tolerance_mm,
-    };
-    gerber_scene(file, &options, compose)
+/// The shapes of a Gerber layer, composed as the settings say.
+fn scene_of(cli: &Cli, file: &eh3d_parser_gerber::GerberFile) -> eh3d_gerberviewer::scene::Scene {
+    layer_scene(file, &scene_options(cli), &cli.settings.compose())
+}
+
+/// The outline of a board from a file, saying what of it is not part of the cut.
+fn outline_of(cli: &Cli, path: &str) -> Result<Outline, String> {
+    let text = read(cli, path)?;
+    let outline = read_outline(path, &text).map_err(|e| format!("{path}: {e}"))?;
+    let lower = path.to_ascii_lowercase();
+    let plotted = [".dxf", ".plt", ".hpgl", ".hp", ".hgl"]
+        .iter()
+        .any(|x| lower.ends_with(x));
+    let flashes = if plotted { 0 } else { outline_flashes(&text) };
+    if flashes > 0 {
+        let said = fill(
+            Msg::NoteOutlineFlashes.tr(Lang::from_env()),
+            &[flashes.to_string().as_str()],
+        );
+        eprintln!("note: {path}: {said}");
+    }
+    Ok(outline)
 }
 
 /// The most a settings file may hold; a file of settings is a few lines, so a larger one is not one.
@@ -427,7 +443,7 @@ fn load_board(
         board.holes = drills.holes;
     }
     if let Some(o) = &cli.outline {
-        let outline = read_outline(o, &read(cli, o)?).map_err(|e| format!("{o}: {e}"))?;
+        let outline = outline_of(cli, o)?;
         if !outline.open.is_empty() {
             eprintln!(
                 "note: {o}: {} runs of the outline do not close and are left out",
@@ -1026,11 +1042,7 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
                     return Err("rubout_style = rings fills the contours as they are: it does not cut them to a layer (use rubout_style = lines for that)".into());
                 }
                 let contours = match (&cli.contour, cli.area) {
-                    (Some(f), _) => {
-                        read_outline(f, &read(&cli, f)?)
-                            .map_err(|e| format!("{f}: {e}"))?
-                            .closed
-                    }
+                    (Some(f), _) => outline_of(&cli, f)?.closed,
                     (None, Some((x0, y0, x1, y1))) => {
                         vec![vec![(x0, y0), (x1, y0), (x1, y1), (x0, y1)]]
                     }
@@ -1054,11 +1066,7 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
                 // contours (a file, or the box of --area), cut to the copper of the layer when one is given
                 let contours =
                     match (&cli.contour, cli.area) {
-                        (Some(f), _) => {
-                            let o = read_outline(f, &read(&cli, f)?)
-                                .map_err(|e| format!("{f}: {e}"))?;
-                            o.closed
-                        }
+                        (Some(f), _) => outline_of(&cli, f)?.closed,
                         (None, Some((x0, y0, x1, y1))) => {
                             vec![vec![(x0, y0), (x1, y0), (x1, y1), (x0, y1)]]
                         }
@@ -1160,6 +1168,13 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
                 return Err("silk writes G-code or a DXF drawing, not a plot".into());
             }
             let (board, whole) = load_board(&cli, Some(layer))?;
+            // a silkscreen that is not drawn as the file says would be engraved with a part of it missing
+            if !board.scene.notes.is_empty() && !cli.force {
+                return Err(format!(
+                    "the layer has shapes that are not drawn, so the engraving would be incomplete ({}); --force writes anyway",
+                    board.scene.notes.join("; ")
+                ));
+            }
             let e = eh3d_isocam::silk::engrave(&board.scene, s)?;
             let (passes, _) = eh3d_isocam::board::move_passes(&e.passes, s, &whole)?;
             for w in &e.warnings {
@@ -1221,16 +1236,35 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
         "mask" => {
             let layer = arg(&cli, 0, "mask needs a copper layer")?;
             let out = arg(&cli, 1, "mask needs an output file")?;
-            // the openings made from the copper are those of its pads as they are flashed
-            let copper = scene_as(&cli, &read_layer(&cli, layer)?, &s.compose_pads());
+            // the openings made from the copper are every shape of its flashes
+            let copper = pads_scene(
+                &read_layer(&cli, layer)?,
+                &scene_options(&cli),
+                &s.compose(),
+            );
             let mask_scene = match &cli.mask_layer {
                 Some(m) => Some(scene_of(&cli, &read_layer(&cli, m)?)),
                 None => None,
             };
-            for n in &mask_scene.as_ref().unwrap_or(&copper).notes {
+            let source = mask_scene.as_ref().unwrap_or(&copper.scene);
+            for n in &source.notes {
                 eprintln!("note: {n}");
             }
-            let job = mask_job(&copper, mask_scene.as_ref(), s.mask_margin_mm)?;
+            // openings that are not drawn as the file says would leave pads covered or open the wrong places
+            if !source.notes.is_empty() && !cli.force {
+                return Err(format!(
+                    "the layer has shapes that are not drawn, so the openings would be missing or wrong ({}); --force writes anyway",
+                    source.notes.join("; ")
+                ));
+            }
+            if mask_scene.is_none() && copper.covered > 0 {
+                let said = fill(
+                    Msg::NoteMaskCovered.tr(Lang::from_env()),
+                    &[copper.covered.to_string().as_str()],
+                );
+                eprintln!("note: {said}");
+            }
+            let job = openings_job(&copper.scene, mask_scene.as_ref(), s.mask_margin_mm)?;
             for n in &job.notes {
                 eprintln!("note: {n}");
             }

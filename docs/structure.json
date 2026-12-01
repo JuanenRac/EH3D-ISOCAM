@@ -249,6 +249,19 @@
           }
         },
         {
+          "name": "layers.rs",
+          "desc": {
+            "en": "the pads of the mask and the outline of the board, with every copy and block in place",
+            "es": "los pads de la máscara y el contorno de la placa, con cada copia y bloque en su sitio",
+            "de": "die Pads der Maske und die Kontur der Platine, mit jeder Kopie und jedem Block am Platz",
+            "fr": "les pastilles du masque et le contour de la carte, chaque copie et bloc en place",
+            "it": "i pad della maschera e il contorno della scheda, con ogni copia e blocco al suo posto",
+            "ja": "マスクのパッドと基板外形（コピーとブロックをすべて配置）",
+            "zh": "阻焊焊盘与电路板外形，所有副本和块均就位",
+            "pt": "os pads da máscara e o contorno da placa, com cada cópia e bloco no lugar"
+          }
+        },
+        {
           "name": "machine.rs",
           "desc": {
             "en": "the machine's table, margin, depth and spindle limits, and the check of a program against them",
@@ -409,6 +422,19 @@
             "ja": "固定シードのテスト：壊れたファイル、途中切れ、異常な数値",
             "zh": "固定种子的测试：损坏的文件、截断和异常数字",
             "pt": "testes com semente fixa: ficheiros danificados, cortes e números estranhos"
+          }
+        },
+        {
+          "name": "gerber_paths.rs",
+          "desc": {
+            "en": "tests of the outline, the mask and the silkscreen with repeats, blocks and macros",
+            "es": "pruebas del contorno, la máscara y la serigrafía con repeticiones, bloques y macros",
+            "de": "Tests von Kontur, Maske und Bestückungsdruck mit Wiederholungen, Blöcken und Makros",
+            "fr": "tests du contour, du masque et de la sérigraphie avec répétitions, blocs et macros",
+            "it": "test di contorno, maschera e serigrafia con ripetizioni, blocchi e macro",
+            "ja": "繰り返し・ブロック・マクロでの外形、マスク、シルクのテスト",
+            "zh": "含重复、块和宏的外形、阻焊与丝印测试",
+            "pt": "testes do contorno, da máscara e da serigrafia com repetições, blocos e macros"
           }
         },
         {
