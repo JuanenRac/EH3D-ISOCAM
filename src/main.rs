@@ -954,6 +954,13 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
                     board.scene.notes.join("; ")
                 ));
             }
+            // a layer whose reader found errors or doubts, or holes that were left out, may be cut short or in other units: the paths cannot be trusted
+            if cmd == "isolate" && !cli.unchecked.borrow().is_empty() && !cli.force {
+                return Err(fill(
+                    Msg::UncheckedRefused.tr(Lang::from_env()),
+                    &[cli.unchecked.borrow().join("; ").as_str()],
+                ));
+            }
             if cmd == "isolate" && unfixed > 0 && !cli.force {
                 return Err(format!("the tool does not fit between pieces of copper in {unfixed} places (run check to see them, or --force{})", if s.forced_isolation { "" } else { "; forced_isolation = yes lays a path along the wider ones" }));
             }
