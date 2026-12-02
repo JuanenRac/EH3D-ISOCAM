@@ -236,10 +236,11 @@ pub enum Msg {
     NoteOutlineFlashes,
     VerdictInconclusive,
     UncheckedRefused,
+    UncheckedBlocked,
 }
 
 impl Msg {
-    pub const ALL: [Msg; 148] = [
+    pub const ALL: [Msg; 149] = [
         Msg::Open,
         Msg::Export,
         Msg::Compute,
@@ -388,6 +389,7 @@ impl Msg {
         Msg::NoteOutlineFlashes,
         Msg::VerdictInconclusive,
         Msg::UncheckedRefused,
+        Msg::UncheckedBlocked,
     ];
 
     /// The words in the order English, Spanish, German, French, Italian, Japanese, Chinese, Portuguese.
@@ -1862,6 +1864,16 @@ impl Msg {
                 "ファイルの一部を完全に読み込めなかったため、パスが正しくない可能性があります ({0})。--force でそれでも書き出します",
                 "文件的一部分未能完整读取，路径可能出错 ({0})；--force 可强制输出",
                 "Uma parte dos ficheiros não pôde ser lida por inteiro, por isso as trajetórias podem estar erradas ({0}); --force escreve na mesma",
+            ],
+            Msg::UncheckedBlocked => [
+                "Part of the files could not be read whole, so the paths could be wrong ({0}); tick the box to write anyway",
+                "Una parte de los ficheros no se pudo leer entera, así que las trayectorias podrían ser erróneas ({0}); marque la casilla para escribir de todos modos",
+                "Ein Teil der Dateien konnte nicht vollständig gelesen werden, die Bahnen könnten falsch sein ({0}); zum Schreiben trotzdem das Kästchen anhaken",
+                "Une partie des fichiers n'a pas pu être lue en entier, les trajets pourraient être faux ({0}) ; cochez la case pour écrire quand même",
+                "Una parte dei file non è stata letta per intero, quindi i percorsi potrebbero essere sbagliati ({0}); spunta la casella per scrivere comunque",
+                "ファイルの一部を完全に読み込めなかったため、パスが正しくない可能性があります ({0})。それでも書き出すにはチェックを入れてください",
+                "文件的一部分未能完整读取，路径可能出错 ({0})；勾选此框可强制输出",
+                "Uma parte dos ficheiros não pôde ser lida por inteiro, por isso as trajetórias podem estar erradas ({0}); assinale a caixa para escrever na mesma",
             ],
             Msg::NoteOutlineFlashes => [
                 "{0} stamped shapes of the outline file are not part of the cut",

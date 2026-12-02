@@ -83,3 +83,75 @@ fn the_arcs_are_a_parameter_of_the_window_and_the_report_tells_the_saving() {
         "{text}"
     );
 }
+
+/// A layer that stops with no end of file: the reader doubts it was read whole.
+const CUT_SHORT: &str = "%FSLAX24Y24*%\n%MOMM*%\n%ADD10C,0.3*%\nD10*\nX00000Y00000D02*\nX50000Y00000D01*\nX00000Y50000D02*\nX50000Y50000D01*\n";
+
+#[test]
+fn the_window_refuses_a_layer_that_may_be_cut_short_unless_the_box_is_ticked() {
+    let dir = tempfile::tempdir().unwrap();
+    let layer = dir.path().join("cut.gtl");
+    std::fs::write(&layer, CUT_SHORT).unwrap();
+    let out = dir.path().join("cut.nc");
+    let mut w = Window::new(Lang::En);
+    assert!(w.open(&layer), "{:?}", w.status);
+    assert!(matches!(w.status, Status::Unchecked(_)), "{:?}", w.status);
+    assert!(w.status.is_problem());
+    assert!(!w.export(&out));
+    assert!(matches!(w.status, Status::Unchecked(_)), "{:?}", w.status);
+    assert!(!out.exists(), "nothing is written");
+    w.set_force(true);
+    assert!(w.export(&out), "{:?}", w.status);
+    assert!(out.exists());
+}
+
+#[test]
+fn the_window_writes_a_layer_that_was_read_whole() {
+    let dir = tempfile::tempdir().unwrap();
+    let layer = dir.path().join("whole.gtl");
+    std::fs::write(&layer, format!("{CUT_SHORT}M02*\n")).unwrap();
+    let out = dir.path().join("whole.nc");
+    let mut w = Window::new(Lang::En);
+    assert!(w.open(&layer), "{:?}", w.status);
+    assert!(w.export(&out), "{:?}", w.status);
+    assert!(out.exists());
+}
+
+#[test]
+fn the_window_refuses_when_the_drill_file_leaves_a_slot_out_unless_the_box_is_ticked() {
+    let dir = tempfile::tempdir().unwrap();
+    let layer = dir.path().join("whole.gtl");
+    std::fs::write(&layer, format!("{CUT_SHORT}M02*\n")).unwrap();
+    let drills = dir.path().join("slot.drl");
+    std::fs::write(
+        &drills,
+        "M48\nMETRIC,TZ\nT01C0.8\n%\nT01\nX20.0Y20.0\nX22.0Y20.0G85X24.0Y20.0\nM30\n",
+    )
+    .unwrap();
+    let out = dir.path().join("slot.nc");
+    let mut w = Window::new(Lang::En);
+    assert!(w.open(&layer), "{:?}", w.status);
+    assert!(w.open_drills(&drills), "{:?}", w.status);
+    assert!(!w.export(&out));
+    assert!(matches!(w.status, Status::Unchecked(_)), "{:?}", w.status);
+    assert!(!out.exists(), "nothing is written");
+    w.set_force(true);
+    assert!(w.export(&out), "{:?}", w.status);
+}
+
+#[test]
+fn the_refusal_of_the_window_is_told_in_the_eight_languages() {
+    let st = Status::Unchecked("the layer file may be cut short".to_string());
+    let mut seen = std::collections::HashSet::new();
+    for l in Lang::ALL {
+        let text = st.text(l);
+        assert!(text.contains("the layer file may be cut short"), "{text}");
+        assert!(!text.contains("{0}"), "{text}");
+        assert!(
+            !text.contains("--force"),
+            "the window has a box, not a flag: {text}"
+        );
+        seen.insert(text);
+    }
+    assert_eq!(seen.len(), 8);
+}
