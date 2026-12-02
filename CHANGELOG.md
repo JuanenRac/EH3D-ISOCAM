@@ -6,8 +6,8 @@ All notable changes to this project are documented here.
 
 - **A part that could not be checked is not a pass (fix, changes exit codes):** `check`, `drc` and `report` printed that something of the files was not drawn or was left out and still ended with 0 and said that nothing was found. They now say that the result is inconclusive and end with 2: copper that is not drawn, a layer whose reader found errors or that may be cut short or in other units, and a drill file with lines or slots left out. `simulate` does the same with a program that has no move. The window says it too. New setting `inconclusive_exit_zero` (no) gives the exit code 0 back.
 - **A finding of `check`, `drc` and `simulate` ends with 2, as the one of `report` did (changes exit codes):** they ended with 1, which is the code of a failure of the work.
-- **`isolate` refuses a layer that was not read whole (safety, changes what is written):** it refused copper that is not drawn but ignored the errors and doubts of the reader (a file that may be cut short or in other units) and the holes or slots that a drill file leaves out. It now stops with the reason, in the eight languages, unless `--force` is given; the window does not apply this check yet.
-- **7 more tests** of the Rust code, for the above, on synthetic files.
+- **`isolate` refuses a layer that was not read whole (safety, changes what is written):** it refused copper that is not drawn but ignored the errors and doubts of the reader (a file that may be cut short or in other units) and the holes or slots that a drill file leaves out. It now stops with the reason, in the eight languages, unless `--force` is given; the window refuses the same way and writes only when the box to write anyway is ticked.
+- **11 more tests** of the Rust code, for the above, on synthetic files.
 
 ## [0.2.2] - Repeated panels, clear polarity and block apertures reach the outline and the mask (not tried on a machine)
 

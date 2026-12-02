@@ -404,6 +404,8 @@ pub enum Status {
     Failed(String),
     Gaps(usize),
     NotDrawn(String),
+    /// The reader found errors or doubts in a file, or the drill file leaves something out: the paths cannot be trusted.
+    Unchecked(String),
     /// The openings of the mask would be missing or wrong.
     MaskNotDrawn(String),
     Stale,
@@ -509,6 +511,7 @@ impl Status {
             ),
             Status::Gaps(n) => fill(Msg::Gaps.tr(lang), &[n.to_string().as_str()]),
             Status::NotDrawn(why) => fill(Msg::NotDrawn.tr(lang), &[why.as_str()]),
+            Status::Unchecked(why) => fill(Msg::UncheckedBlocked.tr(lang), &[why.as_str()]),
             Status::MaskNotDrawn(why) => fill(Msg::MaskNotDrawn.tr(lang), &[why.as_str()]),
             Status::Stale => Msg::Stale.tr(lang).to_string(),
             Status::BadValue { label, why } => {
@@ -1466,6 +1469,11 @@ impl Window {
         if !notes.is_empty() {
             return Some(Status::NotDrawn(notes.join("; ")));
         }
+        // a layer whose reader found errors or doubts, or holes left out of the drill file: the paths cannot be trusted, as the command line says
+        let unchecked = self.unchecked();
+        if !unchecked.is_empty() {
+            return Some(Status::Unchecked(unchecked.join("; ")));
+        }
         (self.unfixed > 0).then_some(Status::Gaps(self.unfixed))
     }
 
@@ -1785,8 +1793,8 @@ impl Window {
         }
     }
 
-    /// Everything of the open files that a check cannot look at, as the command line counts it.
-    fn not_checked(&self, board: &Board) -> Vec<String> {
+    /// What the readers lost or doubted of the open files (the layer and the drill file), without the copper that is not drawn.
+    fn unchecked(&self) -> Vec<String> {
         let mut parts: Vec<String> = self.layer.iter().filter_map(|l| l.unread.clone()).collect();
         parts.extend(
             self.drills
@@ -1795,6 +1803,12 @@ impl Window {
                 .filter(|n| crate::report::leaves_out(n))
                 .cloned(),
         );
+        parts
+    }
+
+    /// Everything of the open files that a check cannot look at, as the command line counts it.
+    fn not_checked(&self, board: &Board) -> Vec<String> {
+        let mut parts = self.unchecked();
         parts.extend(board.scene.notes.iter().cloned());
         parts
     }

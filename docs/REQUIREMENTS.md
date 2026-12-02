@@ -2,7 +2,7 @@
 
 This register is the single source of the state of each capability: `STATUS.md` and the README files cite it and never state a state that it does not. A state is one of `planned`, `prototype`, `implemented` and `validated`. `validated` means that a person has run the capability on a real machine and the evidence of the manifest says `bench` or `field`; nothing here is validated, because no board has been milled with these paths and nothing of this program has run on a real machine.
 
-The register has 58 requirements: 48 implemented, 6 prototype, 4 planned and 0 validated. By progress: 48 done, 6 partial, 1 pending and 3 blocked. High coverage is not proof of correctness, so each row says how it is checked: the test that names it, and what it shows.
+The register has 59 requirements: 49 implemented, 6 prototype, 4 planned and 0 validated. By progress: 49 done, 6 partial, 1 pending and 3 blocked. High coverage is not proof of correctness, so each row says how it is checked: the test that names it, and what it shows.
 
 ## How to read the register
 
@@ -111,4 +111,5 @@ The check is `tests/reqs.rs`: it reads this table, finds each test and fails whe
 | ISOC-055 | The copper is the layer as its file composes it (step and repeat, clear polarity, block apertures, holes), and what cannot be composed stops the isolation. | implemented | done | host-test | `layout::a_clearance_in_a_pour_is_not_copper_and_the_tool_goes_round_it` | Tried on synthetic layers only; no board has been milled. |
 | ISOC-056 | The outline of a Gerber file has every board of a step and repeat and every block aperture in place, or is refused. | implemented | done | host-test | `gerber_paths::every_board_of_a_step_and_repeat_is_in_the_outline` | Tried on synthetic files only; no board has been cut. |
 | ISOC-057 | The openings of a mask made from the copper hold every shape of its flashes, and openings that would be missing are refused. | implemented | done | host-test | `gerber_paths::a_pad_drawn_by_a_macro_is_opened_whole` | Tried on synthetic files only. |
-| ISOC-058 | `isolate` refuses a layer whose reader found errors or doubts (cut short, other units) or a drill file that leaves holes or slots out, unless `--force` is given. | implemented | done | host-test | `exit_codes::isolate_refuses_a_layer_that_may_be_cut_short_unless_forced` | Tried on synthetic files only; the window does not apply this check yet. |
+| ISOC-058 | `isolate` refuses a layer whose reader found errors or doubts (cut short, other units) or a drill file that leaves holes or slots out, unless `--force` is given. | implemented | done | host-test | `exit_codes::isolate_refuses_a_layer_that_may_be_cut_short_unless_forced` | Tried on synthetic files only. |
+| ISOC-059 | The window refuses to write the paths of a layer whose reader found errors or doubts or of a drill file that leaves holes or slots out, unless the box to write anyway is ticked, and says it in the eight languages. | implemented | done | host-test | `window_checks::the_window_refuses_a_layer_that_may_be_cut_short_unless_the_box_is_ticked` | Tried without a screen on synthetic files; the window has not been looked at. |
