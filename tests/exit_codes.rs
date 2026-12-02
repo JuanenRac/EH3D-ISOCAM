@@ -142,3 +142,54 @@ fn a_dry_run_of_a_program_with_no_move_is_not_a_pass() {
         0
     );
 }
+
+/// Runs a command with the English texts: the exit code and what it said on the error output.
+fn refused(args: &[&str]) -> (i32, String) {
+    let out = Command::new(BIN)
+        .args(args)
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .env("LC_ALL", "en_US.UTF-8")
+        .output()
+        .expect("the program runs");
+    (
+        out.status.code().expect("the program ends by itself"),
+        String::from_utf8_lossy(&out.stderr).into_owned(),
+    )
+}
+
+#[test]
+fn isolate_refuses_a_layer_that_may_be_cut_short_unless_forced() {
+    let cut = written("isolate_cut.gtl", CUT);
+    let out = format!("{}/isolate_cut.nc", env!("CARGO_TARGET_TMPDIR"));
+    let _ = std::fs::remove_file(&out);
+    let (c, e) = refused(&["isolate", &cut, &out]);
+    assert_eq!(c, 1, "{e}");
+    assert!(e.contains("--force") && e.contains("cut short"), "{e}");
+    assert!(!std::path::Path::new(&out).exists(), "nothing is written");
+    let (c, e) = refused(&["isolate", &cut, &out, "--force"]);
+    assert_eq!(c, 0, "{e}");
+    assert!(std::path::Path::new(&out).exists());
+}
+
+#[test]
+fn isolate_writes_a_layer_that_was_read_whole() {
+    let whole = written("isolate_whole.gtl", &format!("{CUT}M02*\n"));
+    let out = format!("{}/isolate_whole.nc", env!("CARGO_TARGET_TMPDIR"));
+    let (c, e) = refused(&["isolate", &whole, &out]);
+    assert_eq!(c, 0, "{e}");
+}
+
+#[test]
+fn isolate_refuses_when_a_drill_file_leaves_something_out_unless_forced() {
+    let layer = written("isolate_slot.gtl", &format!("{CUT}M02*\n"));
+    let drills = written(
+        "isolate_slot.drl",
+        "M48\nMETRIC,TZ\nT01C0.8\n%\nT01\nX20.0Y20.0\nX22.0Y20.0G85X24.0Y20.0\nM30\n",
+    );
+    let out = format!("{}/isolate_slot.nc", env!("CARGO_TARGET_TMPDIR"));
+    let (c, e) = refused(&["isolate", &layer, &out, "--drills", &drills]);
+    assert_eq!(c, 1, "{e}");
+    assert!(e.contains("--force"), "{e}");
+    let (c, e) = refused(&["isolate", &layer, &out, "--drills", &drills, "--force"]);
+    assert_eq!(c, 0, "{e}");
+}

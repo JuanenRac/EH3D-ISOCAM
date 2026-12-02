@@ -235,10 +235,11 @@ pub enum Msg {
     NoteMaskCovered,
     NoteOutlineFlashes,
     VerdictInconclusive,
+    UncheckedRefused,
 }
 
 impl Msg {
-    pub const ALL: [Msg; 147] = [
+    pub const ALL: [Msg; 148] = [
         Msg::Open,
         Msg::Export,
         Msg::Compute,
@@ -386,6 +387,7 @@ impl Msg {
         Msg::NoteMaskCovered,
         Msg::NoteOutlineFlashes,
         Msg::VerdictInconclusive,
+        Msg::UncheckedRefused,
     ];
 
     /// The words in the order English, Spanish, German, French, Italian, Japanese, Chinese, Portuguese.
@@ -1850,6 +1852,16 @@ impl Msg {
                 "判定できません：ファイルの一部を確認できなかったため、合格ではありません",
                 "无法定论：文件的一部分未能检查，因此不能算通过",
                 "Inconclusivo: uma parte dos ficheiros não pôde ser verificada, por isso isto não é uma aprovação",
+            ],
+            Msg::UncheckedRefused => [
+                "Part of the files could not be read whole, so the paths could be wrong ({0}); --force writes anyway",
+                "Una parte de los ficheros no se pudo leer entera, así que las trayectorias podrían ser erróneas ({0}); --force escribe de todos modos",
+                "Ein Teil der Dateien konnte nicht vollständig gelesen werden, die Bahnen könnten falsch sein ({0}); --force schreibt trotzdem",
+                "Une partie des fichiers n'a pas pu être lue en entier, les trajets pourraient être faux ({0}) ; --force écrit quand même",
+                "Una parte dei file non è stata letta per intero, quindi i percorsi potrebbero essere sbagliati ({0}); --force scrive comunque",
+                "ファイルの一部を完全に読み込めなかったため、パスが正しくない可能性があります ({0})。--force でそれでも書き出します",
+                "文件的一部分未能完整读取，路径可能出错 ({0})；--force 可强制输出",
+                "Uma parte dos ficheiros não pôde ser lida por inteiro, por isso as trajetórias podem estar erradas ({0}); --force escreve na mesma",
             ],
             Msg::NoteOutlineFlashes => [
                 "{0} stamped shapes of the outline file are not part of the cut",
