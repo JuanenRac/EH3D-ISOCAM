@@ -1970,6 +1970,13 @@ impl Window {
         if !self.output_allowed(out) {
             return false;
         }
+        let source = mask_scene.as_ref().unwrap_or(&pads);
+        let mut notes = source.notes.clone();
+        // openings that would leave pads covered or open the wrong places are written only with the box that forces it
+        if !self.force && !notes.is_empty() {
+            self.status = Status::MaskNotDrawn(notes.join("; "));
+            return false;
+        }
         // openings made from a layer that was not read whole would miss pads: the copper and, when one is open, the mask
         let unread: Vec<String> = self
             .layer
@@ -1979,13 +1986,6 @@ impl Window {
             .collect();
         if !self.force && !unread.is_empty() {
             self.status = Status::Unchecked(unread.join("; "));
-            return false;
-        }
-        let source = mask_scene.as_ref().unwrap_or(&pads);
-        let mut notes = source.notes.clone();
-        // openings that would leave pads covered or open the wrong places are written only with the box that forces it
-        if !self.force && !notes.is_empty() {
-            self.status = Status::MaskNotDrawn(notes.join("; "));
             return false;
         }
         if mask_scene.is_none() && covered > 0 {

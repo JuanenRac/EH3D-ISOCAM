@@ -246,7 +246,11 @@ fn mask_refuses_a_layer_that_may_be_cut_short_unless_forced() {
 
 #[test]
 fn rubout_area_refuses_a_layer_that_may_be_cut_short_unless_forced() {
-    let cut = written("rubout_cut.gtl", CUT);
+    // one large pad and no end command
+    let cut = written(
+        "rubout_cut.gtl",
+        "%FSLAX24Y24*%\n%MOMM*%\n%ADD10C,5.0*%\nD10*\nX50000Y50000D03*\n",
+    );
     let out = format!("{}/rubout_cut.nc", env!("CARGO_TARGET_TMPDIR"));
     refused_unless_forced(&["rubout-area", &out, &cut, "--area", "0,0,10,10"], &out);
 }
