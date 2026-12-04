@@ -150,13 +150,14 @@ pub fn read_outline_file(path: &Path, s: &Settings) -> Result<OutlineFile, Strin
     let name = file_name(path);
     let text = read_text(path, s)?;
     let o = read_outline(&name, &text).map_err(|e| format!("{name}: {e}"))?;
+    let unread = outline_unread(&name, &text);
     Ok(OutlineFile {
         path: path.to_path_buf(),
         name,
         closed: o.closed,
         open_runs: o.open.len(),
         flashes: crate::layers::outline_flashes(&text),
-        unread: outline_unread(&name, &text),
+        unread,
     })
 }
 

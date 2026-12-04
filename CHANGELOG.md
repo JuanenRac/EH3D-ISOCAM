@@ -4,6 +4,7 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **EH3D-GERBERVIEWER v0.1.4** is the version the workflows build with.
 - **A height map is not extended beyond what was measured (safety, changes what is written):** a path, or the place of Z zero, outside the area of the grid took the height of the nearest edge without a word. It is refused now; `heightmap_extrapolate_edge = yes` (new, `no` by default) takes the edge height and says so.
 - **The DXF drawing of `isolate` and `silk` is checked against the table (safety):** only the G-code and the plot were. `--force` writes it anyway and says why; the window does the same.
 - **An outline that was not read whole stops `route` (safety, changes what is written):** errors, a file that may be cut short or other units in a Gerber outline were not looked at. `route`, `isolate` and `drills` with `--outline` and `rubout-area` with `--contour` now stop unless `--force` is given, in the window too.
