@@ -1854,6 +1854,18 @@ impl Window {
         if !self.output_allowed(out) {
             return false;
         }
+        // a drill file with holes or slots left out would be drilled short of them: written only with the box that forces it
+        let left_out: Vec<String> = self
+            .drills
+            .iter()
+            .flat_map(|d| &d.notes)
+            .filter(|n| crate::report::leaves_out(n))
+            .cloned()
+            .collect();
+        if !self.force && !left_out.is_empty() {
+            self.status = Status::Unchecked(left_out.join("; "));
+            return false;
+        }
         let (laid, whole) = match self.lay_all(&settings) {
             Ok(b) => b,
             Err(why) => {
@@ -1963,6 +1975,17 @@ impl Window {
         // openings that would leave pads covered or open the wrong places are written only with the box that forces it
         if !self.force && !notes.is_empty() {
             self.status = Status::MaskNotDrawn(notes.join("; "));
+            return false;
+        }
+        // openings made from a layer that was not read whole would miss pads: the copper and, when one is open, the mask
+        let unread: Vec<String> = self
+            .layer
+            .iter()
+            .chain(self.mask.iter())
+            .filter_map(|l| l.unread.clone())
+            .collect();
+        if !self.force && !unread.is_empty() {
+            self.status = Status::Unchecked(unread.join("; "));
             return false;
         }
         if mask_scene.is_none() && covered > 0 {

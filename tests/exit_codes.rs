@@ -193,3 +193,72 @@ fn isolate_refuses_when_a_drill_file_leaves_something_out_unless_forced() {
     let (c, e) = refused(&["isolate", &layer, &out, "--drills", &drills, "--force"]);
     assert_eq!(c, 0, "{e}");
 }
+
+/// The two tracks of a layer that was read whole.
+fn whole_layer(name: &str) -> String {
+    written(name, &format!("{CUT}M02*\n"))
+}
+
+/// A drill file with one hole and one slot; the slot is not a hole and is left out.
+const SLOT: &str = "M48\nMETRIC,TZ\nT01C0.8\n%\nT01\nX20.0Y20.0\nX22.0Y20.0G85X24.0Y20.0\nM30\n";
+
+/// Runs a command that writes `out` from a file that was not read whole: refused with nothing written, and written with `--force`.
+fn refused_unless_forced(args: &[&str], out: &str) {
+    let _ = std::fs::remove_file(out);
+    let (c, e) = refused(args);
+    assert_eq!(c, 1, "{args:?}: {e}");
+    assert!(e.contains("could not be read whole"), "{args:?}: {e}");
+    assert!(
+        !std::path::Path::new(out).exists(),
+        "{args:?}: nothing is written"
+    );
+    let mut forced = args.to_vec();
+    forced.push("--force");
+    let (c, e) = refused(&forced);
+    assert_eq!(c, 0, "{forced:?}: {e}");
+    assert!(std::path::Path::new(out).exists(), "{forced:?}");
+}
+
+#[test]
+fn drills_refuses_a_drill_file_that_leaves_a_slot_out_unless_forced() {
+    let drills = written("drills_slot.drl", SLOT);
+    let out = format!("{}/drills_slot.ncd", env!("CARGO_TARGET_TMPDIR"));
+    refused_unless_forced(&["drills", &drills, &out], &out);
+}
+
+#[test]
+fn silk_refuses_a_layer_that_may_be_cut_short_unless_forced() {
+    let cut = written("silk_cut.gto", CUT);
+    let out = format!("{}/silk_cut.nc", env!("CARGO_TARGET_TMPDIR"));
+    refused_unless_forced(&["silk", &cut, &out], &out);
+}
+
+#[test]
+fn mask_refuses_a_layer_that_may_be_cut_short_unless_forced() {
+    // flashed pads and no end command
+    let cut = written(
+        "mask_cut.gtl",
+        "%FSLAX24Y24*%\n%MOMM*%\n%ADD10C,1.0*%\nD10*\nX00000Y00000D03*\nX50000Y00000D03*\n",
+    );
+    let out = format!("{}/mask_cut.gts", env!("CARGO_TARGET_TMPDIR"));
+    refused_unless_forced(&["mask", &cut, &out], &out);
+}
+
+#[test]
+fn rubout_area_refuses_a_layer_that_may_be_cut_short_unless_forced() {
+    // one large pad and no end command
+    let cut = written(
+        "rubout_cut.gtl",
+        "%FSLAX24Y24*%\n%MOMM*%\n%ADD10C,5.0*%\nD10*\nX50000Y50000D03*\n",
+    );
+    let out = format!("{}/rubout_cut.nc", env!("CARGO_TARGET_TMPDIR"));
+    refused_unless_forced(&["rubout-area", &out, &cut, "--area", "0,0,10,10"], &out);
+}
+
+#[test]
+fn silk_writes_a_layer_that_was_read_whole() {
+    let whole = whole_layer("silk_whole.gto");
+    let out = format!("{}/silk_whole.nc", env!("CARGO_TARGET_TMPDIR"));
+    let (c, e) = refused(&["silk", &whole, &out]);
+    assert_eq!(c, 0, "{e}");
+}
