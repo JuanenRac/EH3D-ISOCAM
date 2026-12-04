@@ -4,6 +4,11 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **EH3D-GERBERVIEWER v0.1.4** is the version the workflows build with.
+- **A height map is not extended beyond what was measured (safety, changes what is written):** a path, or the place of Z zero, outside the area of the grid took the height of the nearest edge without a word. It is refused now; `heightmap_extrapolate_edge = yes` (new, `no` by default) takes the edge height and says so.
+- **The DXF drawing of `isolate` and `silk` is checked against the table (safety):** only the G-code and the plot were. `--force` writes it anyway and says why; the window does the same.
+- **An outline that was not read whole stops `route` (safety, changes what is written):** errors, a file that may be cut short or other units in a Gerber outline were not looked at. `route`, `isolate` and `drills` with `--outline` and `rubout-area` with `--contour` now stop unless `--force` is given, in the window too.
+- **4 more tests** of the Rust code, for the above, on synthetic files.
 - **Every output is refused when a file it is made from was not read whole (safety, changes what is written):** only `isolate` did it. `drills`, `silk`, `mask` and `rubout-area` with a layer now stop too when a layer has errors, may be cut short or may be in other units, or a drill file leaves holes or slots out, unless `--force` is given. In the window the drill file and the mask openings are written only with the box to write anyway ticked.
 - **EH3D-COMMON 0.4.4** is the version the workflows build with.
 - **A part that could not be checked is not a pass (fix, changes exit codes):** `check`, `drc` and `report` printed that something of the files was not drawn or was left out and still ended with 0 and said that nothing was found. They now say that the result is inconclusive and end with 2: copper that is not drawn, a layer whose reader found errors or that may be cut short or in other units, and a drill file with lines or slots left out. `simulate` does the same with a program that has no move. The window says it too. New setting `inconclusive_exit_zero` (no) gives the exit code 0 back.

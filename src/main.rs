@@ -322,6 +322,11 @@ fn outline_of(cli: &Cli, path: &str) -> Result<Outline, String> {
         );
         eprintln!("note: {path}: {said}");
     }
+    // an outline that was not read whole is a cut in the wrong place: whatever is made from it is refused as with a layer
+    if let Some(why) = eh3d_isocam::board::outline_unread(path, &text) {
+        eprintln!("warning: {path}: {why}");
+        cli.unchecked.borrow_mut().push(format!("{path}: {why}"));
+    }
     Ok(outline)
 }
 
@@ -631,6 +636,17 @@ fn is_dxf(path: &str) -> bool {
 
 fn is_plot(path: &str) -> bool {
     path.to_ascii_lowercase().ends_with(".plt")
+}
+
+/// A DXF drawing of paths has no program to walk: its paths are checked against the table before it is written; with `--force` it is only said.
+fn dxf_within_table(cli: &Cli, passes: &[Pass]) -> Result<(), String> {
+    if let Err(why) = check_passes(passes, &cli.settings.machine_limits()) {
+        if !cli.force {
+            return Err(format!("{why}; --force writes it anyway"));
+        }
+        eprintln!("warning: {why}");
+    }
+    Ok(())
 }
 
 /// The warning about copper that is thin for the tolerance, when there is a tolerance (the first few, then how many more).
@@ -1047,6 +1063,7 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
                 }
                 isolation_plot(&passes, s, &whole, &board.outline)?
             } else if is_dxf(out) {
+                dxf_within_table(&cli, &passes)?;
                 dxf::write(&passes)?
             } else {
                 let (g, notes) = gcode_program(&passes, s, cli.force)?;
@@ -1142,6 +1159,8 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
                         )
                     }
                 };
+                // rings round a contour that was not read whole would clear the wrong place
+                refuse_unchecked(&cli)?;
                 fill_rings(
                     &contours,
                     &Rings {
@@ -1273,6 +1292,7 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
                 eprintln!("warning: {w}");
             }
             let text = if is_dxf(out) {
+                dxf_within_table(&cli, &passes)?;
                 dxf::write(&passes)?
             } else {
                 // the silkscreen is cut at its own depth
@@ -1430,6 +1450,8 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
             cli2.outline = Some(file.to_string());
             cli2.drills = None;
             let (board, whole) = load_board(&cli2, None)?;
+            // a cut round an outline that was not read whole would go through the board or leave part of it
+            refuse_unchecked(&cli2)?;
             let r = route_job(&board.outline, &whole, s, is_plot(out))?;
             if let Some(why) = &r.outside_table {
                 if cli.force {

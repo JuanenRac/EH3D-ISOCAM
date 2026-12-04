@@ -373,6 +373,89 @@ fn a_map_that_is_bad_or_too_far_from_flat_is_refused_and_nothing_is_written() {
 }
 
 #[test]
+fn a_path_outside_the_measured_area_of_the_map_is_refused_unless_asked_for() {
+    let d = dir("outside");
+    let nc = d.join("a.nc");
+    let map = d.join("table.map");
+    // the sample board reaches X 20: this map stops at X 10
+    std::fs::write(&map, "levelling 1\ngrid 0 0 10 20 2 2\n0 0\n0 0\n").unwrap();
+    let m = map.to_str().unwrap();
+    let (ok, _, err) = isolate(&nc, &["--height-map", m]);
+    assert!(!ok && err.contains("outside the measured area"), "{err}");
+    assert!(!nc.exists());
+    // --force is not the option that allows it
+    let (ok, _, err) = isolate(&nc, &["--height-map", m, "--force"]);
+    assert!(!ok && err.contains("heightmap_extrapolate_edge"), "{err}");
+    assert!(!nc.exists());
+    let (ok, _, err) = isolate(
+        &nc,
+        &["--height-map", m, "--heightmap-extrapolate-edge", "yes"],
+    );
+    assert!(ok && err.contains("nearest edge"), "{err}");
+    assert!(nc.exists());
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+#[test]
+fn the_place_of_z_zero_has_to_be_inside_the_map_too() {
+    let d = dir("zero_outside");
+    let nc = d.join("a.nc");
+    let map = d.join("table.map");
+    std::fs::write(&map, MAP).unwrap();
+    let (ok, _, err) = isolate(
+        &nc,
+        &[
+            "--height-map",
+            map.to_str().unwrap(),
+            "--heightmap-ref-x-mm",
+            "31",
+        ],
+    );
+    assert!(!ok && err.contains("place of Z zero"), "{err}");
+    assert!(!nc.exists());
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+#[test]
+fn a_dxf_drawing_of_the_isolation_keeps_to_the_table() {
+    let d = dir("dxf_table");
+    let out = d.join("a.dxf");
+    let table = ["--machine-x-mm", "10", "--machine-y-mm", "10"];
+    let (ok, _, err) = isolate(&out, &table);
+    assert!(!ok && err.contains("outside the table"), "{err}");
+    assert!(!out.exists());
+    let mut forced = table.to_vec();
+    forced.push("--force");
+    let (ok, _, err) = isolate(&out, &forced);
+    assert!(ok && err.contains("outside the table"), "{err}");
+    assert!(out.exists());
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+#[test]
+fn route_stops_at_an_outline_that_was_not_read_whole() {
+    let d = dir("cut_outline");
+    let outline = d.join("board.gko");
+    let out = d.join("cut.ncd");
+    // the file ends with no M02: it may be cut short
+    std::fs::write(
+        &outline,
+        "%FSLAX24Y24*%\n%MOMM*%\n%ADD10C,0.1*%\nD10*\nG01*\nX0Y0D02*\nX500000Y0D01*\nX500000Y300000D01*\nX0Y300000D01*\nX0Y0D01*\n",
+    )
+    .unwrap();
+    let args = ["route", outline.to_str().unwrap(), out.to_str().unwrap()];
+    let (ok, _, err) = run(&args);
+    assert!(!ok && err.contains("cut short"), "{err}");
+    assert!(!out.exists());
+    let mut forced = args.to_vec();
+    forced.push("--force");
+    let (ok, _, err) = run(&forced);
+    assert!(ok, "{err}");
+    assert!(out.exists());
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+#[test]
 fn the_map_is_read_with_the_size_limit_of_every_other_file() {
     let d = dir("limit");
     let nc = d.join("a.nc");
@@ -410,6 +493,7 @@ fn the_settings_of_the_surface_have_defaults_that_change_nothing() {
         "heightmap_ref_x_mm = 0\n",
         "heightmap_max_segment_mm = 2\n",
         "heightmap_max_range_mm = 0.5\n",
+        "heightmap_extrapolate_edge = false\n",
     ] {
         assert!(text.contains(line), "{line:?} is not in\n{text}");
     }
@@ -461,6 +545,7 @@ fn the_example_settings_file_has_the_new_keys() {
         "heightmap_ref_y_mm",
         "heightmap_max_segment_mm",
         "heightmap_max_range_mm",
+        "heightmap_extrapolate_edge",
     ] {
         assert!(text.contains(key), "{key} is not in examples/isocam.cfg");
     }

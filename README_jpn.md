@@ -17,7 +17,7 @@
 
 ---
 
-**正直さの確認 - 現在実際に動くもの：** Rustライブラリとコマンドラインプログラム（`eh3d-isocam`）で、コンピュータ上で動くテストが465件あります。Gerberレイヤーの銅の周囲に1本または複数のミリング工具の経路を描き、残りの銅を除去し、切削の向き・開始点・順序を選び、ドリルファイルと基板外形を読み書きし、基板を両面およびパネル用に配置し、設計ルールを確認し、GコードまたはHP-GLを書き出します。ウィンドウ（`--features gui` でビルド）ではレイヤー、ドリルファイル、基板外形、マスクレイヤー、基準点の表を開き、基板を裏返してパネルに並べ、銅・穴・外形・経路を描画し、コマンドラインと同じファイルを書き出せますが、画面ではまだ確認しておらず、実機では試しておらず、実際のファイル群での確認もしていません。
+**正直さの確認 - 現在実際に動くもの：** Rustライブラリとコマンドラインプログラム（`eh3d-isocam`）で、コンピュータ上で動くテストが649件あります。Gerberレイヤーの銅の周囲に1本または複数のミリング工具の経路を描き、残りの銅を除去し、切削の向き・開始点・順序を選び、ドリルファイルと基板外形を読み書きし、基板を両面およびパネル用に配置し、設計ルールを確認し、GコードまたはHP-GLを書き出します。ウィンドウ（`--features gui` でビルド）ではレイヤー、ドリルファイル、基板外形、マスクレイヤー、基準点の表を開き、基板を裏返してパネルに並べ、銅・穴・外形・経路を描画し、コマンドラインと同じファイルを書き出せますが、画面ではまだ確認しておらず、実機では試しておらず、実際のファイル群での確認もしていません。
 
 ---
 
@@ -30,7 +30,7 @@
 |---|---|
 | バージョン | `0.2.2` |
 | 成熟度 | 足場 |
-| テスト | 638 |
+| テスト | 649 |
 | 技術スタック | Rust |
 | 実機での動作 | 未試験：ここにあるものは機械で動かしたことがありません |
 
@@ -48,7 +48,7 @@
 | ファイルと配置 | 🟡 | ドリルファイルと基板外形を読み書きし、基板を両面およびパネル用に配置し、位置合わせ穴を追加し、設計ルールを検出位置つきで確認します。コンピュータ上でテスト済みで、他のプログラムが書いたファイルや実機では試していません。 |
 | 強制アイソレーション・補正・マスク | 🟡 | 工具が入らない隙間に沿う強制経路、軽い経路、基準点によるスケールと補正、ソルダーマスクの開口部、単位とパスのプレビュー。生成したレイヤーと破損入力でコンピュータ上でテストしましたが、実際の基板や機械では試しておらず、補正はカメラの実測値と比較していません。 |
 | コマンドライン | 🟡 | `eh3d-isocam` はライブラリと同じ関数を実行して結果を表示します。エラーはメッセージと 0 以外の終了コードで返ります。 |
-| テスト | 🟡 | 638 件のテストが通ります（`cargo test`）。通常ケース、境界ケース、破損入力を含みます。固定シードによるテーブルの移動範囲を持つ Bungard 機のシミュレーション（障害の注入と復旧を含む）も含まれます。 |
+| テスト | 🟡 | 649 件のテストが通ります（`cargo test`）。通常ケース、境界ケース、破損入力を含みます。固定シードによるテーブルの移動範囲を持つ Bungard 機のシミュレーション（障害の注入と復旧を含む）も含まれます。 |
 | セキュリティ | 🟡 | 安全な Rust のみ（`forbid(unsafe_code)`）。受け取ったファイルでパニックせず、不正な値は理由付きのエラーになります。独立したレビューはありません。 |
 | ウィンドウ | 🟠 | 作成済み（egui、`--features gui`）：レイヤーを開くかドロップ、拡大縮小と移動、主なパラメーターの編集、書き出し。ロジックはテスト済みで、リリース版のプログラムが画像に描き出します（`--shot`）が、画面で実際に使った人はまだいません。 |
 | 実機 | 🔴 | 未試験：ここにあるものは機械で実行したことがありません。 |
@@ -78,12 +78,12 @@
 * **旧形式のガーバーレイヤー**（`legacy`）：書式指定のないレイヤー（古いプログラムの多くが書く RS-274D）は、アパーチャ一覧（`--apertures`、1行に D コードとそのサイズ）と書式（`--gerber-format 2.3`、`--gerber-zeros`、`--gerber-units`）を与えると読み込めます。拡張ガーバーに書き直されて通常の読み取り器に渡されます。手書きのレイヤーでテストしており、他のプログラムのファイルでは試していません。
 * **読み込みとコード別の通知（コマンドライン）：** ファイルはサイズ上限（`--max-bytes N` または `max_input_mb`、既定 64 MiB）付きで読み込まれ、UTF-8 でないテキストは警告（`input-not-utf8`）付きで Latin-1 として読みます。Gerber リーダーの通知は安定したコード付きで表示され、`--hide CODE[,CODE]` でそのコードを省けます。軽量化したパスの注記と切断のブリッジの注記は、何かが変わったときだけ表示されます。 `arc_tolerance_mm` はレイヤーの円弧をどれだけ忠実にたどるかを決めます。 `min_tool_mm`（既定 0.02）は工具の設定が取れる最も細い工具を定め、それより細い工具は設定名付きで拒否されます。`rapid_mm_min`（既定 0、見積りなし）は早送りの速度で、これを使って `info` が作業時間の見積り（切削、下降、移動。スピンドルの待ち時間と手作業の工具交換は含みません）を追加します。 `hpgl_units_per_mm`（既定 40、10～1000）はプロットファイルの 1 mm あたりの単位数を設定し、32767 単位の範囲チェックもこれに従います（100 なら 327 mm）。
 * **銅は合成されたとおりのレイヤーです：** ステップアンドリピートのすべてのコピーが描かれ、クリア極性は銅を取り除き、ブロックアパーチャはフラッシュごとに配置され、アパーチャは穴と角を保ちます（合成は EH3D-GERBERVIEWER のものです）。`compose_layers`（yes）、`step_repeat_max_commands`（1000000）、`compose_max_items`（1000000）、`compose_max_cuts`（100000）は設定です。合成できないもの（上限の超過、切り抜きが必要な 20000 を超える頂点の輪郭、`compose_layers = no`）は未描画として表示され、その場合 `isolate` とレイヤー指定の `rubout-area` は `--force` なしでは何も書き出しません。`silk` は領域の穴の周りを彫り、穴と外形をつなぐ切れ目は彫りません。銅から作る `mask` は、合成せずにフラッシュされたままのパッドを使います。穴や角が残るパッドは領域として扱われるため、`around_pads_min_mm` はパッドと見なしません。抜きが多い大きなベタ銅はグリッドの描画が遅くなります。
-* **面付けの一部が黙って失われることはありません：** ステップアンドリピート、ブロックアパーチャ、イメージ変換、旧式の座標を含む外形は、切断を計算する前に配置します。クリア極性で描かれた外形や配置できない部分がある外形は拒否します。外形のフラッシュ図形は数を知らせ、ファイルどおりに描けないレイヤーは `--force` がなければ `silk` が拒否します。
+* **面付けの一部が黙って失われることはありません：** ステップアンドリピート、ブロックアパーチャ、イメージ変換、旧式の座標を含む外形は、切断を計算する前に配置します。クリア極性で描かれた外形や配置できない部分がある外形は拒否します。外形のフラッシュ図形は数を知らせ、ファイルどおりに描けないレイヤーは `--force` がなければ `silk` が拒否します。エラーがある、途中で切れている可能性がある、または単位が異なる可能性がある Gerber 外形は、`--force` がない限り `route` などそれを使う出力を止めます。
 * **工具庫の工具**（`src/crib.rs`）：`--crib ファイル`（または `crib_file`）は `eh3d-tools` が書き出す CSV 表を読み、`--crib-fine N`、`--crib-coarse N`、`--crib-route N` がその番号の工具を取り出します。エンドミル、V ビット、彫刻刃が `depth_mm` の深さで切る幅が `fine_tool_mm` または `coarse_tool_mm` になり（V ビットの幅は `2 * 深さ * tan(角度 / 2) + crib_vbit_flat_mm`、最大でも直径まで、1万分の1ミリ未満は切り捨て）、エンドミルの直径は `route_tool_mm` になります。置き換えのたびに標準エラー出力へ知らせ、ドリル、レーザー、ノズルは拒否され、`min_tool_mm` より細い工具は設定名つきで拒否されます。表は工具を選んだときだけ読みます。
-* **機械の限界**（`src/machine.rs`）：`machine_profile`（`ccd-mtc`：495 x 325 mm、`ccd2-mtc`：325 x 270 mm）または `machine_x_mm` と `machine_y_mm` がテーブルを、`machine_margin_mm` が縁から保つ距離を、`machine_max_depth_mm` と `machine_max_rpm` が最も深い切削と最も速いスピンドルを決めます。G-code は保存の前に動きを一つずつたどり、動きがテーブルから出る、深すぎる、スピンドルが速すぎるときは行番号つきで拒否されます（`--force` なら理由を示して書き出します）。作業の深さや回転数が限界を超える設定は、設定の読み込み時に拒否されます。すべて初期状態では無効です。
+* **機械の限界**（`src/machine.rs`）：`machine_profile`（`ccd-mtc`：495 x 325 mm、`ccd2-mtc`：325 x 270 mm）または `machine_x_mm` と `machine_y_mm` がテーブルを、`machine_margin_mm` が縁から保つ距離を、`machine_max_depth_mm` と `machine_max_rpm` が最も深い切削と最も速いスピンドルを決めます。G-code は保存の前に動きを一つずつたどり、動きがテーブルから出る、深すぎる、スピンドルが速すぎるときは行番号つきで拒否されます（`--force` なら理由を示して書き出します）。作業の深さや回転数が限界を超える設定は、設定の読み込み時に拒否されます。すべて初期状態では無効です。`isolate` と `silk` の DXF 図面もテーブルに対して確認されます。
 * **判断できないものは止めます：** 読み取れない部分、`$` コマンド、原点を動かすコード（`G92`、`G28`、`G53`、`G10`）、終了後のブロックがあるプログラムは限界の確認を通りません。その回転数で移動がなくても速すぎる主軸の起動を検出し、空運転は主軸が回ったまま停止（`M0`、`M1`）する箇所を知らせます。
 * **プログラムの空運転**（`src/simulate.rs`）：`eh3d-isocam simulate プログラム.nc` は任意の G-code プログラムを動作ごとにたどり、長さ、動く範囲、最も深い切削、時間（送りでの切削、切り込み送りでの下降、`rapid_mm_min` での早送り、`G4` の待ち）を表示し、材料へ入る早送り、スピンドルが止まった切削や送りのない切削、終わらないプログラム、破った機械の限界を行番号つきで挙げます。指摘があれば終了コードは 2 です。報告は 8 言語で出ます。
-* **深さの段階と高さマップ**（`src/heightmap.rs`）：`depth_step_mm` は各経路を深さごとに切り直し（閉じた経路はもう一周、開いた経路は戻りながら、工具を持ち上げずに）、`--height-map ファイル`（`heightmap_file`）は EH3D-AUTOLEVEL のマップを読み、各切削の Z をその点でのテーブルの下の深さにし、動きは `heightmap_max_segment_mm` 以下の断片に分けます。測定されていない点があるマップや、平らから離れすぎたテーブル（`heightmap_max_range_mm`）は拒否されます。どちらも初期状態では無効です。
+* **深さの段階と高さマップ**（`src/heightmap.rs`）：`depth_step_mm` は各経路を深さごとに切り直し（閉じた経路はもう一周、開いた経路は戻りながら、工具を持ち上げずに）、`--height-map ファイル`（`heightmap_file`）は EH3D-AUTOLEVEL のマップを読み、各切削の Z をその点でのテーブルの下の深さにし、動きは `heightmap_max_segment_mm` 以下の断片に分けます。測定されていない点があるマップや、平らから離れすぎたテーブル（`heightmap_max_range_mm`）は拒否されます。どちらも初期状態では無効です。マップの測定範囲外に出る経路や Z ゼロの位置は拒否されます。`heightmap_extrapolate_edge = yes` ではそこで最も近い端の高さを使い、その旨を知らせます。
 * **トラック幅から決める深さ**（`src/crib.rs`）：`--crib-fine-width-mm W` は、工具庫の V ビットや彫刻刃が幅 `W` のトラックを切る深さを求めて `depth_mm` とします。工具が切れない幅やエンドミルは拒否されます。
 * **ドリルの短い経路**（`src/drill.rs`）：`drill_order = nearest|optimized`（`--drill-order`）は、工具の順序を保ったまま、各工具の穴を工具の開始点からの短い経路に並べ、`drills` はファイルの順序より移動がどれだけ短いかを知らせます。`file`（初期値）はファイルの順序を保ちます。
 * **作業時間**（`src/simulate.rs`）：`rapid_mm_min` を設定すると、`isolate` は書き出した G-code の推定時間も表示します（`simulate` と同じプログラムの走査で、スピンドルの待ち時間は含みません）。早送り速度がなければ何も追加しません。プロットや DXF 図面には時間がありません。
@@ -170,7 +170,7 @@ drill files: --drill-format mils|inch-2.4-tz|inch-2.4-lz|metric-3.3-tz|metric-3.
 tools from the crib: --crib FILE  --crib-fine N  --crib-coarse N  --crib-route N  --crib-fine-width-mm W   (N = the number of the tool in the table of eh3d-tools; 0 = keep the setting; W = the width the V-bit is to cut, the depth follows)
 machine limits: --machine-profile none|ccd-mtc|ccd2-mtc  --machine-x-mm N  --machine-y-mm N  --machine-margin-mm N  --machine-max-depth-mm N  --machine-max-rpm N   (0 = not checked)
 dry run of a program: eh3d-isocam simulate PROGRAM.nc [--rapid-mm-min N]   (time, box, deepest cut, findings with their lines; exit code 2 on any finding)
-depth and surface: --depth-step-mm N  --height-map FILE  --heightmap-ref-x-mm N  --heightmap-ref-y-mm N  --heightmap-max-segment-mm N  --heightmap-max-range-mm N   (the map is the text file of EH3D-AUTOLEVEL)
+depth and surface: --depth-step-mm N  --height-map FILE  --heightmap-ref-x-mm N  --heightmap-ref-y-mm N  --heightmap-max-segment-mm N  --heightmap-max-range-mm N  --heightmap-extrapolate-edge yes|no   (the map is the text file of EH3D-AUTOLEVEL)
 drill order: --drill-order file|nearest|optimized   (the holes of each tool in a short path from --start-x-mm and --start-y-mm; file keeps the order of the file)
 clearing an area: --rubout-style lines|rings  --rubout-ring-order outside-in|inside-out  --rubout-overlap N  --rubout-lines-tool-mm N   (rings follow the edge inwards, never cut to a layer; the paths are checked against the machine table first)
 work on the table: --offset-x-mm N  --offset-y-mm N   (every output is moved by this much, after the scale and the reference points; the machine limits still apply)
@@ -278,7 +278,7 @@ cargo run --release --features gui -- --shot screen.png examples/sample.gtl   # 
 
 ## 🧪 テスト
 
-テストは 638 件あります（`cargo test`、CI では Windows と Linux で実行）。通常ケース、境界ケース、破損入力を確認し、空のファイル、ゴミデータ、途中で切れたファイルでもパニックしません。CI は `cargo fmt --check`、警告をエラーにした `cargo clippy`、`python -I tools/ci_validate.py` も実行します。
+テストは 649 件あります（`cargo test`、CI では Windows と Linux で実行）。通常ケース、境界ケース、破損入力を確認し、空のファイル、ゴミデータ、途中で切れたファイルでもパニックしません。CI は `cargo fmt --check`、警告をエラーにした `cargo clippy`、`python -I tools/ci_validate.py` も実行します。
 
 ## 🏗️ ビルドとリリース
 

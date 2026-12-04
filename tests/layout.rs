@@ -584,7 +584,7 @@ fn drills_are_read_turned_over_and_given_alignment_holes() {
     )
     .unwrap();
     let outline = tmp("isocam_outline.gko");
-    std::fs::write(&outline, "%FSLAX24Y24*%\n%MOMM*%\n%ADD10C,0.1*%\nD10*\nG01*\nX0Y0D02*\nX1000000Y0D01*\nX1000000Y500000D01*\nX0Y500000D01*\nX0Y0D01*\nM02*\n").unwrap();
+    std::fs::write(&outline, "%FSLAX34Y34*%\n%MOMM*%\n%ADD10C,0.1*%\nD10*\nG01*\nX0Y0D02*\nX1000000Y0D01*\nX1000000Y500000D01*\nX0Y500000D01*\nX0Y0D01*\nM02*\n").unwrap();
     let out = tmp("isocam_out.ncd");
     let (ok, text, err) = run(&[
         "drills",
