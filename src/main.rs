@@ -475,6 +475,25 @@ fn not_checked(cli: &Cli, board: &Board) -> Vec<String> {
     parts
 }
 
+/// Refuses to write when a reader lost or doubted a part of a file the output is made from (errors, a file that may be cut short or in other units, holes or slots left out);
+/// with `--force` it is only said.
+fn refuse_unchecked(cli: &Cli) -> Result<(), String> {
+    let parts = cli.unchecked.borrow();
+    if parts.is_empty() {
+        return Ok(());
+    }
+    if !cli.force {
+        return Err(fill(
+            Msg::UncheckedRefused.tr(Lang::from_env()),
+            &[parts.join("; ").as_str()],
+        ));
+    }
+    for part in parts.iter() {
+        eprintln!("warning: {part}");
+    }
+    Ok(())
+}
+
 /// The end of a verification that found nothing. With nothing left out it is a pass; otherwise it says that it is inconclusive and ends as a verification that is not passed,
 /// unless `inconclusive_exit_zero` asks for the exit code 0.
 fn inconclusive(cli: &Cli, parts: &[String]) -> Result<(), String> {
@@ -1149,6 +1168,8 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
                     Some(l) => Some(scene_of(&cli, &read_layer(&cli, l)?)),
                     None => None,
                 };
+                // lines cut to a layer that was not read whole would go over copper that is missing from it
+                refuse_unchecked(&cli)?;
                 // lines cut to copper that is not drawn as the file says would go over what is there
                 if let Some(scene) = copper.as_ref().filter(|c| !c.notes.is_empty()) {
                     if !cli.force {
@@ -1238,6 +1259,7 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
                 return Err("silk writes G-code or a DXF drawing, not a plot".into());
             }
             let (board, whole) = load_board(&cli, Some(layer))?;
+            refuse_unchecked(&cli)?;
             // a silkscreen that is not drawn as the file says would be engraved with a part of it missing
             if !board.scene.notes.is_empty() && !cli.force {
                 return Err(format!(
@@ -1319,6 +1341,7 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
                 Some(m) => Some(scene_of(&cli, &read_layer(&cli, m)?)),
                 None => None,
             };
+            refuse_unchecked(&cli)?;
             let source = mask_scene.as_ref().unwrap_or(&copper.scene);
             for n in &source.notes {
                 eprintln!("note: {n}");
@@ -1378,6 +1401,8 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
             let mut cli2 = cli.clone();
             cli2.drills = Some(input.to_string());
             let (board, whole) = load_board(&cli2, None)?;
+            // a drill file with holes or slots left out would be drilled short of them
+            refuse_unchecked(&cli2)?;
             let job = drills_job(board.holes, &whole, s, cli.align, is_plot(out))?;
             if let Some(why) = &job.outside_table {
                 if cli.force {

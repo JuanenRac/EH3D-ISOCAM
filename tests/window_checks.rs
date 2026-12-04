@@ -155,3 +155,42 @@ fn the_refusal_of_the_window_is_told_in_the_eight_languages() {
     }
     assert_eq!(seen.len(), 8);
 }
+
+#[test]
+fn the_window_refuses_the_drill_file_with_a_slot_left_out_unless_the_box_is_ticked() {
+    let dir = tempfile::tempdir().unwrap();
+    let drills = dir.path().join("slot.drl");
+    std::fs::write(
+        &drills,
+        "M48\nMETRIC,TZ\nT01C0.8\n%\nT01\nX20.0Y20.0\nX22.0Y20.0G85X24.0Y20.0\nM30\n",
+    )
+    .unwrap();
+    let out = dir.path().join("holes.ncd");
+    let mut w = Window::new(Lang::En);
+    assert!(w.open_drills(&drills), "{:?}", w.status);
+    assert!(!w.export_drills(&out));
+    assert!(matches!(w.status, Status::Unchecked(_)), "{:?}", w.status);
+    assert!(!out.exists(), "nothing is written");
+    w.set_force(true);
+    assert!(w.export_drills(&out), "{:?}", w.status);
+    assert!(out.exists());
+}
+
+#[test]
+fn the_window_refuses_the_mask_openings_of_a_layer_that_may_be_cut_short() {
+    let dir = tempfile::tempdir().unwrap();
+    let layer = dir.path().join("pads.gtl");
+    std::fs::write(
+        &layer,
+        "%FSLAX24Y24*%\n%MOMM*%\n%ADD10C,1.0*%\nD10*\nX00000Y00000D03*\nX50000Y00000D03*\n",
+    )
+    .unwrap();
+    let out = dir.path().join("mask.gts");
+    let mut w = Window::new(Lang::En);
+    assert!(w.open(&layer), "{:?}", w.status);
+    assert!(!w.export_mask(&out));
+    assert!(matches!(w.status, Status::Unchecked(_)), "{:?}", w.status);
+    assert!(!out.exists(), "nothing is written");
+    w.set_force(true);
+    assert!(w.export_mask(&out), "{:?}", w.status);
+}
