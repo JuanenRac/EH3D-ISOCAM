@@ -1748,7 +1748,16 @@ impl Window {
                 let text = board::isolation_plot(&self.passes, s, &whole, &laid.outline)?;
                 Ok((text, warnings))
             }
-            "dxf" => Ok((dxf::write(&self.passes)?, Vec::new())),
+            "dxf" => {
+                let mut warnings = Vec::new();
+                if let Err(why) = crate::machine::check_passes(&self.passes, &s.machine_limits()) {
+                    if !self.force {
+                        return Err(why);
+                    }
+                    warnings.push(why);
+                }
+                Ok((dxf::write(&self.passes)?, warnings))
+            }
             _ => {
                 let (g, warnings) = board::gcode_program(&self.passes, s, self.force)?;
                 Ok((format!("{}{g}", gcode_header(layer, s)), warnings))
@@ -1803,6 +1812,7 @@ impl Window {
                 .filter(|n| crate::report::leaves_out(n))
                 .cloned(),
         );
+        parts.extend(self.outline.iter().filter_map(|o| o.unread.clone()));
         parts
     }
 
@@ -1862,6 +1872,8 @@ impl Window {
             .filter(|n| crate::report::leaves_out(n))
             .cloned()
             .collect();
+        let mut left_out = left_out;
+        left_out.extend(self.outline.iter().filter_map(|o| o.unread.clone()));
         if !self.force && !left_out.is_empty() {
             self.status = Status::Unchecked(left_out.join("; "));
             return false;
@@ -1901,6 +1913,13 @@ impl Window {
         };
         if !self.output_allowed(out) {
             return false;
+        }
+        // an outline that was not read whole is cut only with the box that forces it
+        if let Some(why) = self.outline.as_ref().and_then(|o| o.unread.clone()) {
+            if !self.force {
+                self.status = Status::Unchecked(why);
+                return false;
+            }
         }
         let (laid, whole) = match self.lay_all(&settings) {
             Ok(b) => b,

@@ -220,6 +220,8 @@ pub struct Settings {
     pub heightmap_max_segment_mm: f64,
     /// The most the table may be above or below its height at the zero, in mm; a map beyond it is refused.
     pub heightmap_max_range_mm: f64,
+    /// Whether a path (or the place of Z zero) outside the measured area of the height map takes the height of the nearest edge; no (the default) refuses it.
+    pub heightmap_extrapolate_edge: bool,
     /// How far, in mm, an arc fitted to a run of straight pieces of a path may be from them; 0 (the default) writes every piece straight. G-code only, and not with a height map.
     pub arc_fit_tolerance_mm: f64,
     /// The width, in mm, of the line the tool engraves for the silkscreen layer (`silk`).
@@ -362,6 +364,7 @@ impl Default for Settings {
             heightmap_ref_y_mm: 0.0,
             heightmap_max_segment_mm: 2.0,
             heightmap_max_range_mm: 0.5,
+            heightmap_extrapolate_edge: false,
             arc_fit_tolerance_mm: 0.0,
             silk_tool_mm: 0.2,
             silk_depth_mm: 0.05,
@@ -641,6 +644,7 @@ impl Settings {
             "heightmap_ref_y_mm" => self.heightmap_ref_y_mm = num(key, v)?,
             "heightmap_max_segment_mm" => self.heightmap_max_segment_mm = num(key, v)?,
             "heightmap_max_range_mm" => self.heightmap_max_range_mm = num(key, v)?,
+            "heightmap_extrapolate_edge" => self.heightmap_extrapolate_edge = flag(key, v)?,
             "arc_fit_tolerance_mm" => self.arc_fit_tolerance_mm = num(key, v)?,
             "silk_tool_mm" => self.silk_tool_mm = num(key, v)?,
             "silk_depth_mm" => self.silk_depth_mm = num(key, v)?,
@@ -773,6 +777,7 @@ heightmap_ref_x_mm = {}
 heightmap_ref_y_mm = {}
 heightmap_max_segment_mm = {}
 heightmap_max_range_mm = {}
+heightmap_extrapolate_edge = {}
 arc_fit_tolerance_mm = {}
 silk_tool_mm = {}
 silk_depth_mm = {}
@@ -824,6 +829,7 @@ inconclusive_exit_zero = {}
             self.heightmap_ref_y_mm,
             self.heightmap_max_segment_mm,
             self.heightmap_max_range_mm,
+            self.heightmap_extrapolate_edge,
             self.arc_fit_tolerance_mm,
             self.silk_tool_mm,
             self.silk_depth_mm,

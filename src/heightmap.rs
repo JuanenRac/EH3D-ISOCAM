@@ -123,6 +123,12 @@ impl HeightMap {
         low * (1.0 - ty) + high * ty
     }
 
+    /// Whether `(x, y)` lies inside the measured area of the grid (its edges included).
+    pub fn covers(&self, x: f64, y: f64) -> bool {
+        const EPS: f64 = 1e-6;
+        x >= self.x0 - EPS && x <= self.x1 + EPS && y >= self.y0 - EPS && y <= self.y1 + EPS
+    }
+
     /// The most the table is above or below its height at `(x, y)`, in mm, over the points of the map.
     pub fn deviation_from(&self, x: f64, y: f64) -> f64 {
         let zero = self.height_at(x, y);

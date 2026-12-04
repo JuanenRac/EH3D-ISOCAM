@@ -23,7 +23,7 @@ use crate::order::{arrange, Cut};
 use crate::transform::{alignment_pattern, lay_out, Axis, Board};
 use crate::units::Unit;
 use eh3d_gerberviewer::scene::{Bounds, Scene, Shape};
-use eh3d_parser_gerber::{read_file_limited, InputLimits};
+use eh3d_parser_gerber::{parse_bytes_with, read_file_limited, InputLimits};
 use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -123,6 +123,26 @@ pub struct OutlineFile {
     pub open_runs: usize,
     /// The shapes a Gerber outline stamps (flashes); they are not lines of the cut.
     pub flashes: usize,
+    /// What the reader lost or doubted of a Gerber outline: a cut worked out from it cannot be trusted.
+    pub unread: Option<String>,
+}
+
+/// What the reader of Gerber files says it lost or doubted of an outline layer. A DXF drawing and a plot file are not Gerber and give None.
+pub fn outline_unread(name: &str, text: &str) -> Option<String> {
+    let lower = name.to_ascii_lowercase();
+    if [".dxf", ".plt", ".hpgl", ".hp", ".hgl"]
+        .iter()
+        .any(|x| lower.ends_with(x))
+    {
+        return None;
+    }
+    let limits = InputLimits {
+        max_bytes: text.len(),
+    };
+    match parse_bytes_with(text.as_bytes(), &limits) {
+        Ok(file) => crate::report::unread_layer(&file.diagnostics),
+        Err(e) => Some(e.to_string()),
+    }
 }
 
 /// Reads the outline of a board from a Gerber outline layer, a DXF drawing or a plot file (by the extension of the name).
@@ -136,6 +156,7 @@ pub fn read_outline_file(path: &Path, s: &Settings) -> Result<OutlineFile, Strin
         closed: o.closed,
         open_runs: o.open.len(),
         flashes: crate::layers::outline_flashes(&text),
+        unread: outline_unread(&name, &text),
     })
 }
 
@@ -233,6 +254,27 @@ pub fn load_heightmap(s: &Settings) -> Result<Option<HeightMap>, String> {
         .map_err(|e| format!("{}: {e}", s.heightmap_file))
 }
 
+/// The first place the height map has no measurement for: the place of Z zero, or a point of a path. A path is straight between its points and the area is a rectangle, so the points
+/// are enough.
+fn outside_map(passes: &[Pass], map: &HeightMap, s: &Settings) -> Option<String> {
+    let area = format!(
+        "the measured area of the height map (X {} to {}, Y {} to {})",
+        map.x0, map.x1, map.y0, map.y1
+    );
+    let (rx, ry) = (s.heightmap_ref_x_mm, s.heightmap_ref_y_mm);
+    if !map.covers(rx, ry) {
+        return Some(format!(
+            "the place of Z zero ({rx}, {ry}) is outside {area}"
+        ));
+    }
+    passes
+        .iter()
+        .flat_map(|p| p.paths.iter().chain(p.open.iter()))
+        .flatten()
+        .find(|&&(x, y)| !map.covers(x, y))
+        .map(|&(x, y)| format!("a path goes to X{x:.3} Y{y:.3}, outside {area}"))
+}
+
 /// The G-code of the passes as the settings say, walked against the limits of the machine (its table, the margin kept from the edges, the deepest cut and the fastest spindle). A
 /// program that breaks a limit is refused with the line, unless `force` is given: then it is written and the notice comes back with it, to be shown.
 pub fn gcode_program(
@@ -241,6 +283,19 @@ pub fn gcode_program(
     force: bool,
 ) -> Result<(String, Vec<String>), String> {
     let map = load_heightmap(s)?;
+    let mut notes = Vec::new();
+    if let Some(map) = &map {
+        if let Some(why) = outside_map(passes, map, s) {
+            if !s.heightmap_extrapolate_edge {
+                return Err(format!(
+                    "{why}: the table was not measured there; measure a larger area, or set heightmap_extrapolate_edge = yes to take the height of the nearest edge"
+                ));
+            }
+            notes.push(format!(
+                "{why}: the height of the nearest edge is taken there"
+            ));
+        }
+    }
     let g = match &map {
         None => write_fitted(
             passes,
@@ -296,7 +351,6 @@ pub fn gcode_program(
         }
     };
     let limits = s.machine_limits();
-    let mut notes = Vec::new();
     if !limits.is_off() {
         if let Err(why) = check_program(&g, &limits) {
             if !force {
