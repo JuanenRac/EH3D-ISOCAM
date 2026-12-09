@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-ISOCAM - tests/exit_codes.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The exit codes of the convention of the suite on the command line: 0 for a run that went well, 1 for a failure of the work (a file that is not there), 64 for a wrong use.
 
 use std::process::Command;

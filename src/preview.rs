@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-ISOCAM - src/preview.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! A look at the passes without a window: an SVG drawing (the copper in grey, each pass in a colour, drawn as wide as its tool) or a text picture.
 
 use crate::bitmap::{capsule_distance, inside_polygon};

@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-ISOCAM - tests/silkscreen.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The silkscreen layer engraved: strokes joined end to end, regions cut round their edge, the depth and the width of the tool of their own, and the warning that the layer is cut and not
 //! printed. The programs are read back with the interpreter of the suite. Nothing here has run on a machine.
 

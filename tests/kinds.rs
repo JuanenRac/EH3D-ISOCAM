@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-ISOCAM - tests/kinds.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The tolerance for pads alone, the filling of contours, the kind of an input file, the pens of a plot of holes, the pen speed and the DXF output.
 
 use eh3d_gerberviewer::scene::{Scene, Shape};

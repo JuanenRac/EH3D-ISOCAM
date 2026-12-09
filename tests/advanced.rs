@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-ISOCAM - tests/advanced.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! Forced isolation, lighter paths, scale and correction from reference points, the solder mask, units and the preview, each with damaged input.
 
 use eh3d_gerberviewer::scene::{from_gerber, Scene, Shape};

@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-ISOCAM - src/report.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! What is told before a job is cut: the report of the job (its passes, tools, arcs, time and the findings of the dry run), the tools it needs set against the table of the crib of
 //! EH3D-TOOL-MANAGER, and the checks of the layer (places where the tool does not fit, problem zones and design-rule findings). All of it is plain code that the command line and
 //! the window share; the sentences are in the eight languages of the window.

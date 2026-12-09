@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-ISOCAM - src/clearing.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! Filling an area with rings: closed paths that follow the edge of the area inwards, one tool width apart less the overlap, so that the tool cuts round and round instead of back and
 //! forth. The area is a set of closed contours (an even-odd fill, so a contour inside another one is a hole). The order of the rings (the outside first or the middle first) and
 //! the overlap are chosen; the rings are the lines where the distance to the edge equals the radius of the tool plus a ring's step, found on the same grid and with the same exact

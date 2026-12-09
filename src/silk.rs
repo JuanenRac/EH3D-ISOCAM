@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-ISOCAM - src/silk.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The silkscreen layer as engraving. A milling machine cannot print ink, so the lines of the layer are engraved: the tool follows the centre of every stroke at `silk_depth_mm` and
 //! cuts a line as wide as the tool, not as wide as the stroke. Strokes that touch end to end are joined into one run, a region is cut round its edge, and what cannot be engraved
 //! (a pad drawn as a flash) is left out and counted. Plain code: nothing here opens a file.

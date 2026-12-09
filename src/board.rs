@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-ISOCAM - src/board.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The steps that the command line and the window share, so that both do the same thing: reading a drill file or an outline with the checks of the kind of file, laying the board out,
 //! the plots, the drill files, the cut round the board and the openings of the solder mask as text, and the guard that keeps an output from being written over an input.
 

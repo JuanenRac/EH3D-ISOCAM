@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-ISOCAM - tests/gerber_paths.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The outputs that are not made from the copper as it is composed: the outline of the board, the openings of the solder mask and the silkscreen. A step and repeat, a block
 //! aperture or a macro is either in the output or the output is refused. All the layers are synthetic.
 

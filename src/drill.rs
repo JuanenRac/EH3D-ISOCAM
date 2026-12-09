@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-ISOCAM - src/drill.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The holes and the outline of a board: Excellon drill files read (with the reader of the Bungard formats for the Bungard files in mils, and the reader of the suite for the
 //! rest) and written (in mils, as the Bungard programs expect), board outlines read from Gerber, DXF or plotter files, and the path of the tool round the board.
 

@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-ISOCAM - src/toolpath.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The path of the tool of a G-code program as lines on the plane, for the picture of the window: the rapid moves through the air, the moves down into the material and the cutting
 //! moves, each cutting stretch with the depth it is cut at, so that the picture can colour them by type and by depth. The program is walked with the interpreter of the suite, so the
 //! picture shows what the machine would do (arcs included) and not what the settings meant.

@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-ISOCAM - tests/isocam.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 use eh3d_gerberviewer::scene::{from_gerber, Scene, Shape};
 use eh3d_isocam::bitmap::from_scene;
 use eh3d_isocam::contour::simplify;

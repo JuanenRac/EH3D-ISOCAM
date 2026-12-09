@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-ISOCAM - tests/two_sided.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! A board milled on both sides: the plot that keeps the origin of the board and carries the cut round the outline, the holes turned over about the middle of the outline,
 //! and the plain form of the drill file.
 

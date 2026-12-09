@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-ISOCAM - tests/files.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The holes and the outline of a board: Excellon read and written, the outline read from Gerber, DXF-less plotter files, the path of the tool round the board.
 
 use eh3d_bungard_formats::{hpgl as plotter, ncd};

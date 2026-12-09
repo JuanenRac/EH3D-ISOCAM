@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-ISOCAM - tests/job_safety.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The limits of the machine a program is for: the settings that describe it, and the command line refusing (or, with --force, warning about) a program that would leave the table, cut
 //! too deep or run the spindle too fast, and the dry run of a program (`simulate`) with its time, its box and its findings in the eight languages. Nothing here has run on a machine.
 

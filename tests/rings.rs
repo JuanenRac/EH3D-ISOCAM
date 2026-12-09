@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-ISOCAM - tests/rings.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! Clearing an area with rings (`rubout-area` with `rubout_style = rings`): the rings follow the edge inwards in the order that is asked for, the overlap sets how far apart they are,
 //! and a path that leaves the table of the machine is refused with its number before any G-code is written. Nothing here has run on a machine.
 

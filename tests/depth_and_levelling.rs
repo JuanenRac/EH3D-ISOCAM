@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-ISOCAM - tests/depth_and_levelling.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! Cutting in steps of depth and cutting along a height map of the table: the G-code is read back with the interpreter of the suite and every Z is compared with the surface it
 //! should follow. Nothing here has run on a machine.
 

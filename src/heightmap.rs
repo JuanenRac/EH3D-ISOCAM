@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-ISOCAM - src/heightmap.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The height map of the table, read from the text file of EH3D-AUTOLEVEL (`levelling 1`, a `grid x0 y0 x1 y1 cols rows` line and one line of heights, in mm, for each row of the grid
 //! from the lowest Y up). The two programs share only that file, so neither needs the other to be built. A program is cut so that the depth is kept under the real surface of the
 //! table: the Z of every cut is the depth below the height of the map at that point, taken from the height at the place where Z zero was set.

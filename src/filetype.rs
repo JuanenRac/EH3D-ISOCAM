@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-ISOCAM - src/filetype.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! What kind of file an input is, from its text: extended Gerber (it states its own format), old-style Gerber (blocks ending in `*` with D codes but no format statement),
 //! an Excellon drill file, an HP-GL plot, a DXF drawing, or something else. The commands use it to say plainly "this is a drill file" when a Gerber layer was expected.
 

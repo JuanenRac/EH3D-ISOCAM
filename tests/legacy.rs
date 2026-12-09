@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-ISOCAM - tests/legacy.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! Old-style Gerber layers (no format statement, a separate list of apertures): the same board written both ways must give the same copper and the same paths.
 
 use eh3d_gerberviewer::scene::from_gerber;

@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-ISOCAM - tests/offset.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! Where the work goes on the table: `offset_x_mm` and `offset_y_mm` move every output (the paths of the copper, the holes and the cut round the board) by the same amount, after the
 //! scale and the reference points. Nothing here has run on a machine.
 

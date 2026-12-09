@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-ISOCAM - tests/fuzz.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! Damaged files with a fixed seed: a drill file, the settings and the tool table are cut at every place and copied with bytes changed, inserted or cut. Each is read without a panic,
 //! and the holes that come out are finite. The seed is fixed, so a failure is the same failure every time.
 

@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-ISOCAM - src/machine.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The machine a program is for: the size of its table, the margin kept from its edges, the deepest cut and the fastest spindle it may be sent. A program is walked move by move with the
 //! interpreter of the suite before it is written, and the first move that breaks a limit stops it with the line, so that nothing is saved that would drive the tool off the table or
 //! into it. The sizes of the profiles are the ones written in the documents of EH3D-DRILLPRO; the origin of the table is taken at a corner, as the programs of the suite place the

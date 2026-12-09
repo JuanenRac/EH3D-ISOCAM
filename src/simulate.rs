@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-ISOCAM - src/simulate.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! A dry run of a G-code program: the program is walked move by move with the interpreter of the suite and the time it would take is worked out from its feeds, the plunge feed and the
 //! speed of the rapid moves (the speeds of the settings, not of a machine), together with the box it moves in, the deepest cut and what is wrong with it: a rapid move into the
 //! material, a cut with the spindle off or with no feed, a program that does not end. The report is told in the eight languages of the suite.

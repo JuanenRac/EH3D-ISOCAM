@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-ISOCAM - tests/job_report.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The report before a job and the tools set against the crib table: the passes, the tools, the arcs, the dry run and the checks of the layer, told in the eight languages, and the
 //! exit code 2 of a verification that is not passed. Nothing here has run on a machine.
 

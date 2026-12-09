@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-ISOCAM - src/crib.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The tools of the crib of EH3D-TOOL-MANAGER as the source of the tools of a job: the CSV table the crib program exports is read here (no dependency on its crates, only on the
 //! table), a tool is chosen by its number and the width it cuts with becomes the tool of the plan. Plain code: nothing here opens a file.
 

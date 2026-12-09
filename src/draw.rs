@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-ISOCAM - src/draw.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! What the window draws for the shapes of a layer: the shapes themselves and, for each filled region, the triangles that cover it (the screen fills triangles, and a region of copper
 //! is often not convex). Nothing here needs a screen.
 

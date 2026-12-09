@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-ISOCAM - src/hpgl.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The passes as an HP-GL plot file, the format the routing programs of the Bungard machines read: 40 units to the millimetre, one pen for each pass (or for each tool: the pen
 //! is the tool of the machine), the tool up while it travels and down along a path.
 

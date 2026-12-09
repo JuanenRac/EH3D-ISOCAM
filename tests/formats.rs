@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-ISOCAM - tests/formats.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The files the program writes and reads: G-code, HP-GL, DXF, drill files and the kind of a file, with their limits and the mistakes they refuse.
 
 use eh3d_isocam::drill::{read_drills, Hole};

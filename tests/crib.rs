@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-ISOCAM - tests/crib.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The tools of the crib of EH3D-TOOL-MANAGER as the tools of a job (`--crib FILE --crib-fine N`): the table is read, the width a V-bit cuts with is worked out and the settings take it.
 
 use eh3d_isocam::config::Settings;

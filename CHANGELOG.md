@@ -4,6 +4,7 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **Every code file carries the header of authorship with the mail of the author:** the name of the repository and the path of the file, the author with his mail and the licence; `tools/headers.py` writes it (`--write`) and `tools/ci_validate.py` fails on a code file without it.
 - **The validation of the repository refuses the address of a real machine of the workshop:** `tools/ci_validate.py` (the shared copy) fails when a tracked file holds it and asks for an address of the documentation range (192.0.2.0/24).
 - **The readers are tried against the private collection of samples:** `tests/private_corpus.rs` reads every sample of its kind under `EH3D_CORPUS` with the reader of the program, prints its `CORPUS-COUNT` line and fails when there is no sample, when one cannot be read or when the reader panics on one (a sample is named by its number and a short hash, never by its name or content). Without the variable the test says `SKIPPED`; the private run of the suite offers this repository now.
 

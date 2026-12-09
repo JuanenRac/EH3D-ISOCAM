@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-ISOCAM - src/layers.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 // EH3D-ISOCAM - isolation milling of copper from a Gerber layer.
 // Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
 //! What the outputs are made from when it is not the copper as it is composed: the pads that open the solder mask and the outline of the board. Both have to see everything the file

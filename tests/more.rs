@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-ISOCAM - tests/more.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! More tests: how the kind of a file is told from its text, at the limits (nothing, mixed, nearly one thing and another), and the messages that say what to do.
 
 use eh3d_isocam::filetype::{detect, expect_drills, expect_gerber, FileKind};

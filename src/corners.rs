@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-ISOCAM - src/corners.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The shape of the outline before the tool goes round it: corners rounded with an arc of a radius, and small cutouts (the holes of the drawing of the board) left out. Both are
 //! off by default; they work on the closed paths of the outline, in millimetres, and touch nothing else.
 

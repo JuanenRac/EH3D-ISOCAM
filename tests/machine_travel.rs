@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-ISOCAM - tests/machine_travel.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! A twin of a Bungard CCD that runs the G-code of the program against the travel of its table: the machine halts with an alarm at the first move that leaves the table, and what it
 //! had done by then is told. The sizes of the tables are the ones written in the documents of EH3D-DRILLPRO (`docs/CONNECTION.md` and `docs/PROTOCOL.md`): 495 x 325 mm for the CCD MTC
 //! (the one the programs were tried on) and 325 x 270 mm for the CCD/2 MTC (not tried). The origin of the table is taken at a corner, as the programs of the suite place the work; the

@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-ISOCAM - tests/multi.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! Several tools, the removal of the leftover copper, the direction of the cut, the starting points and the order of the paths, and the settings file.
 
 use eh3d_gerberviewer::scene::{Scene, Shape};

@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-ISOCAM - tests/excellon_format.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The format 2.4 of the coordinates of a drill file and of a routing file (`--excellon-format 2.4`, `excellon_format = 2.4`): two digits before the point and four after, with the zeros as the header says.
 
 use eh3d_isocam::config::Settings;

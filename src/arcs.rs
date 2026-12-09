@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-ISOCAM - src/arcs.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! Arcs fitted to the straight pieces of a path. The paths come from the exact distance on a grid and are many short moves; where a run of them lies on a circle, one arc
 //! (`G2` or `G3`) replaces the run, so the program is shorter and the tool turns smoothly. A run is replaced only when every point is within half the tolerance of the circle and
 //! the farthest point from the circle plus the sagitta of the longest piece (how far the arc bulges from the straight piece it replaces) is within the tolerance, so the arc never

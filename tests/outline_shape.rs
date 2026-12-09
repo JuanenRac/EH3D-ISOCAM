@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-ISOCAM - tests/outline_shape.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The shape of the cut round the board: rounded corners, small cutouts left out, and the table of the machine, through the command line and the shared job.
 
 use eh3d_gerberviewer::scene::Bounds;

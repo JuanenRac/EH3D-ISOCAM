@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-ISOCAM - tests/layout.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! Turning the board over, panels and alignment holes, the design rules, and the command line.
 
 use eh3d_gerberviewer::scene::{Bounds, Scene, Shape};

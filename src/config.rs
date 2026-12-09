@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-ISOCAM - src/config.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! Every value that can be tuned lives in one configuration file (`key = value`, one per line, `#` starts a comment) and has a default here. The command line takes the same
 //! keys as options (`--fine-tool-mm 0.15` is `fine_tool_mm = 0.15`), so nothing tuned is hidden in the code.
 

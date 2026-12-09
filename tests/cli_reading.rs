@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-ISOCAM - tests/cli_reading.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The command line reads files as bytes (a size limit, text that is not UTF-8), shows the notices of the Gerber reader by their stable code, and says nothing when nothing changed.
 
 use std::fs;

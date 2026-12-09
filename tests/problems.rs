@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-ISOCAM - tests/problems.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! Problem zones (sharp inner corners, tracks between pads that are too near), the tolerance for small conflicts and the distance of the alignment holes.
 
 use eh3d_gerberviewer::scene::{Scene, Shape};

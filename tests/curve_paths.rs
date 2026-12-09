@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-ISOCAM - tests/curve_paths.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! Arcs fitted to the paths: where a run of the short moves lies on a circle one `G2` or `G3` replaces it, within a tolerance of the settings, and the program is walked with the
 //! interpreter of the suite and compared with the program of straight pieces. Nothing here has run on a machine.
 

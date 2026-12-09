@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-ISOCAM - tests/window_checks.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The checks and the report of the job in the window, without a screen: the same findings as the command line, in the language of the window. The window has not been looked at on a
 //! screen, and the buttons that call these are not written yet.
 
