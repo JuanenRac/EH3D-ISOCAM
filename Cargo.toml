@@ -46,6 +46,8 @@ png = { version = "0.17", optional = true }
 eframe = { version = "0.37.0", default-features = false, features = ["glow", "default_fonts", "x11", "wayland"], optional = true }
 
 [dev-dependencies]
+# the tests over the private samples (EH3D_CORPUS): the helper of the suite, no dependency of its own
+eh3d-corpus-private = { version = ">=0.0.1", path = "../EH3D-COMMON/crates/corpus" }
 # the tests make their own project files
 tempfile = "3"
 
