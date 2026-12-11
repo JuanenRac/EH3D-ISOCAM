@@ -477,6 +477,19 @@
           }
         },
         {
+          "name": "dxf_arcs.rs",
+          "desc": {
+            "en": "tests of the DXF drawing with arcs",
+            "es": "pruebas del dibujo DXF con arcos",
+            "de": "Tests der DXF-Zeichnung mit Bögen",
+            "fr": "tests du dessin DXF avec arcs",
+            "it": "test del disegno DXF con archi",
+            "ja": "円弧付き DXF 図面のテスト",
+            "zh": "带圆弧的 DXF 图纸的测试",
+            "pt": "testes do desenho DXF com arcos"
+          }
+        },
+        {
           "name": "curve_paths.rs",
           "desc": {
             "en": "tests of the arcs fitted to the paths",

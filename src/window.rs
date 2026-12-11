@@ -1761,7 +1761,10 @@ impl Window {
                     }
                     warnings.push(why);
                 }
-                Ok((dxf::write(&self.passes)?, warnings))
+                Ok((
+                    dxf::write_with_arcs(&self.passes, s.arc_fit_tolerance_mm)?,
+                    warnings,
+                ))
             }
             _ => {
                 let (g, warnings) = board::gcode_program(&self.passes, s, self.force)?;

@@ -17,7 +17,7 @@
 
 ---
 
-**Vérification d'honnêteté - ce qui fonctionne aujourd'hui :** une bibliothèque Rust et un programme en ligne de commande (`eh3d-isocam`) avec 649 tests qui s'exécutent sur un ordinateur : trace les trajets d'une ou de plusieurs fraises autour du cuivre d'une couche Gerber, retire le cuivre restant, choisit le sens, les points de départ et l'ordre des coupes, lit et écrit des fichiers de perçage et des contours de carte, dispose la carte pour les deux faces et pour un panneau, vérifie les règles de conception et écrit du G-code ou du HP-GL. Il a une fenêtre (compilée avec `--features gui`) qui ouvre une couche, un fichier de perçage, un contour, une couche de masque et une table de points de référence, retourne la carte et la répète sur un panneau, dessine le cuivre, les perçages, le contour et les trajets et écrit les mêmes fichiers que la ligne de commande, mais qui n'a pas encore été vue sur un écran ; il n'a pas été essayé sur une machine et n'a pas été vérifié sur une collection de fichiers réels.
+**Vérification d'honnêteté - ce qui fonctionne aujourd'hui :** une bibliothèque Rust et un programme en ligne de commande (`eh3d-isocam`) avec 656 tests qui s'exécutent sur un ordinateur : trace les trajets d'une ou de plusieurs fraises autour du cuivre d'une couche Gerber, retire le cuivre restant, choisit le sens, les points de départ et l'ordre des coupes, lit et écrit des fichiers de perçage et des contours de carte, dispose la carte pour les deux faces et pour un panneau, vérifie les règles de conception et écrit du G-code ou du HP-GL. Il a une fenêtre (compilée avec `--features gui`) qui ouvre une couche, un fichier de perçage, un contour, une couche de masque et une table de points de référence, retourne la carte et la répète sur un panneau, dessine le cuivre, les perçages, le contour et les trajets et écrit les mêmes fichiers que la ligne de commande, mais qui n'a pas encore été vue sur un écran ; il n'a pas été essayé sur une machine et n'a pas été vérifié sur une collection de fichiers réels.
 
 ---
 
@@ -30,7 +30,7 @@
 |---|---|
 | Version | `0.2.3` |
 | Maturité | Échafaudage |
-| Tests | 649 |
+| Tests | 656 |
 | Pile technique | Rust |
 | Sur du matériel réel | Non essayé : rien ici n'a fonctionné sur une machine |
 
@@ -48,7 +48,7 @@ Chaque ligne est une partie de ce dépôt et le feu dit où elle en est aujourd'
 | Fichiers et disposition | 🟡 | lit et écrit des fichiers de perçage et des contours de carte, dispose la carte pour les deux faces et pour un panneau, ajoute des trous d'alignement et vérifie les règles de conception avec l'endroit de chaque constat ; testé sur un ordinateur, pas avec des fichiers écrits par d'autres programmes ni sur une machine. |
 | Isolation forcée, correction, masque | 🟡 | trajets forcés dans les espaces où l'outil ne passe pas, trajets allégés, échelle et correction par points de référence, ouvertures du masque de soudure, unités et aperçu des passes ; testé sur un ordinateur avec des couches générées et des entrées abîmées, jamais avec de vraies cartes ni sur une machine, et la correction n'a pas été comparée à de vraies mesures d'une caméra. |
 | Ligne de commande | 🟡 | `eh3d-isocam` exécute les mêmes fonctions que la bibliothèque et affiche le résultat ; chaque erreur revient sous forme de message et de code de sortie non nul. |
-| Tests | 🟡 | 649 tests passent (`cargo test`), avec des cas normaux, des cas limites et des entrées abîmées. Elles incluent une simulation à graine fixe de une machine Bungard avec la course de sa table, avec pannes injectées et reprise. |
+| Tests | 🟡 | 656 tests passent (`cargo test`), avec des cas normaux, des cas limites et des entrées abîmées. Elles incluent une simulation à graine fixe de une machine Bungard avec la course de sa table, avec pannes injectées et reprise. |
 | Sécurité | 🟡 | Rust sûr et simple (`forbid(unsafe_code)`) : rien ne panique sur les fichiers reçus et une mauvaise valeur est une erreur avec sa raison ; pas de revue indépendante. |
 | Fenêtre | 🟠 | Écrite (egui, `--features gui`) : ouvrir ou déposer une couche, zoom et déplacement, modifier les principaux paramètres, exporter ; sa logique est testée et le programme d'une version la dessine dans une image (`--shot`), mais personne ne l'a encore utilisée sur un écran. |
 | Matériel réel | 🔴 | Non essayé : rien ici n'a été exécuté sur une machine. |
@@ -96,6 +96,7 @@ Chaque ligne est une partie de ce dépôt et le feu dit où elle en est aujourd'
 * **La découpe vérifiée par rapport à la table de la machine :** quand les réglages décrivent une table (`machine_profile`, ou `machine_x_mm` et `machine_y_mm`, avec `machine_margin_mm`), `route` et la fenêtre refusent une découpe qui en sort, avec le chemin et l'endroit où il va ; `--force` l'écrit avec un avertissement en ligne de commande. Sans table décrite, rien n'est vérifié, comme avant. Les trous d'un fichier de perçage ou d'un tracé de trous et un tracé de l'isolation sont vérifiés par rapport à la même table et refusés de la même façon.
 * **Dégagement d'une zone par anneaux** (`src/clearing.rs`) : avec `rubout_style = rings`, `rubout-area` remplit un rectangle (`--area`) ou les trajets fermés d'un fichier (`--contour`, remplissage pair-impair : un trajet dans un autre est un trou) par des anneaux fermés qui suivent le bord vers l'intérieur au lieu de lignes en va-et-vient ; le premier anneau est à un demi-outil du bord, les suivants à un pas de `tool * (1 - rubout_overlap)` plus loin, et un anneau le long du milieu s'ajoute quand une bande resterait. `rubout_ring_order` (`outside-in`, l'usage, ou `inside-out`) est gardé dans le G-code quoi que dise `ordering`. Avant d'écrire quoi que ce soit, les trajets sont vérifiés contre la table de la machine et un trajet qui en sort est refusé avec son numéro et sa passe (`--force` l'écrit quand même) ; la vérification vaut aussi pour les lignes.
 * **Arcs ajustés aux parcours** (`src/arcs.rs`) : `arc_fit_tolerance_mm` (0 par défaut, ce qui garde tous les segments droits comme avant ; de 0.001 à 0.5 mm) remplace chaque suite de petits déplacements située sur un cercle par un seul `G2` ou `G3`, à cette distance au plus du polygone d'origine (le point le plus éloigné du cercle et la flèche du plus long segment tiennent ensemble dedans). `isolate` dit combien de déplacements sont économisés et quelle est la longueur de la coupe avec des arcs et en segments droits ; l'interpréteur de la suite parcourt le programme, si bien que les limites de la machine voient où un arc se bombe. G-code seulement, pas avec une carte de hauteurs, et un paramètre de la fenêtre.
+* **Arcs dans le dessin DXF** (`src/dxf.rs`) : avec `arc_fit_tolerance_mm` au-dessus de 0, les tronçons d'un parcours qui sont sur un cercle sont écrits en entités `ARC` et le reste en `LINE` (un arc horaire est écrit de sa fin à son début, car un arc DXF est antihoraire) ; un parcours sans arc reste une polyligne, et avec 0 (la valeur par défaut) le dessin est exactement celui d'avant. Le tracé (HP-GL) reste en morceaux droits.
 * **La sérigraphie gravée** (`src/silk.rs`) : `eh3d-isocam silk COUCHE.gto SORTIE.nc` relie les traits qui se touchent par les extrémités, coupe une région le long de son bord et les grave à `silk_depth_mm` avec un outil de `silk_tool_mm` ; il avertit que la ligne est aussi large que l'outil et qu'elle est coupée dans la carte, signale les traits d'une autre largeur (`silk_width_tolerance_mm`) et compte les pastilles estampées qu'il laisse de côté. Il écrit du G-code ou un dessin DXF, jamais un tracé de traceur.
 * **Le rapport avant le travail** (`src/report.rs`) : `eh3d-isocam report COUCHE.gtl` donne les passes, les parcours, la longueur de la coupe, les outils dans l'ordre où ils servent, les arcs, la durée et les constats de l'essai à blanc, confronte chaque outil à la table CSV du magasin d'outils (`crib_file` : une fraise par son diamètre, une fraise en V ou un graveur par la largeur qu'il coupe à la profondeur du travail) et ajoute les vérifications de la couche (endroits où l'outil ne passe pas, zones à problème, règles de conception). Il se termine par 2, le code de sortie d'une vérification non réussie, quand il y a quelque chose à regarder. La fenêtre fait le même rapport et les mêmes vérifications sans écran (`Window::report_text`, `Window::checks_text`) ; les boutons qui les appellent ne sont pas encore écrits.
 * **Où va le travail sur la table** (`src/config.rs`) : `offset_x_mm` et `offset_y_mm` (0 par défaut, de -10000 à 10000) déplacent toutes les sorties de la même quantité, après l'échelle et les points de référence : les trajets du cuivre, les trous d'un fichier de perçage et la coupe autour de la carte, de sorte qu'un travail peut être placé n'importe où sur la table de la machine ; les limites de la machine (`machine_profile`) refusent toujours un programme que le décalage fait sortir de la table.
@@ -214,6 +215,7 @@ EH3D-ISOCAM/
 │   ├── advanced.rs                              isolation forcée, correction, masque, unités, aperçu
 │   ├── cli_reading.rs                           tests de lecture des fichiers : la limite de taille, le texte non UTF-8, les avis par code
 │   ├── crib.rs                                  tests des outils pris dans le magasin
+│   ├── dxf_arcs.rs                              tests du dessin DXF avec arcs
 │   ├── curve_paths.rs                           tests des arcs ajustés aux parcours
 │   ├── depth_and_levelling.rs                   tests des passes de profondeur et de la coupe selon une carte des hauteurs
 │   ├── excellon_format.rs                       tests du format 2.4 des coordonnées d'un fichier de perçage
@@ -278,7 +280,7 @@ Pour prendre une capture de la fenêtre sans l'ouvrir à la main, lancez-la avec
 
 ## 🧪 Tests
 
-La suite compte 649 tests (`cargo test`, exécutés sous Windows et Linux dans le CI). Ils vérifient les cas normaux, les cas limites et les entrées abîmées : fichiers vides, bruit et fichiers coupés ne font jamais paniquer. Le CI exécute aussi `cargo fmt --check`, `cargo clippy` avec les avertissements comme erreurs et `python -I tools/ci_validate.py`.
+La suite compte 656 tests (`cargo test`, exécutés sous Windows et Linux dans le CI). Ils vérifient les cas normaux, les cas limites et les entrées abîmées : fichiers vides, bruit et fichiers coupés ne font jamais paniquer. Le CI exécute aussi `cargo fmt --check`, `cargo clippy` avec les avertissements comme erreurs et `python -I tools/ci_validate.py`.
 
 ## 🏗️ Compilation et publication
 
@@ -335,6 +337,7 @@ EH3D-ISOCAM/
 │   ├── advanced.rs                              isolation forcée, correction, masque, unités, aperçu
 │   ├── cli_reading.rs                           tests de lecture des fichiers : la limite de taille, le texte non UTF-8, les avis par code
 │   ├── crib.rs                                  tests des outils pris dans le magasin
+│   ├── dxf_arcs.rs                              tests du dessin DXF avec arcs
 │   ├── curve_paths.rs                           tests des arcs ajustés aux parcours
 │   ├── depth_and_levelling.rs                   tests des passes de profondeur et de la coupe selon une carte des hauteurs
 │   ├── excellon_format.rs                       tests du format 2.4 des coordonnées d'un fichier de perçage
