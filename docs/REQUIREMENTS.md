@@ -2,7 +2,7 @@
 
 This register is the single source of the state of each capability: `STATUS.md` and the README files cite it and never state a state that it does not. A state is one of `planned`, `prototype`, `implemented` and `validated`. `validated` means that a person has run the capability on a real machine and the evidence of the manifest says `bench` or `field`; nothing here is validated, because no board has been milled with these paths and nothing of this program has run on a real machine.
 
-The register has 59 requirements: 49 implemented, 6 prototype, 4 planned and 0 validated. By progress: 49 done, 6 partial, 1 pending and 3 blocked. High coverage is not proof of correctness, so each row says how it is checked: the test that names it, and what it shows.
+The register has 60 requirements: 50 implemented, 6 prototype, 4 planned and 0 validated. By progress: 50 done, 6 partial, 1 pending and 3 blocked. High coverage is not proof of correctness, so each row says how it is checked: the test that names it, and what it shows.
 
 ## How to read the register
 
@@ -113,3 +113,4 @@ The check is `tests/reqs.rs`: it reads this table, finds each test and fails whe
 | ISOC-057 | The openings of a mask made from the copper hold every shape of its flashes, and openings that would be missing are refused. | implemented | done | host-test | `gerber_paths::a_pad_drawn_by_a_macro_is_opened_whole` | Tried on synthetic files only. |
 | ISOC-058 | `isolate` refuses a layer whose reader found errors or doubts (cut short, other units) or a drill file that leaves holes or slots out, unless `--force` is given. | implemented | done | host-test | `exit_codes::isolate_refuses_a_layer_that_may_be_cut_short_unless_forced` | Tried on synthetic files only. |
 | ISOC-059 | The window refuses to write the paths of a layer whose reader found errors or doubts or of a drill file that leaves holes or slots out, unless the box to write anyway is ticked, and says it in the eight languages. | implemented | done | host-test | `window_checks::the_window_refuses_a_layer_that_may_be_cut_short_unless_the_box_is_ticked` | Tried without a screen on synthetic files; the window has not been looked at. |
+| ISOC-060 | The drawing (DXF) of the paths has arcs where a run of a path lies on a circle, with the same tolerance as the G-code, and is the same drawing as before when the tolerance is 0. | implemented | done | host-test | `dxf_arcs::a_circle_is_written_as_arcs_that_lie_on_it` | Only the DXF drawing; the plot (HP-GL) stays in straight pieces. No program that reads DXF has been tried with it. |

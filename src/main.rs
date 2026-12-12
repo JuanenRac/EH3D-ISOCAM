@@ -1069,7 +1069,7 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
                 isolation_plot(&passes, s, &whole, &board.outline)?
             } else if is_dxf(out) {
                 dxf_within_table(&cli, &passes)?;
-                dxf::write(&passes)?
+                dxf::write_with_arcs(&passes, s.arc_fit_tolerance_mm)?
             } else {
                 let (g, notes) = gcode_program(&passes, s, cli.force)?;
                 for n in notes {
@@ -1260,7 +1260,7 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
                     ),
                 )?
             } else if is_dxf(out) {
-                dxf::write(std::slice::from_ref(&pass))?
+                dxf::write_with_arcs(std::slice::from_ref(&pass), s.arc_fit_tolerance_mm)?
             } else {
                 let (g, notes) = gcode_program(std::slice::from_ref(&pass), s, cli.force)?;
                 for n in notes {
@@ -1298,7 +1298,7 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
             }
             let text = if is_dxf(out) {
                 dxf_within_table(&cli, &passes)?;
-                dxf::write(&passes)?
+                dxf::write_with_arcs(&passes, s.arc_fit_tolerance_mm)?
             } else {
                 // the silkscreen is cut at its own depth
                 let mut deep = s.clone();
