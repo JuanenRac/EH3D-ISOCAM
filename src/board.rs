@@ -235,6 +235,7 @@ pub fn plot_options(s: &Settings, whole: &Bounds) -> PlotOptions {
         pen_of_pass: Vec::new(),
         origin: plot_origin(s, whole),
         units_per_mm: s.hpgl_units_per_mm,
+        arc_tolerance_mm: s.hpgl_arc_fit_tolerance_mm,
     }
 }
 

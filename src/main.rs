@@ -87,7 +87,7 @@ check, drc, report and simulate end with 2 when they find something, and also wh
 that may be cut short, slots left out of the holes, a program with no move): that is inconclusive, not a pass; --inconclusive-exit-zero yes (inconclusive_exit_zero) ends
 an inconclusive one with 0, and the output still says it.
 conflict_tolerance_scope = pads keeps the tolerance for the gaps beside a pad. A layer that is really a drill file, a plot or a drawing (and the other way round) is refused by name; kind says
-what a file is. hpgl_pen_map and hpgl_pen_speed_cm_s (0 = the machine's own) set the pens of a plot of holes and the speed of a plot. hpgl_isocam_style (on) writes a plot with a PA for each point and lines of about 75 columns, as the original program did.
+what a file is. hpgl_pen_map and hpgl_pen_speed_cm_s (0 = the machine's own) set the pens of a plot of holes and the speed of a plot. hpgl_isocam_style (on) writes a plot with a PA for each point and lines of about 75 columns, as the original program did. hpgl_arc_fit_tolerance_mm (0 = straight pieces) writes the runs of a plot of the isolation that lie on a circle as AA arcs. voronoi (no) lays one path along the middle of the gap between two pieces of copper instead of a path round each piece, along gaps no wider than voronoi_max_gap_mm.
 hpgl_shift_negative = no keeps the coordinates of the board in a plot, negative ones included, so that a plot and a drill file share one origin. isolate with plot_outline = yes and
 --outline FILE puts the cut round the outline (the tool of route_tool_mm) first in the plot, on hpgl_outline_pen (0 = the pen after the others), the isolation on hpgl_isolation_pen
 (0 = as usual). ncd_isocam_style = yes writes a drill file as the Bungard programs do (M48 and %, tools by number, a repeated coordinate left out, CR LF, M00), and ncd_digits fills
@@ -718,8 +718,20 @@ fn build_passes(
     let pl = s.plan()?;
     warn_thin(cli, &board.scene, &mut |m| eprintln!("warning: {m}"))?;
     let close = close_scoped(s, &board.scene, &pl)?;
-    let mut passes = plan_with_pads(&board.scene, &pl, s.around_pads())?;
     let mut unfixed = close.len();
+    let mut passes = if s.voronoi {
+        let v = eh3d_isocam::voronoi::passes(&board.scene, &pl, s.voronoi_max_gap_mm)?;
+        for n in &v.narrow {
+            eprintln!(
+                "warning: {}",
+                eh3d_isocam::voronoi::narrow_note(n, pl.finest_mm())
+            );
+        }
+        unfixed = v.narrow.len();
+        v.passes
+    } else {
+        plan_with_pads(&board.scene, &pl, s.around_pads())?
+    };
     if let Some(f) = s.forced() {
         let r = forced_passes(&board.scene, &pl, &f)?;
         for site in &r.forced {

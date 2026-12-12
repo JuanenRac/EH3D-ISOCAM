@@ -209,6 +209,24 @@ pub fn default_fields(s: &Settings) -> Vec<Field> {
             s.arc_fit_tolerance_mm.to_string(),
         ),
         f(
+            iso,
+            "hpgl_arc_fit_tolerance_mm",
+            Msg::PlotArcFit,
+            s.hpgl_arc_fit_tolerance_mm.to_string(),
+        ),
+        f(
+            iso,
+            "voronoi",
+            Msg::Voronoi,
+            if s.voronoi { "yes" } else { "no" }.to_string(),
+        ),
+        f(
+            iso,
+            "voronoi_max_gap_mm",
+            Msg::VoronoiGap,
+            s.voronoi_max_gap_mm.to_string(),
+        ),
+        f(
             Section::Drills,
             "alignment_hole_mm",
             Msg::AlignHole,
@@ -2081,8 +2099,14 @@ fn build(scene: &Scene, s: &Settings) -> Result<(Vec<Pass>, usize), String> {
         s.conflict_tolerance_scope,
         pl.res_mm,
     )?;
-    let mut passes = plan_with_pads(scene, &pl, s.around_pads())?;
     let mut unfixed = close.len();
+    let mut passes = if s.voronoi {
+        let v = crate::voronoi::passes(scene, &pl, s.voronoi_max_gap_mm)?;
+        unfixed = v.narrow.len();
+        v.passes
+    } else {
+        plan_with_pads(scene, &pl, s.around_pads())?
+    };
     if let Some(f) = s.forced() {
         let r = forced_passes(scene, &pl, &f)?;
         unfixed = r.too_narrow.len();

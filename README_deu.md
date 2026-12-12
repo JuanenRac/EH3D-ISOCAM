@@ -17,7 +17,7 @@
 
 ---
 
-**Ehrlichkeitscheck - was heute wirklich läuft:** eine Rust-Bibliothek und ein Kommandozeilenprogramm (`eh3d-isocam`) mit 656 Tests, die auf einem Computer laufen: zeichnet die Bahnen eines oder mehrerer Fräswerkzeuge um das Kupfer einer Gerber-Lage, räumt das Restkupfer ab, wählt Richtung, Startpunkte und Reihenfolge der Schnitte, liest und schreibt Bohrdateien und Platinenkonturen, richtet eine Platine für beide Seiten und für einen Nutzen aus, prüft die Entwurfsregeln und schreibt G-Code oder HP-GL. Es hat ein Fenster (Build mit `--features gui`), das eine Ebene, eine Bohrdatei, einen Umriss, eine Maskenebene und eine Tabelle von Referenzpunkten öffnet, die Platine wendet und auf einem Nutzen wiederholt, das Kupfer, die Bohrungen, den Umriss und die Bahnen zeichnet und dieselben Dateien schreibt wie die Kommandozeile, das aber noch auf keinem Bildschirm angesehen wurde; es wurde auf keiner Maschine erprobt und nicht an einer Sammlung echter Dateien geprüft.
+**Ehrlichkeitscheck - was heute wirklich läuft:** eine Rust-Bibliothek und ein Kommandozeilenprogramm (`eh3d-isocam`) mit 672 Tests, die auf einem Computer laufen: zeichnet die Bahnen eines oder mehrerer Fräswerkzeuge um das Kupfer einer Gerber-Lage, räumt das Restkupfer ab, wählt Richtung, Startpunkte und Reihenfolge der Schnitte, liest und schreibt Bohrdateien und Platinenkonturen, richtet eine Platine für beide Seiten und für einen Nutzen aus, prüft die Entwurfsregeln und schreibt G-Code oder HP-GL. Es hat ein Fenster (Build mit `--features gui`), das eine Ebene, eine Bohrdatei, einen Umriss, eine Maskenebene und eine Tabelle von Referenzpunkten öffnet, die Platine wendet und auf einem Nutzen wiederholt, das Kupfer, die Bohrungen, den Umriss und die Bahnen zeichnet und dieselben Dateien schreibt wie die Kommandozeile, das aber noch auf keinem Bildschirm angesehen wurde; es wurde auf keiner Maschine erprobt und nicht an einer Sammlung echter Dateien geprüft.
 
 ---
 
@@ -30,7 +30,7 @@
 |---|---|
 | Version | `0.2.4` |
 | Reifegrad | Gerüst |
-| Tests | 656 |
+| Tests | 672 |
 | Technologie-Stack | Rust |
 | Auf echter Hardware | Nicht erprobt: nichts davon lief an einer Maschine |
 
@@ -48,7 +48,7 @@ Jede Zeile ist ein Teil dieses Repositorys, und die Ampel sagt, wie weit er heut
 | Dateien und Anordnung | 🟡 | liest und schreibt Bohrdateien und Platinenkonturen, richtet eine Platine für beide Seiten und für einen Nutzen aus, setzt Passlöcher und prüft die Entwurfsregeln mit dem Ort jedes Befunds; auf einem Computer getestet, nicht mit Dateien anderer Programme und nicht auf einer Maschine. |
 | Erzwungene Isolation, Korrektur, Maske | 🟡 | erzwungene Pfade durch Lücken, in die das Werkzeug nicht passt, leichtere Bahnen, Skalierung und Korrektur mit Referenzpunkten, die Öffnungen der Lötstoppmaske, Einheiten und die Vorschau der Durchgänge; auf einem Computer mit erzeugten Lagen und beschädigten Eingaben getestet, nie mit echten Platinen und nie auf einer Maschine, und die Korrektur wurde nicht mit echten Kameramessungen verglichen. |
 | Kommandozeile | 🟡 | `eh3d-isocam` führt dieselben Funktionen wie die Bibliothek aus und gibt das Ergebnis aus; jeder Fehler kommt als Meldung mit einem Exit-Code ungleich null zurück. |
-| Tests | 🟡 | 656 Tests bestehen (`cargo test`), mit Normalfällen, Grenzfällen und beschädigten Eingaben. Dazu gehört eine Simulation mit festem Seed für eine Bungard-Maschine mit dem Verfahrweg ihres Tisches, mit eingespeisten Fehlern und Wiederherstellung. |
+| Tests | 🟡 | 672 Tests bestehen (`cargo test`), mit Normalfällen, Grenzfällen und beschädigten Eingaben. Dazu gehört eine Simulation mit festem Seed für eine Bungard-Maschine mit dem Verfahrweg ihres Tisches, mit eingespeisten Fehlern und Wiederherstellung. |
 | Sicherheit | 🟡 | Reines sicheres Rust (`forbid(unsafe_code)`): nichts gerät bei den übergebenen Dateien in Panik und ein schlechter Wert ist ein Fehler mit Begründung; keine unabhängige Prüfung. |
 | Fenster | 🟠 | Geschrieben (egui, `--features gui`): Ebene öffnen oder hineinziehen, Zoom und Verschieben, die wichtigsten Parameter ändern, exportieren; die Logik ist getestet und das Programm einer Version zeichnet es in ein Bild (`--shot`), aber noch niemand hat es auf einem Bildschirm benutzt. |
 | Echte Hardware | 🔴 | Nicht erprobt: nichts davon wurde an einer Maschine ausgeführt. |
@@ -96,7 +96,9 @@ Jede Zeile ist ein Teil dieses Repositorys, und die Ampel sagt, wie weit er heut
 * **Der Schnitt gegen den Tisch der Maschine geprüft:** Beschreiben die Einstellungen einen Tisch (`machine_profile` oder `machine_x_mm` und `machine_y_mm`, mit `machine_margin_mm`), weisen `route` und das Fenster einen Schnitt zurück, der ihn verlässt, mit dem Pfad und dem Ort, zu dem er führt; `--force` schreibt ihn mit einer Warnung auf der Kommandozeile. Ohne beschriebenen Tisch wird nichts geprüft, wie bisher. Die Bohrungen einer Bohrdatei oder eines Bohrplots und ein Plot der Isolation werden gegen denselben Tisch geprüft und ebenso zurückgewiesen.
 * **Räumen einer Fläche mit Ringen** (`src/clearing.rs`): mit `rubout_style = rings` füllt `rubout-area` ein Rechteck (`--area`) oder die geschlossenen Bahnen einer Datei (`--contour`, Gerade-Ungerade-Füllung, also ist eine Bahn in einer anderen ein Loch) mit geschlossenen Ringen, die dem Rand nach innen folgen, statt mit hin und her laufenden Linien; der erste Ring liegt ein halbes Werkzeug vom Rand, die nächsten je einen Schritt von `tool * (1 - rubout_overlap)` weiter innen, und ein Ring in der Mitte kommt hinzu, wenn ein Streifen übrig bliebe. `rubout_ring_order` (`outside-in`, der Normalfall, oder `inside-out`) bleibt im G-Code erhalten, was `ordering` auch sagt. Bevor etwas geschrieben wird, werden die Bahnen gegen den Tisch der Maschine geprüft, und eine Bahn, die ihn verlässt, wird mit ihrer Nummer und ihrem Durchgang abgelehnt (`--force` schreibt sie trotzdem); die Prüfung gilt auch für die Linien.
 * **An die Pfade angepasste Bögen** (`src/arcs.rs`): `arc_fit_tolerance_mm` (standardmäßig 0, was alle Stücke wie bisher gerade lässt; 0.001 bis 0.5 mm) ersetzt jede Folge kurzer Bewegungen, die auf einem Kreis liegt, durch ein einziges `G2` oder `G3`, höchstens so weit vom ursprünglichen Polygon entfernt (der am weitesten vom Kreis entfernte Punkt und die Pfeilhöhe des längsten Stücks bleiben zusammen darin). `isolate` nennt, wie viele Bewegungen gespart wurden und wie lang der Schnitt mit Bögen und als gerade Stücke ist; der Interpreter der Suite läuft das Programm ab, sodass die Grenzen der Maschine sehen, wohin sich ein Bogen wölbt. Nur G-Code, nicht zusammen mit einer Höhenkarte, und ein Parameter des Fensters.
-* **Bögen in der DXF-Zeichnung** (`src/dxf.rs`): mit `arc_fit_tolerance_mm` über 0 werden die Abschnitte eines Pfads, die auf einem Kreis liegen, als `ARC`-Elemente geschrieben und der Rest als `LINE` (ein Bogen im Uhrzeigersinn wird von seinem Ende zu seinem Anfang geschrieben, weil ein DXF-Bogen gegen den Uhrzeigersinn läuft); ein Pfad ohne Bogen bleibt eine Polylinie, und mit 0 (dem Standard) ist die Zeichnung genau die von früher. Der Plot (HP-GL) bleibt in geraden Stücken.
+* **Bögen in der DXF-Zeichnung** (`src/dxf.rs`): mit `arc_fit_tolerance_mm` über 0 werden die Abschnitte eines Pfads, die auf einem Kreis liegen, als `ARC`-Elemente geschrieben und der Rest als `LINE` (ein Bogen im Uhrzeigersinn wird von seinem Ende zu seinem Anfang geschrieben, weil ein DXF-Bogen gegen den Uhrzeigersinn läuft); ein Pfad ohne Bogen bleibt eine Polylinie, und mit 0 (dem Standard) ist die Zeichnung genau die von früher.
+* **Bögen im Plot** (`src/hpgl.rs`): mit `hpgl_arc_fit_tolerance_mm` über 0 (standardmäßig 0, was den Plot genau wie bisher schreibt; 0.001 bis 0.5 mm) werden die Abschnitte eines Pfads, die auf einem Kreis liegen, als `AA` (Mittelpunkt und Winkel, gegen den Uhrzeigersinn positiv) zwischen den `PD`-Abschnitten geschrieben, und der Mittelpunkt wird wie jede andere Koordinate gegen den Bereich des Plots geprüft. Kein Programm, das die Plots einer Bungard-Maschine liest, wurde mit `AA` getestet, daher ist die Option aus, und sie ist ein Parameter des Fensters.
+* **Eine Voronoi-Strategie** (`src/voronoi.rs`): `voronoi = yes` (standardmäßig no) legt einen Pfad in die Mitte der Lücke zwischen zwei Kupferstücken, jeder Punkt gleich weit vom einen wie vom anderen, statt eines Pfads um jedes Stück. Ein Pfad wird nur gelegt, wo die Lücke nicht breiter als `voronoi_max_gap_mm` ist (standardmäßig 1; 0.05 bis 20) und wo das Werkzeug passt; die Stellen, an denen es nicht passt, werden mit ihren Koordinaten aufgelistet, und dort wird nichts gelegt. Es ist ein Durchgang offener Abschnitte mit dem feinsten Werkzeug, er kann nicht zusammen mit `forced_isolation` aktiv sein, und beide Einstellungen sind Parameter des Fensters.
 * **Der Bestückungsdruck graviert** (`src/silk.rs`): `eh3d-isocam silk EBENE.gto AUS.nc` verbindet Striche, die sich an den Enden berühren, schneidet eine Fläche entlang ihres Rands und graviert beides mit `silk_depth_mm` und einem Werkzeug von `silk_tool_mm`; es warnt, dass die Linie so breit wie das Werkzeug ist und in die Platine geschnitten wird, nennt Striche anderer Breite (`silk_width_tolerance_mm`) und zählt die gestempelten Pads, die es auslässt. Es schreibt G-Code oder eine DXF-Zeichnung, nie einen Plot.
 * **Der Bericht vor dem Auftrag** (`src/report.rs`): `eh3d-isocam report EBENE.gtl` nennt die Durchgänge, die Pfade, die Länge des Schnitts, die Werkzeuge in der Reihenfolge ihres Einsatzes, die Bögen, die Zeit und die Befunde des Probelaufs, hält jedes Werkzeug gegen die CSV-Tabelle des Werkzeugmagazins (`crib_file`: ein Fräser nach seinem Durchmesser, ein V-Fräser oder Gravierstichel nach der Breite, die er in der Tiefe des Auftrags schneidet) und fügt die Prüfungen der Ebene hinzu (Stellen ohne Platz für das Werkzeug, Problemzonen, Entwurfsregeln). Er endet mit 2, dem Exitcode einer nicht bestandenen Prüfung, wenn es etwas anzusehen gibt. Das Fenster erstellt denselben Bericht und dieselben Prüfungen ohne Bildschirm (`Window::report_text`, `Window::checks_text`); die Schaltflächen dafür sind noch nicht geschrieben.
 * **Wo die Arbeit auf dem Tisch liegt** (`src/config.rs`): `offset_x_mm` und `offset_y_mm` (standardmäßig 0, von -10000 bis 10000) verschieben jede Ausgabe um denselben Betrag, nach dem Maßstab und den Referenzpunkten: die Bahnen des Kupfers, die Löcher einer Bohrdatei und den Schnitt um die Platine, sodass ein Auftrag an beliebiger Stelle des Maschinentischs liegen kann; die Grenzen der Maschine (`machine_profile`) weisen weiterhin ein Programm zurück, das der Versatz vom Tisch schiebt.
@@ -208,6 +210,7 @@ EH3D-ISOCAM/
 │   ├── simulate.rs                              der Trockenlauf eines G-Code-Programms: Zeit, Fahrbereich, tiefster Schnitt und Befunde in acht Sprachen
 │   ├── toolpath.rs                              der Werkzeugweg eines Programms für das Bild: Eilgang, Eintauchen und Schnitt nach Tiefe
 │   ├── viewport.rs                              Zoom und Verschiebung des Bildes, in einfachen Zahlen
+│   ├── voronoi.rs                               die Voronoi-Strategie: ein Pfad in der Mitte einer Lücke
 │   └── window.rs                                der Zustand des Fensters ohne Bildschirm: Ebene, Parameter, Bahnen, Export und Status
 ├── tests/
 │   ├── fuzz.rs                                  Tests mit festem Startwert: beschädigte Dateien, Abschnitte und seltsame Zahlen
@@ -216,6 +219,8 @@ EH3D-ISOCAM/
 │   ├── cli_reading.rs                           Tests zum Lesen von Dateien: Größenlimit, Text ohne UTF-8, Meldungen nach Code
 │   ├── crib.rs                                  Tests der aus dem Lager genommenen Werkzeuge
 │   ├── dxf_arcs.rs                              Tests der DXF-Zeichnung mit Bögen
+│   ├── hpgl_arcs.rs                             Tests der Bögen im Plot
+│   ├── voronoi.rs                               Tests der Voronoi-Strategie
 │   ├── curve_paths.rs                           Tests der an die Pfade angepassten Bögen
 │   ├── depth_and_levelling.rs                   Tests der Tiefenstufen und des Schneidens nach einer Höhenkarte
 │   ├── excellon_format.rs                       Tests des Formats 2.4 der Koordinaten einer Bohrdatei
@@ -280,7 +285,7 @@ Um ein Bild des Fensters aufzunehmen, ohne es von Hand zu öffnen, starten Sie e
 
 ## 🧪 Tests
 
-Die Suite hat 656 Tests (`cargo test`, in der CI unter Windows und Linux). Sie prüfen Normalfälle, Grenzfälle und beschädigte Eingaben: leere Dateien, Datenmüll und abgeschnittene Dateien lösen nie eine Panik aus. Die CI führt außerdem `cargo fmt --check`, `cargo clippy` mit Warnungen als Fehlern und `python -I tools/ci_validate.py` aus.
+Die Suite hat 672 Tests (`cargo test`, in der CI unter Windows und Linux). Sie prüfen Normalfälle, Grenzfälle und beschädigte Eingaben: leere Dateien, Datenmüll und abgeschnittene Dateien lösen nie eine Panik aus. Die CI führt außerdem `cargo fmt --check`, `cargo clippy` mit Warnungen als Fehlern und `python -I tools/ci_validate.py` aus.
 
 ## 🏗️ Build und Veröffentlichung
 
@@ -330,6 +335,7 @@ EH3D-ISOCAM/
 │   ├── simulate.rs                              der Trockenlauf eines G-Code-Programms: Zeit, Fahrbereich, tiefster Schnitt und Befunde in acht Sprachen
 │   ├── toolpath.rs                              der Werkzeugweg eines Programms für das Bild: Eilgang, Eintauchen und Schnitt nach Tiefe
 │   ├── viewport.rs                              Zoom und Verschiebung des Bildes, in einfachen Zahlen
+│   ├── voronoi.rs                               die Voronoi-Strategie: ein Pfad in der Mitte einer Lücke
 │   └── window.rs                                der Zustand des Fensters ohne Bildschirm: Ebene, Parameter, Bahnen, Export und Status
 ├── tests/
 │   ├── fuzz.rs                                  Tests mit festem Startwert: beschädigte Dateien, Abschnitte und seltsame Zahlen
@@ -338,6 +344,8 @@ EH3D-ISOCAM/
 │   ├── cli_reading.rs                           Tests zum Lesen von Dateien: Größenlimit, Text ohne UTF-8, Meldungen nach Code
 │   ├── crib.rs                                  Tests der aus dem Lager genommenen Werkzeuge
 │   ├── dxf_arcs.rs                              Tests der DXF-Zeichnung mit Bögen
+│   ├── hpgl_arcs.rs                             Tests der Bögen im Plot
+│   ├── voronoi.rs                               Tests der Voronoi-Strategie
 │   ├── curve_paths.rs                           Tests der an die Pfade angepassten Bögen
 │   ├── depth_and_levelling.rs                   Tests der Tiefenstufen und des Schneidens nach einer Höhenkarte
 │   ├── excellon_format.rs                       Tests des Formats 2.4 der Koordinaten einer Bohrdatei
@@ -386,7 +394,7 @@ EH3D-ISOCAM/
 
 * Das Fenster wurde auf keinem Bildschirm angesehen; es verwendet außer den gezeigten Parametern die Standardeinstellungen und deckt die Befehle `check`, `drc`, `info`, `preview` und `rubout-area` nicht ab: die bleiben in der Kommandozeile.
 * Es wurde weder auf einer Maschine noch mit einer Sammlung echter Dateien erprobt und hatte keine unabhängige Prüfung.
-* Die Bahnen sind auf eine halbe Zelle genau, nicht auf die Kurve selbst; es gibt keine Voronoi-Strategie, Bögen werden bewusst nicht angepasst (eine Kurve sind viele kurze Bewegungen), ein erzwungener Pfad lässt ein Werkzeug, das breiter als die Lücke ist, das Kupfer auf beiden Seiten berühren, die Korrektur mit Referenzpunkten verschiebt die Bahnen, behält aber die Größe des Werkzeugabstands, die Skalierung geht von der Mitte der Platine aus, es gibt keine Bestückungsdruck-Lage, und mit diesen Bahnen wurde keine Platine gefräst.
+* Die Bahnen sind auf eine halbe Zelle genau, nicht auf die Kurve selbst; die Voronoi-Strategie wurde nur mit synthetischen Leiterbahnen getestet, ein erzwungener Pfad lässt ein Werkzeug, das breiter als die Lücke ist, das Kupfer auf beiden Seiten berühren, die Korrektur mit Referenzpunkten verschiebt die Bahnen, behält aber die Größe des Werkzeugabstands, die Skalierung geht von der Mitte der Platine aus, es gibt keine Bestückungsdruck-Lage, und mit diesen Bahnen wurde keine Platine gefräst.
 * Die Lötstoppmaske folgt den Pads wie gezeichnet (jeder Blitz, einschließlich der Formen eines Makros oder einer Block-Blende); Leiterbahnen bleiben bedeckt, und ein negativer Rand verkleinert keine Fläche.
 * Das Abräumen des Restkupfers sind Ringe eines breiteren Werkzeugs im Abstand vom Kupfer: Stellen, die schmaler als dieses Werkzeug sind, behalten ihr Kupfer, und es folgt nicht dem Rand der Platine.
 * Die für ein schmaleres Werkzeug ausgelassenen Stücke werden auf einem Raster mit zwei Zellen Spielraum entschieden; lieber wird ein Stück doppelt geschnitten als ungeschnitten gelassen.
@@ -397,7 +405,7 @@ EH3D-ISOCAM/
 **Als Nächstes**
 
 * Das Fenster auf einem Bildschirm ansehen und die Prüfungen der Kommandozeile darin abdecken (`check`, `drc`, die Vorschau).
-* Die Voronoi-Strategie; die Korrektur mit Referenzpunkten mit Kameramessungen vergleichen.
+* Die Voronoi-Strategie und die Korrektur mit Referenzpunkten mit gefrästen Platinen und mit Kameramessungen vergleichen.
 * Bestückungsdruck-Lagen.
 * Die Bahnen mit wirklich gefrästen Platinen vergleichen und mit echten Dateien und den anderen Programmen der Suite erproben.
 

@@ -216,6 +216,9 @@ pub enum Msg {
     NoteCornersLimited,
     NoteCutoutsDropped,
     ArcFit,
+    Voronoi,
+    VoronoiGap,
+    PlotArcFit,
     ReportJob,
     ReportTools,
     ReportHand,
@@ -245,7 +248,7 @@ pub enum Msg {
 }
 
 impl Msg {
-    pub const ALL: [Msg; 149] = [
+    pub const ALL: [Msg; 152] = [
         Msg::Open,
         Msg::Export,
         Msg::Compute,
@@ -369,6 +372,9 @@ impl Msg {
         Msg::NoteCornersLimited,
         Msg::NoteCutoutsDropped,
         Msg::ArcFit,
+        Msg::Voronoi,
+        Msg::VoronoiGap,
+        Msg::PlotArcFit,
         Msg::ReportJob,
         Msg::ReportTools,
         Msg::ReportHand,
@@ -1629,6 +1635,36 @@ impl Msg {
                 "円弧の当てはめ誤差 (mm、0 = 直線のみ)",
                 "圆弧拟合误差（mm，0 = 仅直线段）",
                 "Ajustar arcos a (mm, 0 = troços retos)",
+            ],
+            Msg::Voronoi => [
+                "Voronoi paths between the copper (yes/no)",
+                "Trazados Voronoi entre el cobre (yes/no)",
+                "Voronoi-Pfade zwischen dem Kupfer (yes/no)",
+                "Chemins de Voronoï entre le cuivre (yes/no)",
+                "Percorsi Voronoi tra il rame (yes/no)",
+                "銅箔の間のボロノイ経路 (yes/no)",
+                "铜箔之间的 Voronoi 路径 (yes/no)",
+                "Percursos de Voronoi entre o cobre (yes/no)",
+            ],
+            Msg::VoronoiGap => [
+                "Widest gap for Voronoi paths (mm)",
+                "Hueco más ancho para trazados Voronoi (mm)",
+                "Breiteste Lücke für Voronoi-Pfade (mm)",
+                "Espace le plus large pour les chemins de Voronoï (mm)",
+                "Spazio più largo per i percorsi Voronoi (mm)",
+                "ボロノイ経路の最大ギャップ (mm)",
+                "Voronoi 路径的最大间隙（mm）",
+                "Espaço mais largo para percursos de Voronoi (mm)",
+            ],
+            Msg::PlotArcFit => [
+                "Fit arcs in the plot within (mm, 0 = straight pieces)",
+                "Ajustar arcos en el plot a (mm, 0 = tramos rectos)",
+                "Bögen im Plot anpassen innerhalb (mm, 0 = gerade Stücke)",
+                "Ajuster des arcs dans le tracé à (mm, 0 = segments droits)",
+                "Adatta archi nel plot entro (mm, 0 = tratti rettilinei)",
+                "プロットの円弧の当てはめ誤差 (mm、0 = 直線のみ)",
+                "绘图中的圆弧拟合误差（mm，0 = 仅直线段）",
+                "Ajustar arcos no plot a (mm, 0 = troços retos)",
             ],
             Msg::ReportJob => [
                 "Job: {0} passes, {1} paths, {2} of cut",

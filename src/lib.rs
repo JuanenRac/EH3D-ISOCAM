@@ -37,6 +37,7 @@ pub mod silk;
 pub mod simulate;
 pub mod toolpath;
 pub mod viewport;
+pub mod voronoi;
 pub mod window;
 
 // the pure CAM and the raster geometry, shared with the other programs of the suite

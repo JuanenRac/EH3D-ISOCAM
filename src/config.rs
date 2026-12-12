@@ -152,6 +152,8 @@ pub struct Settings {
     pub hpgl_pen_map: Vec<(u8, u8)>,
     /// The pen speed of a plot file in cm/s; 0 leaves it to the machine.
     pub hpgl_pen_speed_cm_s: f64,
+    /// How far, in mm, an arc (`AA`) written in a plot of the isolation may be from the straight pieces it replaces; 0 (the default) writes every piece straight, as the programs that read plots of Bungard machines are known to take it.
+    pub hpgl_arc_fit_tolerance_mm: f64,
     /// Write a plot file the way the original program did (a `PA` for each point, lines of about 75 columns); off writes the compact form.
     pub hpgl_isocam_style: bool,
     /// Move a plot so that no coordinate is negative (the usual way); off keeps the coordinates of the board, negative ones included, so that a plot and a drill file share one origin.
@@ -229,6 +231,10 @@ pub struct Settings {
     pub heightmap_extrapolate_edge: bool,
     /// How far, in mm, an arc fitted to a run of straight pieces of a path may be from them; 0 (the default) writes every piece straight. G-code only, and not with a height map.
     pub arc_fit_tolerance_mm: f64,
+    /// Trace the isolation along the line halfway between the pieces of copper (a Voronoi strategy) instead of round each piece at the radius of the tool; no (the default) keeps the paths round the copper.
+    pub voronoi: bool,
+    /// With `voronoi`, the widest gap in mm along which a path is laid; where the copper is farther than half of it, nothing is laid (the middle of a wide empty area is not isolation).
+    pub voronoi_max_gap_mm: f64,
     /// The width, in mm, of the line the tool engraves for the silkscreen layer (`silk`).
     pub silk_tool_mm: f64,
     /// How deep, in mm, the silkscreen is engraved.
@@ -332,6 +338,7 @@ impl Default for Settings {
             rubout_fill_margin_mm: 0.0,
             hpgl_pen_map: Vec::new(),
             hpgl_pen_speed_cm_s: 0.0,
+            hpgl_arc_fit_tolerance_mm: 0.0,
             hpgl_isocam_style: true,
             hpgl_shift_negative: true,
             hpgl_margin_mm: 1.0,
@@ -371,6 +378,8 @@ impl Default for Settings {
             heightmap_max_range_mm: 0.5,
             heightmap_extrapolate_edge: false,
             arc_fit_tolerance_mm: 0.0,
+            voronoi: false,
+            voronoi_max_gap_mm: 1.0,
             silk_tool_mm: 0.2,
             silk_depth_mm: 0.05,
             silk_width_tolerance_mm: 0.1,
@@ -578,6 +587,7 @@ impl Settings {
                     crate::hpgl::parse_pen_map(v).map_err(|e| format!("{key}: {e}"))?
             }
             "hpgl_pen_speed_cm_s" => self.hpgl_pen_speed_cm_s = num(key, v)?,
+            "hpgl_arc_fit_tolerance_mm" => self.hpgl_arc_fit_tolerance_mm = num(key, v)?,
             "hpgl_isocam_style" => self.hpgl_isocam_style = flag(key, v)?,
             "hpgl_shift_negative" => self.hpgl_shift_negative = flag(key, v)?,
             "hpgl_margin_mm" => self.hpgl_margin_mm = num(key, v)?,
@@ -651,6 +661,8 @@ impl Settings {
             "heightmap_max_range_mm" => self.heightmap_max_range_mm = num(key, v)?,
             "heightmap_extrapolate_edge" => self.heightmap_extrapolate_edge = flag(key, v)?,
             "arc_fit_tolerance_mm" => self.arc_fit_tolerance_mm = num(key, v)?,
+            "voronoi" => self.voronoi = flag(key, v)?,
+            "voronoi_max_gap_mm" => self.voronoi_max_gap_mm = num(key, v)?,
             "silk_tool_mm" => self.silk_tool_mm = num(key, v)?,
             "silk_depth_mm" => self.silk_depth_mm = num(key, v)?,
             "silk_width_tolerance_mm" => self.silk_width_tolerance_mm = num(key, v)?,
@@ -844,6 +856,12 @@ inconclusive_exit_zero = {}
             self.rubout_style.name(),
             self.rubout_ring_order.name(),
             b(self.inconclusive_exit_zero)
+        ));
+        extra.push_str(&format!(
+            "hpgl_arc_fit_tolerance_mm = {}\nvoronoi = {}\nvoronoi_max_gap_mm = {}\n",
+            self.hpgl_arc_fit_tolerance_mm,
+            b(self.voronoi),
+            self.voronoi_max_gap_mm
         ));
         for p in &self.fiducials {
             extra.push_str(&format!(
@@ -1049,6 +1067,18 @@ inconclusive_exit_zero = {}
                 crate::arcs::MIN_TOLERANCE_MM,
                 crate::arcs::MAX_TOLERANCE_MM
             ));
+        }
+        if !crate::arcs::tolerance_ok(self.hpgl_arc_fit_tolerance_mm) {
+            return Err(format!(
+                "hpgl_arc_fit_tolerance_mm is {}: it must be 0 or from {} to {}",
+                self.hpgl_arc_fit_tolerance_mm,
+                crate::arcs::MIN_TOLERANCE_MM,
+                crate::arcs::MAX_TOLERANCE_MM
+            ));
+        }
+        range("voronoi_max_gap_mm", self.voronoi_max_gap_mm, 0.05, 20.0)?;
+        if self.voronoi && self.forced_isolation {
+            return Err("voronoi and forced_isolation both lay a path along the middle of a gap: switch one of them off".into());
         }
         range("silk_tool_mm", self.silk_tool_mm, 0.02, 5.0)?;
         range("silk_depth_mm", self.silk_depth_mm, 0.005, 2.0)?;
