@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **No workflow runs on a timer any more:** the scheduled triggers (and the notice sent to the central dashboard, where there was one) are removed, so GitHub Actions only works on the software of this repository when it changes or when a person starts it.
+
 ## [0.2.4] - The DXF drawing has arcs where a path lies on a circle
 
 - **The DXF drawing has arcs where a path lies on a circle:** `dxf::write_with_arcs` writes the runs of a path that the fit of arcs of the G-code finds as `ARC` entities (a clockwise arc is written from its end to its start, because a DXF arc is always counter-clockwise) and the rest as `LINE` entities, with the same `arc_fit_tolerance_mm` as the G-code; a path in which no arc is found is written as the polyline it always was, and a tolerance of 0 (the default) writes exactly the old drawing. The command line and the window use it for the DXF output. The plot (HP-GL) stays in straight pieces. Requirement `ISOC-060`. With 7 tests in `tests/dxf_arcs.rs` (a circle, a clockwise circle, a path with no arc, a tolerance of 0, bad tolerances and numbers, an open run, and seeded random paths). Checked with `cargo clippy --all-targets -D warnings`, the tests of that file, of the formats, of the arcs of the G-code and of the register and the README; the whole suite was not run (the count of the README, 7 more tests, is not a recount) and no program that reads DXF has been tried with the arcs.
