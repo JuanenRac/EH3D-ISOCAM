@@ -840,8 +840,52 @@ fn a_plot_with_a_number_that_cannot_be_read_is_not_taken_as_an_outline() {
     for bad in [
         "IN;SP1;PU0,0;PD800,0,80O,400,0,400,0,0;",
         "IN;SP1;PU0,0;PD800,0,800,400,0,400,0;",
+        // numbers only to a computer: the older reader made them the end of the table, the reader of the suite leaves them out; the plot is refused either way
+        "IN;SP1;PU0,0;PD800,0,inf,400,0,400,0,0;",
+        "IN;SP1;PU0,0;PD800,0,-inf,400,0,400,0,0;",
+        "IN;SP1;PU0,0;PD800,0,nan,400,0,400,0,0;",
+        "IN;SP1;PU0,0;PD800,0,1e999,400,0,400,0,0;",
     ] {
         let why = read_outline("board.plt", bad).unwrap_err();
         assert!(why.contains("EH3D-FORMATS"), "{why}");
+    }
+}
+
+#[test]
+fn the_outline_of_a_plot_is_the_same_with_the_reader_of_the_suite_as_with_the_older_one() {
+    for text in [
+        "IN;SP1;PU0,0;PD800,0,800,400,0,400,0,0;",
+        "IN;SP1;PU0,0;PD800,0,800,400,0,400,0,0;PU200,100;PD600,100,600,300,200,300,200,100;",
+        "IN;SP1;PU400,200;CI160;",
+        "IN;SP1;PU0,0;PR;PD800,0,0,400,-800,0,0,-400;",
+        "IN;SP1;PU100,0;PD;AA0,0,360;",
+        "IP0,0,400,400;SC0,10,0,10;PU1,1;PD9,1,9,9,1,9,1,1;",
+    ] {
+        let outline = read_outline("board.plt", text).expect(text);
+        let before = plotter::parse(text);
+        let (x0, y0, x1, y1) = before.bounds_mm().expect(text);
+        let points: Vec<(f64, f64)> = outline
+            .closed
+            .iter()
+            .chain(outline.open.iter())
+            .flat_map(|p| p.iter().copied())
+            .collect();
+        let near = |a: f64, b: f64| (a - b).abs() < 1e-9;
+        assert!(
+            near(points.iter().map(|p| p.0).fold(f64::MAX, f64::min), x0),
+            "{text}"
+        );
+        assert!(
+            near(points.iter().map(|p| p.1).fold(f64::MAX, f64::min), y0),
+            "{text}"
+        );
+        assert!(
+            near(points.iter().map(|p| p.0).fold(f64::MIN, f64::max), x1),
+            "{text}"
+        );
+        assert!(
+            near(points.iter().map(|p| p.1).fold(f64::MIN, f64::max), y1),
+            "{text}"
+        );
     }
 }

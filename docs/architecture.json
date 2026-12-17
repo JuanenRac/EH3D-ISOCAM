@@ -145,7 +145,8 @@
       ],
       "code": [
         "Cargo.toml::eh3d-parser-gerber",
-        "Cargo.toml::eh3d-parser-excellon"
+        "Cargo.toml::eh3d-parser-excellon",
+        "Cargo.toml::eh3d-parser-hpgl"
       ]
     },
     {

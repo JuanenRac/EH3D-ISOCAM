@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- The outline of a board given as a plot file is read by the reader shared by the suite (`eh3d-parser-hpgl` of EH3D-CORE-LIBS, `v0.1.9` in the workflows), and the checks of the file of the Bungard formats stay: a test compares the outline with the one the older reader gave. A field that is not a finite number (`inf`, `nan`, `1e999`) was read as the end of the table and moved the outline with no check telling it; now the plot is refused (`EH3D-FORMATS-006`), as is a reading that stopped at its limit of points (`EH3D-FORMATS-011`).
+
 - The workflows build against the current EH3D-COMMON and EH3D-CORE-LIBS; the older pinned versions no longer had every crate the code needs.
 
 - **No workflow runs on a timer any more:** the scheduled triggers (and the notice sent to the central dashboard, where there was one) are removed, so GitHub Actions only works on the software of this repository when it changes or when a person starts it.

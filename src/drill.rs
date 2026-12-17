@@ -11,6 +11,7 @@ use crate::contour::{loops, orient_climb, simplify, Grid, Loop};
 use crate::edt::distance_mm;
 use crate::isolate::Pass;
 use crate::order::Cut;
+use eh3d_bungard_formats::error::{Code, FormatError};
 use eh3d_bungard_formats::{dxf, gerber, hpgl as plotter, ncd};
 use eh3d_gerberviewer::scene::Bounds;
 
@@ -680,6 +681,46 @@ pub fn join_runs(runs: Vec<Vec<(f64, f64)>>, tol: f64) -> Outline {
     }
 }
 
+/// Reads a plotter file with the reader shared by the suite (`eh3d-parser-hpgl`). It gives the same paths and pens as the reader of the Bungard formats on every
+/// plot that one could read; what it adds is that a field that is a number only to a computer (`inf`, `nan`, `1e999`: the older reader took it as the end of the
+/// table) and a reading that stopped at its limit of points are told as problems, so the plot is not taken. There is no limit of time: the size of a file is
+/// limited by the formats of the Bungard machines before it is read, and a plot the older reader read must not be turned down on a slow computer.
+fn read_plot(text: &str) -> Result<plotter::Plot, String> {
+    let limits = eh3d_parser_hpgl::ParseLimits {
+        max_ms: u64::MAX,
+        ..eh3d_parser_hpgl::ParseLimits::default()
+    };
+    let read = eh3d_parser_hpgl::parse_with(text, eh3d_parser_hpgl::SEGMENTS_PER_CIRCLE, &limits);
+    if let Some(d) = read.diagnostics.iter().find(|d| {
+        d.code == eh3d_parser_hpgl::codes::HPGL_NUMBER_INVALID
+            || d.code == eh3d_parser_hpgl::codes::LIMIT_EXCEEDED
+    }) {
+        let code = if d.code == eh3d_parser_hpgl::codes::HPGL_NUMBER_INVALID {
+            Code::HpglBadNumber
+        } else {
+            Code::FileTooLarge
+        };
+        return Err(FormatError {
+            code,
+            line: Some(d.line),
+            column: None,
+            detail: d.message.clone(),
+        }
+        .to_string());
+    }
+    Ok(plotter::Plot {
+        paths: read
+            .paths
+            .into_iter()
+            .map(|p| plotter::Polyline {
+                pen: p.pen,
+                points: p.points,
+            })
+            .collect(),
+        ignored: read.ignored,
+    })
+}
+
 /// Reads the outline of a board from a Gerber outline layer, a DXF drawing or a plotter file (by the extension of the name).
 pub fn read_outline(name: &str, text: &str) -> Result<Outline, String> {
     let lower = name.to_ascii_lowercase();
@@ -691,7 +732,7 @@ pub fn read_outline(name: &str, text: &str) -> Result<Outline, String> {
         if let Some(problem) = plotter::diagnose(text).into_iter().next() {
             return Err(problem.to_string());
         }
-        plotter::parse(text)
+        read_plot(text)?
     } else {
         // a step and repeat, a block aperture or a transform is put in place first, or the file is refused
         let placed = crate::layers::placed_outline(text)?;

@@ -31,6 +31,8 @@ eh3d-cam = { version = ">=0.0.3", path = "../EH3D-CORE-LIBS/crates/eh3d-cam" }
 eh3d-gerberviewer ={ version = ">=0.1.3", path = "../EH3D-GERBERVIEWER" }
 eh3d-parser-gcode = { version = ">=0.0.7", path = "../EH3D-CORE-LIBS/crates/eh3d-parser-gcode" }
 eh3d-parser-excellon = { version = ">=0.0.7", path = "../EH3D-CORE-LIBS/crates/eh3d-parser-excellon" }
+# the reader of the plot files, for the outline of a board given as one
+eh3d-parser-hpgl = { version = ">=0.1.9", path = "../EH3D-CORE-LIBS/crates/eh3d-parser-hpgl" }
 # the Bungard file formats: Excellon (mils), plotter files, board outlines (Gerber and DXF)
 eh3d-bungard-formats = { version = ">=0.0.1", path = "../EH3D-COMMON/crates/formats" }
 eh3d-serverclient = { version = ">=0.0.1", path = "../EH3D-COMMON/crates/serverclient" }
