@@ -392,6 +392,19 @@
           }
         },
         {
+          "name": "voronoi.rs",
+          "desc": {
+            "en": "the Voronoi strategy: a path along the middle of a gap",
+            "es": "la estrategia Voronoi: un recorrido por el medio de un hueco",
+            "de": "die Voronoi-Strategie: ein Pfad in der Mitte einer Lücke",
+            "fr": "la stratégie de Voronoï : un parcours au milieu d'un espace",
+            "it": "la strategia Voronoi: un percorso al centro di uno spazio",
+            "ja": "ボロノイ方式：すき間の中央を通る経路",
+            "zh": "Voronoi 策略：沿间隙正中的路径",
+            "pt": "a estratégia Voronoi: um percurso a meio de um espaço"
+          }
+        },
+        {
           "name": "window.rs",
           "desc": {
             "en": "the state of the window without a screen: layer, parameters, paths, export and status",
@@ -487,6 +500,32 @@
             "ja": "円弧付き DXF 図面のテスト",
             "zh": "带圆弧的 DXF 图纸的测试",
             "pt": "testes do desenho DXF com arcos"
+          }
+        },
+        {
+          "name": "hpgl_arcs.rs",
+          "desc": {
+            "en": "tests of the arcs in the plot",
+            "es": "pruebas de los arcos en el trazado",
+            "de": "Tests der Bögen im Plot",
+            "fr": "tests des arcs dans le tracé",
+            "it": "test degli archi nel tracciato",
+            "ja": "プロットの円弧のテスト",
+            "zh": "绘图圆弧的测试",
+            "pt": "testes dos arcos no traçado"
+          }
+        },
+        {
+          "name": "voronoi.rs",
+          "desc": {
+            "en": "tests of the Voronoi strategy",
+            "es": "pruebas de la estrategia Voronoi",
+            "de": "Tests der Voronoi-Strategie",
+            "fr": "tests de la stratégie de Voronoï",
+            "it": "test della strategia Voronoi",
+            "ja": "ボロノイ方式のテスト",
+            "zh": "Voronoi 策略的测试",
+            "pt": "testes da estratégia Voronoi"
           }
         },
         {

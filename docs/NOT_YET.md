@@ -4,8 +4,8 @@ Good ideas that are not in the current version. Writing them here keeps anybody 
 
 | Idea | Why not yet | Revisit when |
 |---|---|---|
-| A Voronoi strategy for the paths | The paths come from the exact distance on a grid and are exact to half a cell; a Voronoi strategy is a second way to trace them | the grid method has been compared with milled boards |
-| Arcs in the plots | Arcs are fitted in the G-code and in the DXF drawing; a plot (HP-GL) stays in straight pieces, which every reader takes | a machine that reads a plot needs fewer points |
+| The Voronoi strategy on by default | `voronoi` is off: the path along the middle of a gap has been tried on synthetic tracks only and has not been compared with the paths round the copper on a milled board | a person has milled a board with both and compared them |
+| Arcs in the plots by default | `hpgl_arc_fit_tolerance_mm` is 0: the arcs of a plot (`AA`) are written when asked, but no program that reads plots of a Bungard machine has been tried with them | a program that reads plots has taken a plot with arcs |
 | Arcs by default | `arc_fit_tolerance_mm` is 0 so that the programs stay as they were; no controller has run a program with arcs | a machine has run one and the tolerance is known |
 | Stamped pads in the silkscreen | Only strokes and regions are engraved; a pad drawn with one stamp is left out and counted | a person says how a stamped mark should be engraved |
 | Buttons for the checks and the report in the window | The window makes the checks and the report of the job without a screen, but nobody has looked at the window, so no button was added blind | the window has been looked at on a screen and finished |

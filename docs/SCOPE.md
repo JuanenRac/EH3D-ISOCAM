@@ -20,7 +20,7 @@ The CAM program of the suite for printed circuit boards: it draws the copper on 
 ## What it will not do
 
 * No decision about the limits of a machine, its interlocks or its emergency stop (see below).
-* No Voronoi strategy yet, and no arcs in the plots and the drawings (see `NOT_YET.md`).
+* The Voronoi strategy and the arcs of the plots are off by default (see `NOT_YET.md`).
 * No sending of the program to a machine: it writes files.
 * No claim that a board was milled with these paths: no board has been.
 * No claim that the files it writes were read by other programs or machines: they have only been read back by the readers of this suite.

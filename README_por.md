@@ -17,7 +17,7 @@
 
 ---
 
-**Verificação de honestidade - o que funciona hoje:** uma biblioteca Rust e um programa de linha de comandos (`eh3d-isocam`) com 656 testes que correm num computador: traça os percursos de uma ou mais fresas à volta do cobre de uma camada Gerber, retira o cobre restante, escolhe o sentido, os pontos de partida e a ordem dos cortes, lê e escreve ficheiros de furação e contornos da placa, dispõe a placa para as duas faces e para um painel, verifica as regras de projeto e escreve G-code ou HP-GL. Tem uma janela (compilada com `--features gui`) que abre uma camada, um ficheiro de furação, um contorno, uma camada de máscara e uma tabela de pontos de referência, vira a placa e repete-a num painel, desenha o cobre, os furos, o contorno e as trajetórias e escreve os mesmos ficheiros que a linha de comandos, mas que ainda não foi vista num ecrã; não foi experimentado numa máquina e não foi verificado com uma coleção de ficheiros reais.
+**Verificação de honestidade - o que funciona hoje:** uma biblioteca Rust e um programa de linha de comandos (`eh3d-isocam`) com 672 testes que correm num computador: traça os percursos de uma ou mais fresas à volta do cobre de uma camada Gerber, retira o cobre restante, escolhe o sentido, os pontos de partida e a ordem dos cortes, lê e escreve ficheiros de furação e contornos da placa, dispõe a placa para as duas faces e para um painel, verifica as regras de projeto e escreve G-code ou HP-GL. Tem uma janela (compilada com `--features gui`) que abre uma camada, um ficheiro de furação, um contorno, uma camada de máscara e uma tabela de pontos de referência, vira a placa e repete-a num painel, desenha o cobre, os furos, o contorno e as trajetórias e escreve os mesmos ficheiros que a linha de comandos, mas que ainda não foi vista num ecrã; não foi experimentado numa máquina e não foi verificado com uma coleção de ficheiros reais.
 
 ---
 
@@ -30,7 +30,7 @@
 |---|---|
 | Versão | `0.2.4` |
 | Maturidade | Estrutura inicial |
-| Testes | 656 |
+| Testes | 672 |
 | Tecnologias | Rust |
 | Em hardware real | Não experimentado: nada disto correu numa máquina |
 
@@ -48,7 +48,7 @@ Cada linha é uma parte deste repositório e a luz diz até onde chega hoje. É 
 | Ficheiros e disposição | 🟡 | lê e escreve ficheiros de furação e contornos da placa, dispõe a placa para as duas faces e para um painel, acrescenta furos de alinhamento e verifica as regras de projeto com a posição de cada achado; testado num computador, não com ficheiros escritos por outros programas nem numa máquina. |
 | Isolamento forçado, correção, máscara | 🟡 | percursos forçados nos espaços onde a ferramenta não cabe, percursos mais leves, escala e correção com pontos de referência, aberturas da máscara de soldadura, unidades e pré-visualização das passagens; testado num computador com camadas geradas e entradas danificadas, nunca com placas reais nem numa máquina, e a correção não foi comparada com medições reais de uma câmara. |
 | Linha de comandos | 🟡 | `eh3d-isocam` executa as mesmas funções da biblioteca e imprime o resultado; cada erro volta como mensagem e código de saída diferente de zero. |
-| Testes | 🟡 | 656 testes passam (`cargo test`), com casos normais, casos-limite e entradas danificadas. Incluem uma simulação com semente fixa de uma máquina Bungard com o curso da sua mesa, com falhas injetadas e recuperação. |
+| Testes | 🟡 | 672 testes passam (`cargo test`), com casos normais, casos-limite e entradas danificadas. Incluem uma simulação com semente fixa de uma máquina Bungard com o curso da sua mesa, com falhas injetadas e recuperação. |
 | Segurança | 🟡 | Rust seguro e simples (`forbid(unsafe_code)`): nada entra em pânico com os ficheiros recebidos e um valor mau é um erro com o seu motivo; sem revisão independente. |
 | Janela | 🟠 | Escrita (egui, `--features gui`): abrir ou largar uma camada, zoom e deslocamento, editar os parâmetros principais, exportar; a sua lógica está testada e o programa de uma versão desenha-a numa imagem (`--shot`), mas ainda ninguém a usou num ecrã. |
 | Hardware real | 🔴 | Não experimentado: nada disto foi executado numa máquina. |
@@ -96,7 +96,9 @@ Cada linha é uma parte deste repositório e a luz diz até onde chega hoje. É 
 * **O corte verificado contra a mesa da máquina:** quando as definições descrevem uma mesa (`machine_profile`, ou `machine_x_mm` e `machine_y_mm`, com `machine_margin_mm`), `route` e a janela recusam um corte que saia dela, com o percurso e o sítio para onde vai; `--force` escreve-o com um aviso na linha de comandos. Sem mesa descrita não se verifica nada, como antes. Os furos de um ficheiro de furação ou de um plot de furos e um plot do isolamento são verificados contra a mesma mesa e recusados da mesma forma.
 * **Desbaste de uma zona com anéis** (`src/clearing.rs`): com `rubout_style = rings`, `rubout-area` preenche um retângulo (`--area`) ou os trajetos fechados de um ficheiro (`--contour`, preenchimento par-ímpar: um trajeto dentro de outro é um furo) com anéis fechados que seguem o bordo para dentro em vez de linhas de ida e volta; o primeiro anel fica a meia ferramenta do bordo, os seguintes a um passo de `tool * (1 - rubout_overlap)` mais para dentro, e acrescenta-se um anel pelo meio quando ficaria uma faixa. `rubout_ring_order` (`outside-in`, o normal, ou `inside-out`) mantém-se no G-code diga o que disser `ordering`. Antes de escrever o que quer que seja, os trajetos são verificados contra a mesa da máquina e um trajeto que sai dela é recusado com o seu número e a sua passagem (`--force` escreve-o na mesma); a verificação serve também para as linhas.
 * **Arcos ajustados aos trajetos** (`src/arcs.rs`): `arc_fit_tolerance_mm` (0 por omissão, o que mantém todos os troços retos como antes; de 0.001 a 0.5 mm) substitui cada série de movimentos curtos que está sobre uma circunferência por um único `G2` ou `G3`, no máximo a essa distância do polígono de onde saiu (o ponto mais afastado da circunferência e a flecha do troço mais comprido cabem juntos nela). O `isolate` diz quantos movimentos poupou e quanto mede o corte com arcos e com troços retos; o intérprete da suite percorre o programa, pelo que os limites da máquina veem para onde um arco se abaúla. Só G-code, não em conjunto com um mapa de alturas, e é um parâmetro da janela.
-* **Arcos no desenho DXF** (`src/dxf.rs`): com `arc_fit_tolerance_mm` acima de 0, os troços de um percurso que estão sobre um círculo são escritos como entidades `ARC` e o resto como `LINE` (um arco no sentido horário é escrito do fim para o princípio, porque um arco DXF é anti-horário); um percurso sem arcos continua a ser uma polilinha, e com 0 (o valor por omissão) o desenho é exatamente o de antes. O traçado (HP-GL) continua em troços retos.
+* **Arcos no desenho DXF** (`src/dxf.rs`): com `arc_fit_tolerance_mm` acima de 0, os troços de um percurso que estão sobre um círculo são escritos como entidades `ARC` e o resto como `LINE` (um arco no sentido horário é escrito do fim para o princípio, porque um arco DXF é anti-horário); um percurso sem arcos continua a ser uma polilinha, e com 0 (o valor por omissão) o desenho é exatamente o de antes.
+* **Arcos no traçado** (`src/hpgl.rs`): com `hpgl_arc_fit_tolerance_mm` acima de 0 (0 por omissão, o que escreve o traçado exatamente como antes; de 0.001 a 0.5 mm), os troços de um percurso que estão sobre um círculo são escritos como `AA` (centro e ângulo, positivo no sentido anti-horário) entre os troços `PD`, e o centro é verificado contra o intervalo do traçado como qualquer outra coordenada. Nenhum programa que leia os traçados de uma máquina Bungard foi experimentado com `AA`, por isso a opção está desligada, e é um parâmetro da janela.
+* **Uma estratégia Voronoi** (`src/voronoi.rs`): `voronoi = yes` (no por omissão) traça um único percurso a meio do espaço entre duas peças de cobre, cada ponto tão longe de uma como da outra, em vez de um percurso à volta de cada peça. O percurso só é traçado onde o espaço não é mais largo do que `voronoi_max_gap_mm` (1 por omissão; de 0.05 a 20) e onde a ferramenta cabe; os sítios onde não cabe são listados com as suas coordenadas e não se traça nada aí. É uma passagem de troços abertos feita com a ferramenta mais fina, não pode estar ativa juntamente com `forced_isolation`, e ambas as definições são parâmetros da janela.
 * **A serigrafia gravada** (`src/silk.rs`): `eh3d-isocam silk CAMADA.gto SAIDA.nc` junta os traços que se tocam pelas pontas, corta uma região ao longo do seu bordo e grava-os a `silk_depth_mm` com uma ferramenta de `silk_tool_mm`; avisa que a linha é tão larga como a ferramenta e fica cortada na placa, diz que traços têm outra largura (`silk_width_tolerance_mm`) e conta as pastilhas carimbadas que deixa de fora. Escreve G-code ou um desenho DXF, nunca um traçado de plotter.
 * **O relatório antes do trabalho** (`src/report.rs`): `eh3d-isocam report CAMADA.gtl` diz as passagens, os trajetos, o comprimento do corte, as ferramentas pela ordem em que são usadas, os arcos, o tempo e os avisos do ensaio em seco, confronta cada ferramenta com a tabela CSV do armazém de ferramentas (`crib_file`: uma fresa pelo seu diâmetro, uma ponta em V ou um gravador pela largura que corta à profundidade do trabalho) e junta as verificações da camada (sítios onde a ferramenta não cabe, zonas problemáticas, regras de projeto). Termina com 2, o código de saída de uma verificação não superada, quando há algo a ver. A janela faz o mesmo relatório e as mesmas verificações sem ecrã (`Window::report_text`, `Window::checks_text`); os botões que as chamam ainda não estão escritos.
 * **Onde vai o trabalho na mesa** (`src/config.rs`): `offset_x_mm` e `offset_y_mm` (0 por omissão, de -10000 a 10000) deslocam todas as saídas da mesma quantidade, depois da escala e dos pontos de referência: os trajetos do cobre, os furos de um ficheiro de furação e o corte em redor da placa, de modo que um trabalho pode ser colocado em qualquer ponto da mesa da máquina; os limites da máquina (`machine_profile`) continuam a recusar um programa que o deslocamento tire da mesa.
@@ -208,6 +210,7 @@ EH3D-ISOCAM/
 │   ├── simulate.rs                              a passagem em seco de um programa G-code: tempo, percurso, corte mais fundo e achados em oito línguas
 │   ├── toolpath.rs                              o percurso da ferramenta de um programa para a imagem: rápido, descida e corte por profundidade
 │   ├── viewport.rs                              zoom e deslocamento da imagem, em números simples
+│   ├── voronoi.rs                               a estratégia Voronoi: um percurso a meio de um espaço
 │   └── window.rs                                o estado da janela sem ecrã: camada, parâmetros, trajetórias, exportação e estado
 ├── tests/
 │   ├── fuzz.rs                                  testes com semente fixa: ficheiros danificados, cortes e números estranhos
@@ -216,6 +219,8 @@ EH3D-ISOCAM/
 │   ├── cli_reading.rs                           testes de leitura de ficheiros: o limite de tamanho, texto que não é UTF-8, avisos por código
 │   ├── crib.rs                                  testes das ferramentas tiradas do armazém
 │   ├── dxf_arcs.rs                              testes do desenho DXF com arcos
+│   ├── hpgl_arcs.rs                             testes dos arcos no traçado
+│   ├── voronoi.rs                               testes da estratégia Voronoi
 │   ├── curve_paths.rs                           testes dos arcos ajustados aos trajetos
 │   ├── depth_and_levelling.rs                   testes das passadas de profundidade e do corte segundo um mapa de alturas
 │   ├── excellon_format.rs                       testes do formato 2.4 das coordenadas de um ficheiro de furação
@@ -280,7 +285,7 @@ Para tirar uma captura da janela sem a abrir à mão, execute-o com `--shot FICH
 
 ## 🧪 Testes
 
-O conjunto tem 656 testes (`cargo test`, executados em Windows e Linux no CI). Verificam os casos normais, os casos-limite e as entradas danificadas: ficheiros vazios, lixo e ficheiros cortados nunca provocam pânico. O CI executa ainda `cargo fmt --check`, `cargo clippy` com avisos como erros e `python -I tools/ci_validate.py`.
+O conjunto tem 672 testes (`cargo test`, executados em Windows e Linux no CI). Verificam os casos normais, os casos-limite e as entradas danificadas: ficheiros vazios, lixo e ficheiros cortados nunca provocam pânico. O CI executa ainda `cargo fmt --check`, `cargo clippy` com avisos como erros e `python -I tools/ci_validate.py`.
 
 ## 🏗️ Compilação e publicação
 
@@ -330,6 +335,7 @@ EH3D-ISOCAM/
 │   ├── simulate.rs                              a passagem em seco de um programa G-code: tempo, percurso, corte mais fundo e achados em oito línguas
 │   ├── toolpath.rs                              o percurso da ferramenta de um programa para a imagem: rápido, descida e corte por profundidade
 │   ├── viewport.rs                              zoom e deslocamento da imagem, em números simples
+│   ├── voronoi.rs                               a estratégia Voronoi: um percurso a meio de um espaço
 │   └── window.rs                                o estado da janela sem ecrã: camada, parâmetros, trajetórias, exportação e estado
 ├── tests/
 │   ├── fuzz.rs                                  testes com semente fixa: ficheiros danificados, cortes e números estranhos
@@ -338,6 +344,8 @@ EH3D-ISOCAM/
 │   ├── cli_reading.rs                           testes de leitura de ficheiros: o limite de tamanho, texto que não é UTF-8, avisos por código
 │   ├── crib.rs                                  testes das ferramentas tiradas do armazém
 │   ├── dxf_arcs.rs                              testes do desenho DXF com arcos
+│   ├── hpgl_arcs.rs                             testes dos arcos no traçado
+│   ├── voronoi.rs                               testes da estratégia Voronoi
 │   ├── curve_paths.rs                           testes dos arcos ajustados aos trajetos
 │   ├── depth_and_levelling.rs                   testes das passadas de profundidade e do corte segundo um mapa de alturas
 │   ├── excellon_format.rs                       testes do formato 2.4 das coordenadas de um ficheiro de furação
@@ -386,7 +394,7 @@ EH3D-ISOCAM/
 
 * A janela não foi vista num ecrã; usa as definições por defeito além dos parâmetros que mostra e não cobre os comandos `check`, `drc`, `info`, `preview` e `rubout-area`: esses ficam na linha de comandos.
 * Não foi experimentado numa máquina nem com uma coleção de ficheiros reais, e não teve revisão independente.
-* Os percursos são exatos a meia célula, não à própria curva; não há estratégia Voronoi, os arcos não são ajustados, por decisão (uma curva são muitos movimentos curtos), um percurso forçado deixa uma ferramenta mais larga do que o espaço tocar no cobre dos dois lados, a correção com pontos de referência move os percursos mas mantém o tamanho do desvio da ferramenta, a escala é em relação ao centro da placa, não há camada de serigrafia e nenhuma placa foi fresada com estes percursos.
+* Os percursos são exatos a meia célula, não à própria curva; a estratégia Voronoi só foi experimentada com pistas sintéticas, um percurso forçado deixa uma ferramenta mais larga do que o espaço tocar no cobre dos dois lados, a correção com pontos de referência move os percursos mas mantém o tamanho do desvio da ferramenta, a escala é em relação ao centro da placa, não há camada de serigrafia e nenhuma placa foi fresada com estes percursos.
 * A máscara de soldadura segue os pads tal como estão desenhados (cada flash, incluindo as formas de uma macro ou de uma abertura de bloco); as pistas ficam cobertas e uma margem negativa não encolhe uma região.
 * A retirada do cobre restante faz-se com anéis de uma ferramenta mais larga a uma distância do cobre: os sítios mais estreitos do que essa ferramenta mantêm o seu cobre, e não segue a borda da placa.
 * Os troços omitidos para uma ferramenta mais fina são decididos numa grelha com duas células de margem; prefere-se cortar um troço duas vezes a deixá-lo por cortar.
@@ -397,7 +405,7 @@ EH3D-ISOCAM/
 **A seguir**
 
 * Ver a janela num ecrã e levar para ela as verificações da linha de comandos (`check`, `drc`, a pré-visualização).
-* A estratégia Voronoi; comparar a correção com pontos de referência com medições de uma câmara.
+* Comparar a estratégia Voronoi e a correção com pontos de referência com placas fresadas e com medições de uma câmara.
 * Camadas de serigrafia.
 * Comparar os percursos com placas realmente fresadas e experimentá-lo com ficheiros reais e com os outros programas da suite.
 
