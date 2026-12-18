@@ -184,7 +184,6 @@ EH3D-ISOCAM/
 ├── src/
 │   ├── arcs.rs                                  arcos ajustados a séries de movimentos curtos, com tolerância
 │   ├── board.rs                                 os passos que a linha de comandos e a janela partilham
-│   ├── browse.rs                                a lista de ficheiros da janela que abre um ficheiro
 │   ├── clearing.rs                              o desbaste de uma zona com anéis, na ordem pedida e dentro da zona
 │   ├── config.rs                                todos os valores ajustáveis, a partir de um ficheiro de definições
 │   ├── corners.rs                               os cantos do contorno arredondados e os seus recortes pequenos omitidos
@@ -205,11 +204,9 @@ EH3D-ISOCAM/
 │   ├── main.rs                                  a linha de comandos
 │   ├── preview.rs                               as passagens desenhadas em SVG ou texto
 │   ├── report.rs                                o relatório antes do trabalho, as ferramentas contra o armazém e as verificações
-│   ├── shot.rs                                  o modo de captura da janela (--shot): os seus argumentos, lidos e verificados sem ecrã
 │   ├── silk.rs                                  a serigrafia gravada: traços juntos, regiões cortadas ao longo do bordo
 │   ├── simulate.rs                              a passagem em seco de um programa G-code: tempo, percurso, corte mais fundo e achados em oito línguas
 │   ├── toolpath.rs                              o percurso da ferramenta de um programa para a imagem: rápido, descida e corte por profundidade
-│   ├── viewport.rs                              zoom e deslocamento da imagem, em números simples
 │   ├── voronoi.rs                               a estratégia Voronoi: um percurso a meio de um espaço
 │   └── window.rs                                o estado da janela sem ecrã: camada, parâmetros, trajetórias, exportação e estado
 ├── tests/
@@ -309,7 +306,6 @@ EH3D-ISOCAM/
 ├── src/
 │   ├── arcs.rs                                  arcos ajustados a séries de movimentos curtos, com tolerância
 │   ├── board.rs                                 os passos que a linha de comandos e a janela partilham
-│   ├── browse.rs                                a lista de ficheiros da janela que abre um ficheiro
 │   ├── clearing.rs                              o desbaste de uma zona com anéis, na ordem pedida e dentro da zona
 │   ├── config.rs                                todos os valores ajustáveis, a partir de um ficheiro de definições
 │   ├── corners.rs                               os cantos do contorno arredondados e os seus recortes pequenos omitidos
@@ -330,11 +326,9 @@ EH3D-ISOCAM/
 │   ├── main.rs                                  a linha de comandos
 │   ├── preview.rs                               as passagens desenhadas em SVG ou texto
 │   ├── report.rs                                o relatório antes do trabalho, as ferramentas contra o armazém e as verificações
-│   ├── shot.rs                                  o modo de captura da janela (--shot): os seus argumentos, lidos e verificados sem ecrã
 │   ├── silk.rs                                  a serigrafia gravada: traços juntos, regiões cortadas ao longo do bordo
 │   ├── simulate.rs                              a passagem em seco de um programa G-code: tempo, percurso, corte mais fundo e achados em oito línguas
 │   ├── toolpath.rs                              o percurso da ferramenta de um programa para a imagem: rápido, descida e corte por profundidade
-│   ├── viewport.rs                              zoom e deslocamento da imagem, em números simples
 │   ├── voronoi.rs                               a estratégia Voronoi: um percurso a meio de um espaço
 │   └── window.rs                                o estado da janela sem ecrã: camada, parâmetros, trajetórias, exportação e estado
 ├── tests/

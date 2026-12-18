@@ -184,7 +184,6 @@ EH3D-ISOCAM/
 ├── src/
 │   ├── arcs.rs                                  archi adattati a serie di movimenti brevi, con tolleranza
 │   ├── board.rs                                 i passi condivisi da riga di comando e finestra
-│   ├── browse.rs                                l'elenco dei file della finestra che apre un file
 │   ├── clearing.rs                              lo svuotamento di un'area con anelli, nell'ordine richiesto e dentro l'area
 │   ├── config.rs                                tutti i valori regolabili, da un file di impostazioni
 │   ├── corners.rs                               gli angoli del contorno arrotondati e i suoi piccoli ritagli omessi
@@ -205,11 +204,9 @@ EH3D-ISOCAM/
 │   ├── main.rs                                  la riga di comando
 │   ├── preview.rs                               le passate disegnate in SVG o testo
 │   ├── report.rs                                il rapporto prima del lavoro, gli utensili contro il magazzino e i controlli
-│   ├── shot.rs                                  la modalità immagine della finestra (--shot): i suoi argomenti, letti e verificati senza schermo
 │   ├── silk.rs                                  la serigrafia incisa: tratti uniti, regioni tagliate lungo il bordo
 │   ├── simulate.rs                              la prova a vuoto di un programma G-code: tempo, percorso, taglio più profondo e rilievi in otto lingue
 │   ├── toolpath.rs                              il percorso dell'utensile di un programma per l'immagine: rapido, discesa e taglio per profondità
-│   ├── viewport.rs                              zoom e spostamento dell'immagine, in semplici numeri
 │   ├── voronoi.rs                               la strategia Voronoi: un percorso al centro di uno spazio
 │   └── window.rs                                lo stato della finestra senza schermo: livello, parametri, percorsi, esportazione e stato
 ├── tests/
@@ -309,7 +306,6 @@ EH3D-ISOCAM/
 ├── src/
 │   ├── arcs.rs                                  archi adattati a serie di movimenti brevi, con tolleranza
 │   ├── board.rs                                 i passi condivisi da riga di comando e finestra
-│   ├── browse.rs                                l'elenco dei file della finestra che apre un file
 │   ├── clearing.rs                              lo svuotamento di un'area con anelli, nell'ordine richiesto e dentro l'area
 │   ├── config.rs                                tutti i valori regolabili, da un file di impostazioni
 │   ├── corners.rs                               gli angoli del contorno arrotondati e i suoi piccoli ritagli omessi
@@ -330,11 +326,9 @@ EH3D-ISOCAM/
 │   ├── main.rs                                  la riga di comando
 │   ├── preview.rs                               le passate disegnate in SVG o testo
 │   ├── report.rs                                il rapporto prima del lavoro, gli utensili contro il magazzino e i controlli
-│   ├── shot.rs                                  la modalità immagine della finestra (--shot): i suoi argomenti, letti e verificati senza schermo
 │   ├── silk.rs                                  la serigrafia incisa: tratti uniti, regioni tagliate lungo il bordo
 │   ├── simulate.rs                              la prova a vuoto di un programma G-code: tempo, percorso, taglio più profondo e rilievi in otto lingue
 │   ├── toolpath.rs                              il percorso dell'utensile di un programma per l'immagine: rapido, discesa e taglio per profondità
-│   ├── viewport.rs                              zoom e spostamento dell'immagine, in semplici numeri
 │   ├── voronoi.rs                               la strategia Voronoi: un percorso al centro di uno spazio
 │   └── window.rs                                lo stato della finestra senza schermo: livello, parametri, percorsi, esportazione e stato
 ├── tests/

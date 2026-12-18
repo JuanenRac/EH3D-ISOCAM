@@ -184,7 +184,6 @@ EH3D-ISOCAM/
 ├── src/
 │   ├── arcs.rs                                  arcs fitted to runs of short moves, within a tolerance
 │   ├── board.rs                                 the steps the command line and the window share
-│   ├── browse.rs                                the list of files of the window that opens a file
 │   ├── clearing.rs                              clearing an area with rings, in the order asked for and cut inside the area
 │   ├── config.rs                                every tunable value, from one settings file
 │   ├── corners.rs                               the corners of the outline rounded and its small cutouts left out
@@ -205,11 +204,9 @@ EH3D-ISOCAM/
 │   ├── main.rs                                  the command line
 │   ├── preview.rs                               the passes drawn as SVG or text
 │   ├── report.rs                                the report before a job, the tools against the crib and the checks
-│   ├── shot.rs                                  the picture mode of the window (--shot): its arguments, read and checked without a screen
 │   ├── silk.rs                                  the silkscreen layer engraved: strokes joined, regions cut round the edge
 │   ├── simulate.rs                              the dry run of a G-code program: time, box, deepest cut and findings in eight languages
 │   ├── toolpath.rs                              the path of the tool of a program for the picture: rapid, plunge and cut by depth
-│   ├── viewport.rs                              zoom and pan of the picture, in plain numbers
 │   ├── voronoi.rs                               the Voronoi strategy: a path along the middle of a gap
 │   └── window.rs                                the state of the window without a screen: layer, parameters, paths, export and status
 ├── tests/
@@ -309,7 +306,6 @@ EH3D-ISOCAM/
 ├── src/
 │   ├── arcs.rs                                  arcs fitted to runs of short moves, within a tolerance
 │   ├── board.rs                                 the steps the command line and the window share
-│   ├── browse.rs                                the list of files of the window that opens a file
 │   ├── clearing.rs                              clearing an area with rings, in the order asked for and cut inside the area
 │   ├── config.rs                                every tunable value, from one settings file
 │   ├── corners.rs                               the corners of the outline rounded and its small cutouts left out
@@ -330,11 +326,9 @@ EH3D-ISOCAM/
 │   ├── main.rs                                  the command line
 │   ├── preview.rs                               the passes drawn as SVG or text
 │   ├── report.rs                                the report before a job, the tools against the crib and the checks
-│   ├── shot.rs                                  the picture mode of the window (--shot): its arguments, read and checked without a screen
 │   ├── silk.rs                                  the silkscreen layer engraved: strokes joined, regions cut round the edge
 │   ├── simulate.rs                              the dry run of a G-code program: time, box, deepest cut and findings in eight languages
 │   ├── toolpath.rs                              the path of the tool of a program for the picture: rapid, plunge and cut by depth
-│   ├── viewport.rs                              zoom and pan of the picture, in plain numbers
 │   ├── voronoi.rs                               the Voronoi strategy: a path along the middle of a gap
 │   └── window.rs                                the state of the window without a screen: layer, parameters, paths, export and status
 ├── tests/

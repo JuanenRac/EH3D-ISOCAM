@@ -54,19 +54,6 @@
           }
         },
         {
-          "name": "browse.rs",
-          "desc": {
-            "en": "the list of files of the window that opens a file",
-            "es": "la lista de ficheros de la ventana que abre un fichero",
-            "de": "die Dateiliste des Fensters zum Öffnen einer Datei",
-            "fr": "la liste des fichiers de la fenêtre d'ouverture d'un fichier",
-            "it": "l'elenco dei file della finestra che apre un file",
-            "ja": "ファイルを開くウィンドウのファイル一覧",
-            "zh": "打开文件窗口的文件列表",
-            "pt": "a lista de ficheiros da janela que abre um ficheiro"
-          }
-        },
-        {
           "name": "clearing.rs",
           "desc": {
             "en": "clearing an area with rings, in the order asked for and cut inside the area",
@@ -327,19 +314,6 @@
           }
         },
         {
-          "name": "shot.rs",
-          "desc": {
-            "en": "the picture mode of the window (--shot): its arguments, read and checked without a screen",
-            "es": "el modo de captura de la ventana (--shot): sus argumentos, leídos y comprobados sin pantalla",
-            "de": "der Bildmodus des Fensters (--shot): seine Argumente, ohne Bildschirm gelesen und geprüft",
-            "fr": "le mode capture de la fenêtre (--shot) : ses arguments, lus et vérifiés sans écran",
-            "it": "la modalità immagine della finestra (--shot): i suoi argomenti, letti e verificati senza schermo",
-            "ja": "ウィンドウの画像モード（--shot）：画面なしで読み取り・検証される引数",
-            "zh": "窗口的截图模式（--shot）：无需屏幕即可读取和检查其参数",
-            "pt": "o modo de captura da janela (--shot): os seus argumentos, lidos e verificados sem ecrã"
-          }
-        },
-        {
           "name": "silk.rs",
           "desc": {
             "en": "the silkscreen layer engraved: strokes joined, regions cut round the edge",
@@ -376,19 +350,6 @@
             "ja": "画像用のプログラムの工具経路：早送り、下降、深さ別の切削",
             "zh": "用于图像的程序刀具路径：快速移动、下刀和按深度的切削",
             "pt": "o percurso da ferramenta de um programa para a imagem: rápido, descida e corte por profundidade"
-          }
-        },
-        {
-          "name": "viewport.rs",
-          "desc": {
-            "en": "zoom and pan of the picture, in plain numbers",
-            "es": "zoom y desplazamiento de la imagen, en números simples",
-            "de": "Zoom und Verschiebung des Bildes, in einfachen Zahlen",
-            "fr": "zoom et déplacement de l'image, en simples nombres",
-            "it": "zoom e spostamento dell'immagine, in semplici numeri",
-            "ja": "画像の拡大縮小と移動（単純な数値）",
-            "zh": "图像的缩放和平移（纯数值）",
-            "pt": "zoom e deslocamento da imagem, em números simples"
           }
         },
         {

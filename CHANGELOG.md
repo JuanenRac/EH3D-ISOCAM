@@ -14,6 +14,10 @@ All notable changes to this project are documented here.
 
 - **The plot (HP-GL) has arcs where a path lies on a circle, off by default:** `hpgl_arc_fit_tolerance_mm` (0 by default, 0.001 to 0.5) writes the runs of a path of the isolation that lie on a circle as `AA` (centre and angle, positive counter-clockwise) between the `PD` runs, with the same fit as the G-code and the DXF drawing; with 0 the plot is the one of before, and the centre of an arc is checked against the range of the plot like every other coordinate. A parameter of the window, in the eight languages. Requirement `ISOC-061`, with 5 tests in `tests/hpgl_arcs.rs` (a circle each way with the angles adding up to it, a tolerance of 0, a path with no arc, a tolerance out of range and the range of the centre). No program that reads the plots of a Bungard machine has been tried with `AA`.
 
+- **The lints are the same block in every Rust repository of the suite:** `[workspace.lints.rust]` refuses unsafe code and `[workspace.lints.clippy]` denies the default groups plus `dbg_macro`, `todo` and `unimplemented`; every package takes the block with `[lints] workspace = true`.
+
+- **The zoom and pan, the list of files and the command line of the window come from the shared kit:** `browse`, `shot` and `viewport` are `eh3d-gui-kit` of EH3D-COMMON and the languages of the window are `eh3d_i18n::Lang`; the copies are removed and their 25 tests run in the kit. Nothing changes for the person who uses the program; the workflows build against EH3D-COMMON v0.4.8, the first release that has the kits.
+
 ## [0.2.5] - The outline of a board given as a plot file is read by the reader shared by the suite, and a plot with a number that is not finite is refused
 
 - The workflows build against the current EH3D-COMMON and EH3D-CORE-LIBS; the older pinned versions no longer had every crate the code needs.

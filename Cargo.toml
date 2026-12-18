@@ -22,6 +22,9 @@ default = []
 gui = ["dep:eframe", "dep:png"]
 
 [dependencies]
+# the scaffolds of a window and of the eight languages (EH3D-COMMON, built next to this repository)
+eh3d-gui-kit = { version = ">=0.0.1", path = "../EH3D-COMMON/crates/gui-kit" }
+eh3d-i18n = { version = ">=0.0.1", path = "../EH3D-COMMON/crates/i18n" }
 # the readers and the shapes of the suite (path dependencies on the sibling repositories)
 eh3d-parser-gerber = { version = ">=0.0.2", path = "../EH3D-CORE-LIBS/crates/eh3d-parser-gerber" }
 # raster geometry: units of length, distance transform, contour lines
@@ -60,3 +63,19 @@ lto = true
 # the icon and the version information of the Windows executable (build.rs; nothing on other systems)
 [target.'cfg(windows)'.build-dependencies]
 winresource = "0.1.34"
+
+[workspace]
+
+[workspace.lints.rust]
+# unsafe code is refused; a module that really needs it says so with an explicit #[allow(unsafe_code)] and a comment that gives the reason
+unsafe_code = "deny"
+
+[workspace.lints.clippy]
+# the groups the CI already runs with warnings as errors, plus the three macros that must not reach a release
+all = { level = "deny", priority = -1 }
+dbg_macro = "deny"
+todo = "deny"
+unimplemented = "deny"
+
+[lints]
+workspace = true

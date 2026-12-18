@@ -184,7 +184,6 @@ EH3D-ISOCAM/
 ├── src/
 │   ├── arcs.rs                                  Bögen, an kurze Bewegungsfolgen mit Toleranz angepasst
 │   ├── board.rs                                 die Schritte, die Kommandozeile und Fenster teilen
-│   ├── browse.rs                                die Dateiliste des Fensters zum Öffnen einer Datei
 │   ├── clearing.rs                              das Räumen einer Fläche mit Ringen, in der gewünschten Reihenfolge und innerhalb der Fläche
 │   ├── config.rs                                alle einstellbaren Werte aus einer Einstellungsdatei
 │   ├── corners.rs                               die Ecken der Kontur abgerundet und ihre kleinen Aussparungen ausgelassen
@@ -205,11 +204,9 @@ EH3D-ISOCAM/
 │   ├── main.rs                                  die Kommandozeile
 │   ├── preview.rs                               die Durchgänge als SVG oder Text
 │   ├── report.rs                                der Bericht vor dem Auftrag, Werkzeuge gegen das Magazin und die Prüfungen
-│   ├── shot.rs                                  der Bildmodus des Fensters (--shot): seine Argumente, ohne Bildschirm gelesen und geprüft
 │   ├── silk.rs                                  der Bestückungsdruck graviert: Striche verbunden, Flächen am Rand geschnitten
 │   ├── simulate.rs                              der Trockenlauf eines G-Code-Programms: Zeit, Fahrbereich, tiefster Schnitt und Befunde in acht Sprachen
 │   ├── toolpath.rs                              der Werkzeugweg eines Programms für das Bild: Eilgang, Eintauchen und Schnitt nach Tiefe
-│   ├── viewport.rs                              Zoom und Verschiebung des Bildes, in einfachen Zahlen
 │   ├── voronoi.rs                               die Voronoi-Strategie: ein Pfad in der Mitte einer Lücke
 │   └── window.rs                                der Zustand des Fensters ohne Bildschirm: Ebene, Parameter, Bahnen, Export und Status
 ├── tests/
@@ -309,7 +306,6 @@ EH3D-ISOCAM/
 ├── src/
 │   ├── arcs.rs                                  Bögen, an kurze Bewegungsfolgen mit Toleranz angepasst
 │   ├── board.rs                                 die Schritte, die Kommandozeile und Fenster teilen
-│   ├── browse.rs                                die Dateiliste des Fensters zum Öffnen einer Datei
 │   ├── clearing.rs                              das Räumen einer Fläche mit Ringen, in der gewünschten Reihenfolge und innerhalb der Fläche
 │   ├── config.rs                                alle einstellbaren Werte aus einer Einstellungsdatei
 │   ├── corners.rs                               die Ecken der Kontur abgerundet und ihre kleinen Aussparungen ausgelassen
@@ -330,11 +326,9 @@ EH3D-ISOCAM/
 │   ├── main.rs                                  die Kommandozeile
 │   ├── preview.rs                               die Durchgänge als SVG oder Text
 │   ├── report.rs                                der Bericht vor dem Auftrag, Werkzeuge gegen das Magazin und die Prüfungen
-│   ├── shot.rs                                  der Bildmodus des Fensters (--shot): seine Argumente, ohne Bildschirm gelesen und geprüft
 │   ├── silk.rs                                  der Bestückungsdruck graviert: Striche verbunden, Flächen am Rand geschnitten
 │   ├── simulate.rs                              der Trockenlauf eines G-Code-Programms: Zeit, Fahrbereich, tiefster Schnitt und Befunde in acht Sprachen
 │   ├── toolpath.rs                              der Werkzeugweg eines Programms für das Bild: Eilgang, Eintauchen und Schnitt nach Tiefe
-│   ├── viewport.rs                              Zoom und Verschiebung des Bildes, in einfachen Zahlen
 │   ├── voronoi.rs                               die Voronoi-Strategie: ein Pfad in der Mitte einer Lücke
 │   └── window.rs                                der Zustand des Fensters ohne Bildschirm: Ebene, Parameter, Bahnen, Export und Status
 ├── tests/

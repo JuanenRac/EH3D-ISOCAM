@@ -184,7 +184,6 @@ EH3D-ISOCAM/
 ├── src/
 │   ├── arcs.rs                                  按容差拟合到短移动序列的圆弧
 │   ├── board.rs                                 命令行与窗口共用的步骤
-│   ├── browse.rs                                打开文件窗口的文件列表
 │   ├── clearing.rs                              用环形路径清除区域：按指定顺序，且切削在区域内部
 │   ├── config.rs                                所有可调值都来自一个设置文件
 │   ├── corners.rs                               外形拐角的圆角处理，并忽略小的镂空
@@ -205,11 +204,9 @@ EH3D-ISOCAM/
 │   ├── main.rs                                  命令行
 │   ├── preview.rs                               以 SVG 或文本绘制各遍路径
 │   ├── report.rs                                作业前报告、刀具与刀库核对及检查
-│   ├── shot.rs                                  窗口的截图模式（--shot）：无需屏幕即可读取和检查其参数
 │   ├── silk.rs                                  雕刻丝印层：线条相连，区域沿边缘切割
 │   ├── simulate.rs                              G 代码程序的空运行：时间、范围、最深切削和八种语言的发现
 │   ├── toolpath.rs                              用于图像的程序刀具路径：快速移动、下刀和按深度的切削
-│   ├── viewport.rs                              图像的缩放和平移（纯数值）
 │   ├── voronoi.rs                               Voronoi 策略：沿间隙正中的路径
 │   └── window.rs                                无需屏幕的窗口状态：层、参数、路径、导出和状态
 ├── tests/
@@ -309,7 +306,6 @@ EH3D-ISOCAM/
 ├── src/
 │   ├── arcs.rs                                  按容差拟合到短移动序列的圆弧
 │   ├── board.rs                                 命令行与窗口共用的步骤
-│   ├── browse.rs                                打开文件窗口的文件列表
 │   ├── clearing.rs                              用环形路径清除区域：按指定顺序，且切削在区域内部
 │   ├── config.rs                                所有可调值都来自一个设置文件
 │   ├── corners.rs                               外形拐角的圆角处理，并忽略小的镂空
@@ -330,11 +326,9 @@ EH3D-ISOCAM/
 │   ├── main.rs                                  命令行
 │   ├── preview.rs                               以 SVG 或文本绘制各遍路径
 │   ├── report.rs                                作业前报告、刀具与刀库核对及检查
-│   ├── shot.rs                                  窗口的截图模式（--shot）：无需屏幕即可读取和检查其参数
 │   ├── silk.rs                                  雕刻丝印层：线条相连，区域沿边缘切割
 │   ├── simulate.rs                              G 代码程序的空运行：时间、范围、最深切削和八种语言的发现
 │   ├── toolpath.rs                              用于图像的程序刀具路径：快速移动、下刀和按深度的切削
-│   ├── viewport.rs                              图像的缩放和平移（纯数值）
 │   ├── voronoi.rs                               Voronoi 策略：沿间隙正中的路径
 │   └── window.rs                                无需屏幕的窗口状态：层、参数、路径、导出和状态
 ├── tests/
