@@ -100,7 +100,7 @@
 * **绘图中的圆弧**（`src/hpgl.rs`）：当 `hpgl_arc_fit_tolerance_mm` 大于 0 时（默认 0，即绘图与以前完全相同；0.001 到 0.5 mm），路径中位于圆上的区段在 `PD` 区段之间写成 `AA`（圆心和角度，逆时针为正），圆心与其他坐标一样会对照绘图范围进行检查。尚未用读取 Bungard 机器绘图的程序试过 `AA`，所以默认关闭，它是窗口的一个参数。
 * **Voronoi 策略**（`src/voronoi.rs`）：`voronoi = yes`（默认 no）在两块铜箔之间的间隙正中画一条路径，每个点到两边等距，而不是围绕每块铜箔画一圈路径。只有在间隙不宽于 `voronoi_max_gap_mm`（默认 1；0.05 到 20）且刀具放得下的地方才画；放不下的地方连同坐标一起列出，那里什么也不画。它是用最细刀具做的一遍开放区段，不能与 `forced_isolation` 同时开启，两个设置都是窗口的参数。
 * **雕刻丝印层**（`src/silk.rs`）：`eh3d-isocam silk LAYER.gto OUT.nc` 把首尾相接的线条连成一条，沿边缘切割区域，并以 `silk_depth_mm` 的深度、`silk_tool_mm` 宽的刀具雕刻；它会警告线条与刀具一样宽并且是刻进电路板里，指出宽度与刀具不同的线条（`silk_width_tolerance_mm`），并统计被略过的单次盖印焊盘。输出 G 代码或 DXF 图纸，从不输出绘图文件。
-* **作业前报告**（`src/report.rs`）：`eh3d-isocam report LAYER.gtl` 列出加工道数、路径、切割长度、按使用顺序排列的刀具、圆弧、时间和空运行的发现，把每把刀具与刀库的 CSV 表（`crib_file`：立铣刀按直径，V 形刀或雕刻刀按其在作业深度处的切削宽度）核对，并加上该图层的检查（刀具放不下的位置、问题区域、设计规则）。有需要查看的内容时，以退出码 2（验证未通过）结束。窗口无需屏幕即可生成同样的报告和检查（`Window::report_text`、`Window::checks_text`）；调用它们的按钮尚未编写。
+* **作业前报告**（`src/report.rs`）：`eh3d-isocam report LAYER.gtl` 列出加工道数、路径、切割长度、按使用顺序排列的刀具、圆弧、时间和空运行的发现，把每把刀具与刀库的 CSV 表（`crib_file`：立铣刀按直径，V 形刀或雕刻刀按其在作业深度处的切削宽度）核对，并加上该图层的检查（刀具放不下的位置、问题区域、设计规则）。有需要查看的内容时，以退出码 1（验证未通过）结束。窗口无需屏幕即可生成同样的报告和检查（`Window::report_text`、`Window::checks_text`）；调用它们的按钮尚未编写。
 * **作业放在工作台的哪个位置**（`src/config.rs`）：`offset_x_mm` 和 `offset_y_mm`（默认 0，范围 -10000 到 10000）会在缩放和基准点之后，把所有输出（铜层路径、钻孔文件的孔和板外轮廓切割）移动相同的距离，因此作业可以放在机床工作台的任意位置；若偏移使程序超出工作台，机床限制（`machine_profile`）仍会拒绝它。
 
 ## 🧩 在 EH3D 中的角色
@@ -150,7 +150,7 @@ EH3D-ISOCAM 是 EH3D Fabrication Suite 的一个程序。它以库和命令行�
 
 库是`eh3d_isocam`（`use eh3d_isocam::...`），命令行是`eh3d-isocam`。每条命令把结果输出到标准输出，错误则输出到标准错误并返回非零退出码。没有网络访问。帮助文字（`eh3d-isocam help`）是英文的：
 
-退出码遵循套件的约定：运行顺利为 0，工作失败（例如文件无法读取）为 1，验证未通过为 2，命令行用法错误（未知的命令或选项，或命令所需内容缺失）为 64。`check`、`drc`、`report` 和 `simulate` 在有发现时以 2 结束；如果什么都没发现、但文件的一部分未能检查（未绘出的铜、可能被截断的文件、未计入孔的槽、没有任何移动的程序），同样以 2 结束：该结果无法定论，不算通过。在设置文件中写 `inconclusive_exit_zero = yes`（`--inconclusive-exit-zero yes`）可让无法定论的运行以 0 结束，输出仍会说明。
+退出码遵循套件的约定：运行顺利为 0，验证未通过或工作失败（例如文件无法读取）为 1，命令行用法错误（未知的命令或选项，或命令所需内容缺失）为 2。`check`、`drc`、`report` 和 `simulate` 在有发现时以 1 结束；如果什么都没发现、但文件的一部分未能检查（未绘出的铜、可能被截断的文件、未计入孔的槽、没有任何移动的程序），同样以 1 结束：该结果无法定论，不算通过。在设置文件中写 `inconclusive_exit_zero = yes`（`--inconclusive-exit-zero yes`）可让无法定论的运行以 0 结束，输出仍会说明。
 
 ```text
 eh3d-isocam isolate LAYER.gtl OUT.nc|OUT.plt|OUT.dxf  paths round the copper (G-code, HP-GL for a .plt, DXF for a .dxf)
@@ -172,7 +172,7 @@ drill and routing files: --excellon-format auto|2.4   (2.4 = two digits before t
 drill files: --drill-format mils|inch-2.4-tz|inch-2.4-lz|metric-3.3-tz|metric-3.3-lz   (未声明数值格式的钻孔文件，不指定格式时会被拒绝)
 tools from the crib: --crib FILE  --crib-fine N  --crib-coarse N  --crib-route N  --crib-fine-width-mm W   (N = the number of the tool in the table of eh3d-tools; 0 = keep the setting; W = the width the V-bit is to cut, the depth follows)
 machine limits: --machine-profile none|ccd-mtc|ccd2-mtc  --machine-x-mm N  --machine-y-mm N  --machine-margin-mm N  --machine-max-depth-mm N  --machine-max-rpm N   (0 = not checked)
-dry run of a program: eh3d-isocam simulate PROGRAM.nc [--rapid-mm-min N]   (time, box, deepest cut, findings with their lines; exit code 2 on any finding)
+dry run of a program: eh3d-isocam simulate PROGRAM.nc [--rapid-mm-min N]   (time, box, deepest cut, findings with their lines; exit code 1 on any finding)
 depth and surface: --depth-step-mm N  --height-map FILE  --heightmap-ref-x-mm N  --heightmap-ref-y-mm N  --heightmap-max-segment-mm N  --heightmap-max-range-mm N  --heightmap-extrapolate-edge yes|no   (the map is the text file of EH3D-AUTOLEVEL)
 drill order: --drill-order file|nearest|optimized   (the holes of each tool in a short path from --start-x-mm and --start-y-mm; file keeps the order of the file)
 clearing an area: --rubout-style lines|rings  --rubout-ring-order outside-in|inside-out  --rubout-overlap N  --rubout-lines-tool-mm N   (rings follow the edge inwards, never cut to a layer; the paths are checked against the machine table first)
@@ -261,7 +261,7 @@ EH3D-ISOCAM/
 └── CONTRIBUTING.md CODE_OF_CONDUCT.md LICENSE   参与贡献、行为准则和许可证
 ```
 
-**套件项目。** `.eh3d` 文件为每个程序保存一个分支。`project info FILE.eh3d` 显示作业（`manufacturing/` 分支，即一个 `.eh3dproj` 包）的图层和项目中保存的程序；`project isolate FILE.eh3d [--layer NAME] [--plt]` 用与 `isolate` 相同的选项和拒绝条件，对作业的每个铜层（或指定的图层）做隔离铣削，并连同该图层的副本和来源分支的内容只保存到 `isocam/` 分支。之后作业如有改动，`project info` 会提示程序已过期，并以 2 结束。在窗口中，拖入 `.eh3d` 会打开其作业的铜层（从列表中选择），程序可保存回项目。当保存会移除项目或其分支的签名时，窗口会先询问，不同意则什么也不写。自在窗口中打开或保存之后被另一个程序保存过的工程不会被覆盖（在等待确认期间被保存也一样）：窗口会提示，并可选择重新读取工程（若作业中仍有同一层则使用该层）、以其他名称保存一个包含该程序的副本，或关闭。命令 `project isolate` 同样会检查：如果在生成程序期间有其他程序保存了项目，则不会覆盖写入任何内容。
+**套件项目。** `.eh3d` 文件为每个程序保存一个分支。`project info FILE.eh3d` 显示作业（`manufacturing/` 分支，即一个 `.eh3dproj` 包）的图层和项目中保存的程序；`project isolate FILE.eh3d [--layer NAME] [--plt]` 用与 `isolate` 相同的选项和拒绝条件，对作业的每个铜层（或指定的图层）做隔离铣削，并连同该图层的副本和来源分支的内容只保存到 `isocam/` 分支。之后作业如有改动，`project info` 会提示程序已过期，并以 1 结束。在窗口中，拖入 `.eh3d` 会打开其作业的铜层（从列表中选择），程序可保存回项目。当保存会移除项目或其分支的签名时，窗口会先询问，不同意则什么也不写。自在窗口中打开或保存之后被另一个程序保存过的工程不会被覆盖（在等待确认期间被保存也一样）：窗口会提示，并可选择重新读取工程（若作业中仍有同一层则使用该层）、以其他名称保存一个包含该程序的副本，或关闭。命令 `project isolate` 同样会检查：如果在生成程序期间有其他程序保存了项目，则不会覆盖写入任何内容。
 
 ## ⚙️ 配置
 

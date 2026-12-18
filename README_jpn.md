@@ -100,7 +100,7 @@
 * **プロットの円弧**（`src/hpgl.rs`）：`hpgl_arc_fit_tolerance_mm` が 0 より大きいとき（既定は 0 で、プロットは従来とまったく同じ。0.001〜0.5 mm）、円上にある経路の区間は `PD` の区間の間に `AA`（中心と角度、反時計回りが正）として書かれ、中心は他の座標と同じくプロットの範囲に対して検査されます。Bungard 機のプロットを読むプログラムで `AA` を試した例はないため、既定ではオフで、ウィンドウのパラメーターです。
 * **ボロノイ方式**（`src/voronoi.rs`）：`voronoi = yes`（既定は no）にすると、銅箔の各片の周りに経路を引く代わりに、2 つの銅箔の間のすき間の中央（どの点も両方から等距離）に 1 本の経路を引きます。経路はすき間が `voronoi_max_gap_mm`（既定 1、0.05〜20）以下で、工具が入る場所にだけ引かれ、入らない場所は座標付きで一覧にされ、そこには何も引かれません。最も細い工具による開いた区間の 1 パスで、`forced_isolation` と同時にはオンにできず、両方の設定がウィンドウのパラメーターです。
 * **彫刻されるシルク**（`src/silk.rs`）：`eh3d-isocam silk LAYER.gto OUT.nc` は端でつながるストロークを 1 本にまとめ、領域は縁に沿って切り、`silk_depth_mm` の深さで `silk_tool_mm` の工具で彫ります。線は工具と同じ幅で基板に切り込まれること、工具と異なる幅のストローク（`silk_width_tolerance_mm`）、省かれたスタンプパッドの数を警告します。出力は G コードか DXF 図面で、プロットは出力しません。
-* **ジョブ前のレポート**（`src/report.rs`）：`eh3d-isocam report LAYER.gtl` は、パス数、経路、切削長、使用順の工具、円弧、時間、ドライランの指摘を表示し、各工具を工具庫の CSV 表（`crib_file`：エンドミルは直径、V ビットやエングレーバーはジョブの深さで切れる幅）と照合し、レイヤーのチェック（工具が入らない箇所、問題領域、設計ルール）を加えます。確認すべき点があるときは、検証未達の終了コード 2 で終わります。ウィンドウは画面なしで同じレポートとチェックを作ります（`Window::report_text`、`Window::checks_text`）。呼び出すボタンはまだありません。
+* **ジョブ前のレポート**（`src/report.rs`）：`eh3d-isocam report LAYER.gtl` は、パス数、経路、切削長、使用順の工具、円弧、時間、ドライランの指摘を表示し、各工具を工具庫の CSV 表（`crib_file`：エンドミルは直径、V ビットやエングレーバーはジョブの深さで切れる幅）と照合し、レイヤーのチェック（工具が入らない箇所、問題領域、設計ルール）を加えます。確認すべき点があるときは、検証未達の終了コード 1 で終わります。ウィンドウは画面なしで同じレポートとチェックを作ります（`Window::report_text`、`Window::checks_text`）。呼び出すボタンはまだありません。
 * **作業をテーブルのどこに置くか**（`src/config.rs`）：`offset_x_mm` と `offset_y_mm`（既定は 0、-10000 から 10000）で、スケールと基準点の後に、すべての出力（銅箔のパス、ドリルファイルの穴、基板外周の切断）を同じ量だけ動かします。これで作業を機械のテーブルの好きな位置に置けます。オフセットでテーブルの外に出るプログラムは、機械の限界（`machine_profile`）が引き続き拒否します。
 
 ## 🧩 EH3D での役割
@@ -150,7 +150,7 @@ EH3D-ISOCAM は EH3D Fabrication Suite のプログラムの一つです。ラ�
 
 ライブラリは`eh3d_isocam`（`use eh3d_isocam::...`）、コマンドラインは`eh3d-isocam`です。各コマンドは結果を標準出力に表示し、エラーは標準エラー出力に非ゼロの終了コードで報告します。ネットワークアクセスはありません。ヘルプ（`eh3d-isocam help`）の文章は英語です。
 
-終了コードはスイートの規約に従います。実行が成功した場合は 0、作業が失敗した場合（たとえば読めないファイル）は 1、検証に合格しなかった場合は 2、コマンドラインの使い方が誤っている場合（未知のコマンドやオプション、コマンドに必要なものが足りない場合）は 64 です。`check`、`drc`、`report`、`simulate` は、指摘がある場合に加えて、何も見つからなくてもファイルの一部を確認できなかった場合（描画されない銅、途中で切れている可能性のあるファイル、穴から除かれたスロット、動作のないプログラム）にも 2 で終了します。これは判定できない結果であり、合格ではありません。設定ファイルの `inconclusive_exit_zero = yes`（`--inconclusive-exit-zero yes`）を指定すると判定できない実行は 0 で終了しますが、出力にはその旨が表示されます。
+終了コードはスイートの規約に従います。実行が成功した場合は 0、検証に合格しなかった場合、または作業が失敗した場合（たとえば読めないファイル）は 1、コマンドラインの使い方が誤っている場合（未知のコマンドやオプション、コマンドに必要なものが足りない場合）は 2 です。`check`、`drc`、`report`、`simulate` は、指摘がある場合に加えて、何も見つからなくてもファイルの一部を確認できなかった場合（描画されない銅、途中で切れている可能性のあるファイル、穴から除かれたスロット、動作のないプログラム）にも 1 で終了します。これは判定できない結果であり、合格ではありません。設定ファイルの `inconclusive_exit_zero = yes`（`--inconclusive-exit-zero yes`）を指定すると判定できない実行は 0 で終了しますが、出力にはその旨が表示されます。
 
 ```text
 eh3d-isocam isolate LAYER.gtl OUT.nc|OUT.plt|OUT.dxf  paths round the copper (G-code, HP-GL for a .plt, DXF for a .dxf)
@@ -172,7 +172,7 @@ drill and routing files: --excellon-format auto|2.4   (2.4 = two digits before t
 drill files: --drill-format mils|inch-2.4-tz|inch-2.4-lz|metric-3.3-tz|metric-3.3-lz   (数値書式を宣言していないドリルファイルは、指定がなければ拒否されます)
 tools from the crib: --crib FILE  --crib-fine N  --crib-coarse N  --crib-route N  --crib-fine-width-mm W   (N = the number of the tool in the table of eh3d-tools; 0 = keep the setting; W = the width the V-bit is to cut, the depth follows)
 machine limits: --machine-profile none|ccd-mtc|ccd2-mtc  --machine-x-mm N  --machine-y-mm N  --machine-margin-mm N  --machine-max-depth-mm N  --machine-max-rpm N   (0 = not checked)
-dry run of a program: eh3d-isocam simulate PROGRAM.nc [--rapid-mm-min N]   (time, box, deepest cut, findings with their lines; exit code 2 on any finding)
+dry run of a program: eh3d-isocam simulate PROGRAM.nc [--rapid-mm-min N]   (time, box, deepest cut, findings with their lines; exit code 1 on any finding)
 depth and surface: --depth-step-mm N  --height-map FILE  --heightmap-ref-x-mm N  --heightmap-ref-y-mm N  --heightmap-max-segment-mm N  --heightmap-max-range-mm N  --heightmap-extrapolate-edge yes|no   (the map is the text file of EH3D-AUTOLEVEL)
 drill order: --drill-order file|nearest|optimized   (the holes of each tool in a short path from --start-x-mm and --start-y-mm; file keeps the order of the file)
 clearing an area: --rubout-style lines|rings  --rubout-ring-order outside-in|inside-out  --rubout-overlap N  --rubout-lines-tool-mm N   (rings follow the edge inwards, never cut to a layer; the paths are checked against the machine table first)
@@ -261,7 +261,7 @@ EH3D-ISOCAM/
 └── CONTRIBUTING.md CODE_OF_CONDUCT.md LICENSE   貢献方法、行動規範、ライセンス
 ```
 
-**スイートのプロジェクト。** `.eh3d` ファイルはプログラムごとに 1 つのブランチを持ちます。`project info FILE.eh3d` はジョブ（`.eh3dproj` パッケージである `manufacturing/` ブランチ）のレイヤーと、プロジェクトに保存されたプログラムを表示します。`project isolate FILE.eh3d [--layer NAME] [--plt]` はジョブの各銅レイヤー（または指定したもの）を、`isolate` と同じオプションと同じ拒否条件で絶縁加工し、レイヤーのコピーと元のブランチの内容とともに `isocam/` ブランチだけに保存します。後でジョブが変わると、`project info` はプログラムが古いと知らせ、終了コード 2 で終わります。ウィンドウでは、ドロップした `.eh3d` がジョブの銅レイヤーを開き（一覧から選びます）、プログラムをプロジェクトに保存できます。保存するとプロジェクトまたはそのブランチの署名が削除される場合、ウィンドウは先に確認し、同意がなければ何も書き込みません。ウィンドウで開くか保存した後に別のプログラムが保存したプロジェクトは上書きしません（確認の表示中に保存された場合も同じです）。そのことを知らせ、プロジェクトを読み直す（ジョブに同じレイヤーがあればそのレイヤーで）、プログラムを入れたコピーを別の名前で保存する、または閉じるかを選べます。コマンド `project isolate` も同じように確認します。プログラムの作成中に別のプログラムがプロジェクトを保存した場合、上書きは一切行いません。
+**スイートのプロジェクト。** `.eh3d` ファイルはプログラムごとに 1 つのブランチを持ちます。`project info FILE.eh3d` はジョブ（`.eh3dproj` パッケージである `manufacturing/` ブランチ）のレイヤーと、プロジェクトに保存されたプログラムを表示します。`project isolate FILE.eh3d [--layer NAME] [--plt]` はジョブの各銅レイヤー（または指定したもの）を、`isolate` と同じオプションと同じ拒否条件で絶縁加工し、レイヤーのコピーと元のブランチの内容とともに `isocam/` ブランチだけに保存します。後でジョブが変わると、`project info` はプログラムが古いと知らせ、終了コード 1 で終わります。ウィンドウでは、ドロップした `.eh3d` がジョブの銅レイヤーを開き（一覧から選びます）、プログラムをプロジェクトに保存できます。保存するとプロジェクトまたはそのブランチの署名が削除される場合、ウィンドウは先に確認し、同意がなければ何も書き込みません。ウィンドウで開くか保存した後に別のプログラムが保存したプロジェクトは上書きしません（確認の表示中に保存された場合も同じです）。そのことを知らせ、プロジェクトを読み直す（ジョブに同じレイヤーがあればそのレイヤーで）、プログラムを入れたコピーを別の名前で保存する、または閉じるかを選べます。コマンド `project isolate` も同じように確認します。プログラムの作成中に別のプログラムがプロジェクトを保存した場合、上書きは一切行いません。
 
 ## ⚙️ 設定
 

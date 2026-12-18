@@ -248,7 +248,7 @@ pub struct Settings {
     /// How `rubout-area` clears a contour or a box: with parallel lines back and forth (`lines`) or with rings that follow its edge inwards (`rings`), and the order of the rings.
     pub rubout_style: crate::clearing::Style,
     pub rubout_ring_order: crate::clearing::RingOrder,
-    /// A verification (`check`, `drc`, `report`, `simulate`) that found nothing but could not look at part of the files ends with 0, as it did before; off (the default) ends with 2.
+    /// A verification (`check`, `drc`, `report`, `simulate`) that found nothing but could not look at part of the files ends with 0, as it did before; off (the default) ends with 1.
     pub inconclusive_exit_zero: bool,
 }
 

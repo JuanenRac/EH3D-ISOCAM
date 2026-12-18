@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **The exit codes follow the one convention of the suite (changes exit codes):** a verification that is not passed (`check`, `drc`, `report`, `simulate`, a project whose programs are out of date, and a part that could not be checked) now ends with 1, it was 2; a wrong use (an unknown command, option or setting, or something a command needs that is missing) now ends with 2, it was 64; a failure of the work stays 1 and the picture mode (`--shot`) stays 0, 1 and 2. A script that tests for 2 or 64 must be changed. The help, the README files in the eight languages, the requirements and the tests say and check the new codes. Checked with the tests of the command line only; no machine was driven.
+
 - The outline of a board given as a plot file is read by the reader shared by the suite (`eh3d-parser-hpgl` of EH3D-CORE-LIBS, `v0.1.9` in the workflows), and the checks of the file of the Bungard formats stay: a test compares the outline with the one the older reader gave. A field that is not a finite number (`inf`, `nan`, `1e999`) was read as the end of the table and moved the outline with no check telling it; now the plot is refused (`EH3D-FORMATS-006`), as is a reading that stopped at its limit of points (`EH3D-FORMATS-011`).
 
 - The workflows build against the current EH3D-COMMON and EH3D-CORE-LIBS; the older pinned versions no longer had every crate the code needs.

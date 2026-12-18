@@ -147,7 +147,7 @@ fn a_job_that_changes_makes_the_programs_out_of_date_until_they_are_made_again()
         ["iso-bottom.nc", "iso-top.nc"]
     );
     write_job(&path, OTHER);
-    assert_eq!(run(&path, &["info"]).status.code(), Some(2));
+    assert_eq!(run(&path, &["info"]).status.code(), Some(1));
     assert!(run(&path, &["isolate", "--layer", "top.gtl"])
         .status
         .success());
