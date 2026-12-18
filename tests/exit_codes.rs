@@ -28,7 +28,7 @@ fn a_run_that_goes_well_ends_with_0() {
 }
 
 #[test]
-fn an_unknown_command_or_setting_ends_with_64() {
+fn an_unknown_command_or_setting_ends_with_2() {
     let (c, e) = code(&["frobnicate"]);
     assert_eq!((c, e.contains("unknown command")), (2, true), "{e}");
     let (c, e) = code(&["config", "--nonsense", "1"]);
@@ -36,7 +36,7 @@ fn an_unknown_command_or_setting_ends_with_64() {
 }
 
 #[test]
-fn what_a_command_needs_and_is_missing_ends_with_64() {
+fn what_a_command_needs_and_is_missing_ends_with_2() {
     let (c, e) = code(&["info", "--feed"]);
     assert_eq!(c, 2, "{e}");
     let (c, e) = code(&["kind"]);
