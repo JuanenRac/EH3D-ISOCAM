@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.2.6] - The outline of a board given as a plot file is read by the reader shared by the suite, and a plot with a number that is not finite is refused
+
 - **The README of the eight languages counts the 648 tests that `cargo test` runs** (it said 672).
 
 - **The exit codes follow the one convention of the suite (changes exit codes):** a verification that is not passed (`check`, `drc`, `report`, `simulate`, a project whose programs are out of date, and a part that could not be checked) now ends with 1, it was 2; a wrong use (an unknown command, option or setting, or something a command needs that is missing) now ends with 2, it was 64; a failure of the work stays 1 and the picture mode (`--shot`) stays 0, 1 and 2. A script that tests for 2 or 64 must be changed. The help, the README files in the eight languages, the requirements and the tests say and check the new codes. Checked with the tests of the command line only; no machine was driven.
