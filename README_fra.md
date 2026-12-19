@@ -17,7 +17,7 @@
 
 ---
 
-**Vérification d'honnêteté - ce qui fonctionne aujourd'hui :** une bibliothèque Rust et un programme en ligne de commande (`eh3d-isocam`) avec 656 tests qui s'exécutent sur un ordinateur : trace les trajets d'une ou de plusieurs fraises autour du cuivre d'une couche Gerber, retire le cuivre restant, choisit le sens, les points de départ et l'ordre des coupes, lit et écrit des fichiers de perçage et des contours de carte, dispose la carte pour les deux faces et pour un panneau, vérifie les règles de conception et écrit du G-code ou du HP-GL. Il a une fenêtre (compilée avec `--features gui`) qui ouvre une couche, un fichier de perçage, un contour, une couche de masque et une table de points de référence, retourne la carte et la répète sur un panneau, dessine le cuivre, les perçages, le contour et les trajets et écrit les mêmes fichiers que la ligne de commande, mais qui n'a pas encore été vue sur un écran ; il n'a pas été essayé sur une machine et n'a pas été vérifié sur une collection de fichiers réels.
+**Vérification d'honnêteté - ce qui fonctionne aujourd'hui :** une bibliothèque Rust et un programme en ligne de commande (`eh3d-isocam`) avec 648 tests qui s'exécutent sur un ordinateur : trace les trajets d'une ou de plusieurs fraises autour du cuivre d'une couche Gerber, retire le cuivre restant, choisit le sens, les points de départ et l'ordre des coupes, lit et écrit des fichiers de perçage et des contours de carte, dispose la carte pour les deux faces et pour un panneau, vérifie les règles de conception et écrit du G-code ou du HP-GL. Il a une fenêtre (compilée avec `--features gui`) qui ouvre une couche, un fichier de perçage, un contour, une couche de masque et une table de points de référence, retourne la carte et la répète sur un panneau, dessine le cuivre, les perçages, le contour et les trajets et écrit les mêmes fichiers que la ligne de commande, mais qui n'a pas encore été vue sur un écran ; il n'a pas été essayé sur une machine et n'a pas été vérifié sur une collection de fichiers réels.
 
 ---
 
@@ -30,7 +30,7 @@
 |---|---|
 | Version | `0.2.5` |
 | Maturité | Échafaudage |
-| Tests | 656 |
+| Tests | 648 |
 | Pile technique | Rust |
 | Sur du matériel réel | Non essayé : rien ici n'a fonctionné sur une machine |
 
@@ -48,7 +48,7 @@ Chaque ligne est une partie de ce dépôt et le feu dit où elle en est aujourd'
 | Fichiers et disposition | 🟡 | lit et écrit des fichiers de perçage et des contours de carte, dispose la carte pour les deux faces et pour un panneau, ajoute des trous d'alignement et vérifie les règles de conception avec l'endroit de chaque constat ; testé sur un ordinateur, pas avec des fichiers écrits par d'autres programmes ni sur une machine. |
 | Isolation forcée, correction, masque | 🟡 | trajets forcés dans les espaces où l'outil ne passe pas, trajets allégés, échelle et correction par points de référence, ouvertures du masque de soudure, unités et aperçu des passes ; testé sur un ordinateur avec des couches générées et des entrées abîmées, jamais avec de vraies cartes ni sur une machine, et la correction n'a pas été comparée à de vraies mesures d'une caméra. |
 | Ligne de commande | 🟡 | `eh3d-isocam` exécute les mêmes fonctions que la bibliothèque et affiche le résultat ; chaque erreur revient sous forme de message et de code de sortie non nul. |
-| Tests | 🟡 | 656 tests passent (`cargo test`), avec des cas normaux, des cas limites et des entrées abîmées. Elles incluent une simulation à graine fixe de une machine Bungard avec la course de sa table, avec pannes injectées et reprise. |
+| Tests | 🟡 | 648 tests passent (`cargo test`), avec des cas normaux, des cas limites et des entrées abîmées. Elles incluent une simulation à graine fixe de une machine Bungard avec la course de sa table, avec pannes injectées et reprise. |
 | Sécurité | 🟡 | Rust sûr et simple (`forbid(unsafe_code)`) : rien ne panique sur les fichiers reçus et une mauvaise valeur est une erreur avec sa raison ; pas de revue indépendante. |
 | Fenêtre | 🟠 | Écrite (egui, `--features gui`) : ouvrir ou déposer une couche, zoom et déplacement, modifier les principaux paramètres, exporter ; sa logique est testée et le programme d'une version la dessine dans une image (`--shot`), mais personne ne l'a encore utilisée sur un écran. |
 | Matériel réel | 🔴 | Non essayé : rien ici n'a été exécuté sur une machine. |
@@ -96,9 +96,11 @@ Chaque ligne est une partie de ce dépôt et le feu dit où elle en est aujourd'
 * **La découpe vérifiée par rapport à la table de la machine :** quand les réglages décrivent une table (`machine_profile`, ou `machine_x_mm` et `machine_y_mm`, avec `machine_margin_mm`), `route` et la fenêtre refusent une découpe qui en sort, avec le chemin et l'endroit où il va ; `--force` l'écrit avec un avertissement en ligne de commande. Sans table décrite, rien n'est vérifié, comme avant. Les trous d'un fichier de perçage ou d'un tracé de trous et un tracé de l'isolation sont vérifiés par rapport à la même table et refusés de la même façon.
 * **Dégagement d'une zone par anneaux** (`src/clearing.rs`) : avec `rubout_style = rings`, `rubout-area` remplit un rectangle (`--area`) ou les trajets fermés d'un fichier (`--contour`, remplissage pair-impair : un trajet dans un autre est un trou) par des anneaux fermés qui suivent le bord vers l'intérieur au lieu de lignes en va-et-vient ; le premier anneau est à un demi-outil du bord, les suivants à un pas de `tool * (1 - rubout_overlap)` plus loin, et un anneau le long du milieu s'ajoute quand une bande resterait. `rubout_ring_order` (`outside-in`, l'usage, ou `inside-out`) est gardé dans le G-code quoi que dise `ordering`. Avant d'écrire quoi que ce soit, les trajets sont vérifiés contre la table de la machine et un trajet qui en sort est refusé avec son numéro et sa passe (`--force` l'écrit quand même) ; la vérification vaut aussi pour les lignes.
 * **Arcs ajustés aux parcours** (`src/arcs.rs`) : `arc_fit_tolerance_mm` (0 par défaut, ce qui garde tous les segments droits comme avant ; de 0.001 à 0.5 mm) remplace chaque suite de petits déplacements située sur un cercle par un seul `G2` ou `G3`, à cette distance au plus du polygone d'origine (le point le plus éloigné du cercle et la flèche du plus long segment tiennent ensemble dedans). `isolate` dit combien de déplacements sont économisés et quelle est la longueur de la coupe avec des arcs et en segments droits ; l'interpréteur de la suite parcourt le programme, si bien que les limites de la machine voient où un arc se bombe. G-code seulement, pas avec une carte de hauteurs, et un paramètre de la fenêtre.
-* **Arcs dans le dessin DXF** (`src/dxf.rs`) : avec `arc_fit_tolerance_mm` au-dessus de 0, les tronçons d'un parcours qui sont sur un cercle sont écrits en entités `ARC` et le reste en `LINE` (un arc horaire est écrit de sa fin à son début, car un arc DXF est antihoraire) ; un parcours sans arc reste une polyligne, et avec 0 (la valeur par défaut) le dessin est exactement celui d'avant. Le tracé (HP-GL) reste en morceaux droits.
+* **Arcs dans le dessin DXF** (`src/dxf.rs`) : avec `arc_fit_tolerance_mm` au-dessus de 0, les tronçons d'un parcours qui sont sur un cercle sont écrits en entités `ARC` et le reste en `LINE` (un arc horaire est écrit de sa fin à son début, car un arc DXF est antihoraire) ; un parcours sans arc reste une polyligne, et avec 0 (la valeur par défaut) le dessin est exactement celui d'avant.
+* **Arcs dans le tracé** (`src/hpgl.rs`) : avec `hpgl_arc_fit_tolerance_mm` au-dessus de 0 (0 par défaut, ce qui écrit le tracé exactement comme avant ; de 0.001 à 0.5 mm), les tronçons d'un parcours qui sont sur un cercle sont écrits en `AA` (centre et angle, positif dans le sens antihoraire) entre les tronçons `PD`, et le centre est vérifié contre la plage du tracé comme toute autre coordonnée. Aucun programme qui lit les tracés d'une machine Bungard n'a été essayé avec `AA`, c'est pourquoi l'option est désactivée, et c'est un paramètre de la fenêtre.
+* **Une stratégie de Voronoï** (`src/voronoi.rs`) : `voronoi = yes` (no par défaut) pose un seul parcours au milieu de l'espace entre deux pièces de cuivre, chaque point aussi loin de l'une que de l'autre, au lieu d'un parcours autour de chaque pièce. Un parcours n'est posé que là où l'espace n'est pas plus large que `voronoi_max_gap_mm` (1 par défaut ; de 0.05 à 20) et là où l'outil passe ; les endroits où il ne passe pas sont listés avec leurs coordonnées et rien n'y est posé. C'est une passe de tronçons ouverts faite avec l'outil le plus fin, elle ne peut pas être active avec `forced_isolation`, et les deux réglages sont des paramètres de la fenêtre.
 * **La sérigraphie gravée** (`src/silk.rs`) : `eh3d-isocam silk COUCHE.gto SORTIE.nc` relie les traits qui se touchent par les extrémités, coupe une région le long de son bord et les grave à `silk_depth_mm` avec un outil de `silk_tool_mm` ; il avertit que la ligne est aussi large que l'outil et qu'elle est coupée dans la carte, signale les traits d'une autre largeur (`silk_width_tolerance_mm`) et compte les pastilles estampées qu'il laisse de côté. Il écrit du G-code ou un dessin DXF, jamais un tracé de traceur.
-* **Le rapport avant le travail** (`src/report.rs`) : `eh3d-isocam report COUCHE.gtl` donne les passes, les parcours, la longueur de la coupe, les outils dans l'ordre où ils servent, les arcs, la durée et les constats de l'essai à blanc, confronte chaque outil à la table CSV du magasin d'outils (`crib_file` : une fraise par son diamètre, une fraise en V ou un graveur par la largeur qu'il coupe à la profondeur du travail) et ajoute les vérifications de la couche (endroits où l'outil ne passe pas, zones à problème, règles de conception). Il se termine par 2, le code de sortie d'une vérification non réussie, quand il y a quelque chose à regarder. La fenêtre fait le même rapport et les mêmes vérifications sans écran (`Window::report_text`, `Window::checks_text`) ; les boutons qui les appellent ne sont pas encore écrits.
+* **Le rapport avant le travail** (`src/report.rs`) : `eh3d-isocam report COUCHE.gtl` donne les passes, les parcours, la longueur de la coupe, les outils dans l'ordre où ils servent, les arcs, la durée et les constats de l'essai à blanc, confronte chaque outil à la table CSV du magasin d'outils (`crib_file` : une fraise par son diamètre, une fraise en V ou un graveur par la largeur qu'il coupe à la profondeur du travail) et ajoute les vérifications de la couche (endroits où l'outil ne passe pas, zones à problème, règles de conception). Il se termine par 1, le code de sortie d'une vérification non réussie, quand il y a quelque chose à regarder. La fenêtre fait le même rapport et les mêmes vérifications sans écran (`Window::report_text`, `Window::checks_text`) ; les boutons qui les appellent ne sont pas encore écrits.
 * **Où va le travail sur la table** (`src/config.rs`) : `offset_x_mm` et `offset_y_mm` (0 par défaut, de -10000 à 10000) déplacent toutes les sorties de la même quantité, après l'échelle et les points de référence : les trajets du cuivre, les trous d'un fichier de perçage et la coupe autour de la carte, de sorte qu'un travail peut être placé n'importe où sur la table de la machine ; les limites de la machine (`machine_profile`) refusent toujours un programme que le décalage fait sortir de la table.
 
 ## 🧩 Rôle dans EH3D
@@ -148,7 +150,7 @@ Comment les parties de ce dépôt s'articulent : qui l'utilise, ce qu'il contien
 
 La bibliothèque est `eh3d_isocam` (`use eh3d_isocam::...`) ; la ligne de commande est `eh3d-isocam`. Chaque commande affiche son résultat sur la sortie standard et signale une erreur sur la sortie d'erreur avec un code de sortie non nul. Il n'y a aucun accès au réseau. Le texte de l'aide (`eh3d-isocam help`) est en anglais :
 
-Le code de sortie suit la convention de la suite : 0 si l'exécution s'est bien passée, 1 si le travail a échoué (par exemple un fichier illisible), 2 si une vérification n'est pas réussie et 64 si la ligne de commande a été mal utilisée (une commande ou une option inconnue, ou quelque chose dont une commande a besoin et qui manque). `check`, `drc`, `report` et `simulate` finissent avec 2 pour un constat et aussi quand ils ne trouvent rien mais n'ont pas pu vérifier une partie des fichiers (cuivre non dessiné, fichier peut-être tronqué, rainures écartées des trous, programme sans mouvement) : ce résultat est non concluant, pas une réussite. `inconclusive_exit_zero = yes` dans le fichier de réglages (`--inconclusive-exit-zero yes`) termine une exécution non concluante avec 0, et la sortie le dit toujours.
+Le code de sortie suit la convention de la suite : 0 si l'exécution s'est bien passée, 1 si une vérification n'est pas réussie ou si le travail a échoué (par exemple un fichier illisible) et 2 si la ligne de commande a été mal utilisée (une commande ou une option inconnue, ou quelque chose dont une commande a besoin et qui manque). `check`, `drc`, `report` et `simulate` finissent avec 1 pour un constat et aussi quand ils ne trouvent rien mais n'ont pas pu vérifier une partie des fichiers (cuivre non dessiné, fichier peut-être tronqué, rainures écartées des trous, programme sans mouvement) : ce résultat est non concluant, pas une réussite. `inconclusive_exit_zero = yes` dans le fichier de réglages (`--inconclusive-exit-zero yes`) termine une exécution non concluante avec 0, et la sortie le dit toujours.
 
 ```text
 eh3d-isocam isolate LAYER.gtl OUT.nc|OUT.plt|OUT.dxf  paths round the copper (G-code, HP-GL for a .plt, DXF for a .dxf)
@@ -170,7 +172,7 @@ drill and routing files: --excellon-format auto|2.4   (2.4 = two digits before t
 drill files: --drill-format mils|inch-2.4-tz|inch-2.4-lz|metric-3.3-tz|metric-3.3-lz   (les fichiers de perçage sans format de nombres déclaré sont refusés sans choix)
 tools from the crib: --crib FILE  --crib-fine N  --crib-coarse N  --crib-route N  --crib-fine-width-mm W   (N = the number of the tool in the table of eh3d-tools; 0 = keep the setting; W = the width the V-bit is to cut, the depth follows)
 machine limits: --machine-profile none|ccd-mtc|ccd2-mtc  --machine-x-mm N  --machine-y-mm N  --machine-margin-mm N  --machine-max-depth-mm N  --machine-max-rpm N   (0 = not checked)
-dry run of a program: eh3d-isocam simulate PROGRAM.nc [--rapid-mm-min N]   (time, box, deepest cut, findings with their lines; exit code 2 on any finding)
+dry run of a program: eh3d-isocam simulate PROGRAM.nc [--rapid-mm-min N]   (time, box, deepest cut, findings with their lines; exit code 1 on any finding)
 depth and surface: --depth-step-mm N  --height-map FILE  --heightmap-ref-x-mm N  --heightmap-ref-y-mm N  --heightmap-max-segment-mm N  --heightmap-max-range-mm N  --heightmap-extrapolate-edge yes|no   (the map is the text file of EH3D-AUTOLEVEL)
 drill order: --drill-order file|nearest|optimized   (the holes of each tool in a short path from --start-x-mm and --start-y-mm; file keeps the order of the file)
 clearing an area: --rubout-style lines|rings  --rubout-ring-order outside-in|inside-out  --rubout-overlap N  --rubout-lines-tool-mm N   (rings follow the edge inwards, never cut to a layer; the paths are checked against the machine table first)
@@ -182,7 +184,6 @@ EH3D-ISOCAM/
 ├── src/
 │   ├── arcs.rs                                  arcs ajustés à des suites de petits déplacements, avec tolérance
 │   ├── board.rs                                 les étapes que la ligne de commande et la fenêtre partagent
-│   ├── browse.rs                                la liste des fichiers de la fenêtre d'ouverture d'un fichier
 │   ├── clearing.rs                              le dégagement d'une zone par anneaux, dans l'ordre voulu et à l'intérieur de la zone
 │   ├── config.rs                                toutes les valeurs réglables, depuis un fichier de réglages
 │   ├── corners.rs                               les coins du contour arrondis et ses petites découpes omises
@@ -203,11 +204,10 @@ EH3D-ISOCAM/
 │   ├── main.rs                                  la ligne de commande
 │   ├── preview.rs                               les passes dessinées en SVG ou en texte
 │   ├── report.rs                                le rapport avant le travail, les outils face au magasin et les vérifications
-│   ├── shot.rs                                  le mode capture de la fenêtre (--shot) : ses arguments, lus et vérifiés sans écran
 │   ├── silk.rs                                  la sérigraphie gravée : traits reliés, régions coupées le long du bord
 │   ├── simulate.rs                              la passe à blanc d'un programme G-code : durée, parcours, coupe la plus profonde et trouvailles en huit langues
 │   ├── toolpath.rs                              le parcours de l'outil d'un programme pour l'image : rapide, plongée et coupe par profondeur
-│   ├── viewport.rs                              zoom et déplacement de l'image, en simples nombres
+│   ├── voronoi.rs                               la stratégie de Voronoï : un parcours au milieu d'un espace
 │   └── window.rs                                l'état de la fenêtre sans écran : couche, paramètres, trajets, export et état
 ├── tests/
 │   ├── fuzz.rs                                  tests à graine fixe : fichiers abîmés, coupures et nombres étranges
@@ -216,6 +216,8 @@ EH3D-ISOCAM/
 │   ├── cli_reading.rs                           tests de lecture des fichiers : la limite de taille, le texte non UTF-8, les avis par code
 │   ├── crib.rs                                  tests des outils pris dans le magasin
 │   ├── dxf_arcs.rs                              tests du dessin DXF avec arcs
+│   ├── hpgl_arcs.rs                             tests des arcs dans le tracé
+│   ├── voronoi.rs                               tests de la stratégie de Voronoï
 │   ├── curve_paths.rs                           tests des arcs ajustés aux parcours
 │   ├── depth_and_levelling.rs                   tests des passes de profondeur et de la coupe selon une carte des hauteurs
 │   ├── excellon_format.rs                       tests du format 2.4 des coordonnées d'un fichier de perçage
@@ -256,7 +258,7 @@ EH3D-ISOCAM/
 └── CONTRIBUTING.md CODE_OF_CONDUCT.md LICENSE   contribuer, code de conduite et licence
 ```
 
-**Le projet de la suite.** Un fichier `.eh3d` contient une branche par programme. `project info FICHIER.eh3d` montre les couches du travail (la branche `manufacturing/`, un paquet `.eh3dproj`) et les programmes gardés dans le projet ; `project isolate FICHIER.eh3d [--layer NOM] [--plt]` isole chaque couche de cuivre du travail (ou celle nommée), avec les mêmes options et les mêmes refus que `isolate`, et garde le programme uniquement dans la branche `isocam/`, avec une copie de la couche et le contenu de la branche d'où elle vient. Si le travail change ensuite, `project info` signale que les programmes sont périmés et se termine avec 2. Dans la fenêtre, un `.eh3d` déposé ouvre les couches de cuivre de son travail (choisies dans une liste) et le programme est enregistré dans le projet. Quand l'enregistrement retirerait une signature du projet ou de sa branche, la fenêtre demande d'abord et n'écrit rien sans accord. La fenêtre n'écrit pas par-dessus un projet qu'un autre programme a enregistré depuis qu'il y a été ouvert ou enregistré, même s'il l'a été pendant qu'une question attendait : elle le dit et propose de relire le projet (avec la même couche si le travail l'a encore), d'en enregistrer une copie sous un autre nom avec le programme, ou de fermer. La commande `project isolate` le vérifie aussi : si un autre programme enregistre le projet pendant la préparation des programmes, rien n'est écrit par-dessus.
+**Le projet de la suite.** Un fichier `.eh3d` contient une branche par programme. `project info FICHIER.eh3d` montre les couches du travail (la branche `manufacturing/`, un paquet `.eh3dproj`) et les programmes gardés dans le projet ; `project isolate FICHIER.eh3d [--layer NOM] [--plt]` isole chaque couche de cuivre du travail (ou celle nommée), avec les mêmes options et les mêmes refus que `isolate`, et garde le programme uniquement dans la branche `isocam/`, avec une copie de la couche et le contenu de la branche d'où elle vient. Si le travail change ensuite, `project info` signale que les programmes sont périmés et se termine avec 1. Dans la fenêtre, un `.eh3d` déposé ouvre les couches de cuivre de son travail (choisies dans une liste) et le programme est enregistré dans le projet. Quand l'enregistrement retirerait une signature du projet ou de sa branche, la fenêtre demande d'abord et n'écrit rien sans accord. La fenêtre n'écrit pas par-dessus un projet qu'un autre programme a enregistré depuis qu'il y a été ouvert ou enregistré, même s'il l'a été pendant qu'une question attendait : elle le dit et propose de relire le projet (avec la même couche si le travail l'a encore), d'en enregistrer une copie sous un autre nom avec le programme, ou de fermer. La commande `project isolate` le vérifie aussi : si un autre programme enregistre le projet pendant la préparation des programmes, rien n'est écrit par-dessus.
 
 ## ⚙️ Configuration
 
@@ -280,7 +282,7 @@ Pour prendre une capture de la fenêtre sans l'ouvrir à la main, lancez-la avec
 
 ## 🧪 Tests
 
-La suite compte 656 tests (`cargo test`, exécutés sous Windows et Linux dans le CI). Ils vérifient les cas normaux, les cas limites et les entrées abîmées : fichiers vides, bruit et fichiers coupés ne font jamais paniquer. Le CI exécute aussi `cargo fmt --check`, `cargo clippy` avec les avertissements comme erreurs et `python -I tools/ci_validate.py`.
+La suite compte 648 tests (`cargo test`, exécutés sous Windows et Linux dans le CI). Ils vérifient les cas normaux, les cas limites et les entrées abîmées : fichiers vides, bruit et fichiers coupés ne font jamais paniquer. Le CI exécute aussi `cargo fmt --check`, `cargo clippy` avec les avertissements comme erreurs et `python -I tools/ci_validate.py`.
 
 ## 🏗️ Compilation et publication
 
@@ -304,7 +306,6 @@ EH3D-ISOCAM/
 ├── src/
 │   ├── arcs.rs                                  arcs ajustés à des suites de petits déplacements, avec tolérance
 │   ├── board.rs                                 les étapes que la ligne de commande et la fenêtre partagent
-│   ├── browse.rs                                la liste des fichiers de la fenêtre d'ouverture d'un fichier
 │   ├── clearing.rs                              le dégagement d'une zone par anneaux, dans l'ordre voulu et à l'intérieur de la zone
 │   ├── config.rs                                toutes les valeurs réglables, depuis un fichier de réglages
 │   ├── corners.rs                               les coins du contour arrondis et ses petites découpes omises
@@ -325,11 +326,10 @@ EH3D-ISOCAM/
 │   ├── main.rs                                  la ligne de commande
 │   ├── preview.rs                               les passes dessinées en SVG ou en texte
 │   ├── report.rs                                le rapport avant le travail, les outils face au magasin et les vérifications
-│   ├── shot.rs                                  le mode capture de la fenêtre (--shot) : ses arguments, lus et vérifiés sans écran
 │   ├── silk.rs                                  la sérigraphie gravée : traits reliés, régions coupées le long du bord
 │   ├── simulate.rs                              la passe à blanc d'un programme G-code : durée, parcours, coupe la plus profonde et trouvailles en huit langues
 │   ├── toolpath.rs                              le parcours de l'outil d'un programme pour l'image : rapide, plongée et coupe par profondeur
-│   ├── viewport.rs                              zoom et déplacement de l'image, en simples nombres
+│   ├── voronoi.rs                               la stratégie de Voronoï : un parcours au milieu d'un espace
 │   └── window.rs                                l'état de la fenêtre sans écran : couche, paramètres, trajets, export et état
 ├── tests/
 │   ├── fuzz.rs                                  tests à graine fixe : fichiers abîmés, coupures et nombres étranges
@@ -338,6 +338,8 @@ EH3D-ISOCAM/
 │   ├── cli_reading.rs                           tests de lecture des fichiers : la limite de taille, le texte non UTF-8, les avis par code
 │   ├── crib.rs                                  tests des outils pris dans le magasin
 │   ├── dxf_arcs.rs                              tests du dessin DXF avec arcs
+│   ├── hpgl_arcs.rs                             tests des arcs dans le tracé
+│   ├── voronoi.rs                               tests de la stratégie de Voronoï
 │   ├── curve_paths.rs                           tests des arcs ajustés aux parcours
 │   ├── depth_and_levelling.rs                   tests des passes de profondeur et de la coupe selon une carte des hauteurs
 │   ├── excellon_format.rs                       tests du format 2.4 des coordonnées d'un fichier de perçage
@@ -386,7 +388,7 @@ EH3D-ISOCAM/
 
 * La fenêtre n'a pas été vue sur un écran ; elle utilise les réglages par défaut en dehors des paramètres qu'elle montre, et ne couvre pas les commandes `check`, `drc`, `info`, `preview` et `rubout-area` : elles restent en ligne de commande.
 * Il n'a été essayé ni sur une machine ni avec une collection de fichiers réels, et n'a eu aucune revue indépendante.
-* Les trajets sont exacts à une demi-cellule près, pas à la courbe elle-même ; il n'y a pas de stratégie Voronoï, les arcs ne sont pas ajustés, par choix (une courbe est faite de nombreux petits mouvements), un trajet forcé laisse un outil plus large que l'espace toucher le cuivre des deux côtés, la correction par points de référence déplace les trajets mais garde la taille du décalage de l'outil, l'échelle se fait par rapport au centre de la carte, il n'y a pas de couche de sérigraphie, et aucune carte n'a été fraisée avec ces trajets.
+* Les trajets sont exacts à une demi-cellule près, pas à la courbe elle-même ; la stratégie de Voronoï n'a été essayée que sur des pistes synthétiques, un trajet forcé laisse un outil plus large que l'espace toucher le cuivre des deux côtés, la correction par points de référence déplace les trajets mais garde la taille du décalage de l'outil, l'échelle se fait par rapport au centre de la carte, il n'y a pas de couche de sérigraphie, et aucune carte n'a été fraisée avec ces trajets.
 * Le masque de soudure suit les pastilles telles qu'elles sont dessinées (chaque flash, formes d'une macro ou d'une ouverture de bloc comprises) ; les pistes restent couvertes et une marge négative ne rétrécit pas une région.
 * Le retrait du cuivre restant se fait par anneaux d'un outil plus large à distance du cuivre : les endroits plus étroits que cet outil gardent leur cuivre, et il ne suit pas le bord de la carte.
 * Les tronçons omis pour un outil plus fin sont décidés sur une grille avec deux cellules de marge ; on préfère couper un tronçon deux fois que le laisser non coupé.
@@ -397,7 +399,7 @@ EH3D-ISOCAM/
 **Ensuite**
 
 * Voir la fenêtre sur un écran et y apporter les vérifications de la ligne de commande (`check`, `drc`, l'aperçu).
-* La stratégie Voronoï ; comparer la correction par points de référence à des mesures d'une caméra.
+* Comparer la stratégie de Voronoï et la correction par points de référence à des cartes fraisées et à des mesures d'une caméra.
 * Couches de sérigraphie.
 * Comparer les trajets avec des cartes réellement fraisées et l'essayer avec des fichiers réels et avec les autres programmes de la suite.
 

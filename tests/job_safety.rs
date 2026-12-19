@@ -354,7 +354,7 @@ fn the_dry_run_applies_the_limits_of_the_machine() {
         .current_dir(root())
         .output()
         .unwrap();
-    assert_eq!(out.status.code(), Some(64));
+    assert_eq!(out.status.code(), Some(2));
     let _ = std::fs::remove_dir_all(&d);
 }
 

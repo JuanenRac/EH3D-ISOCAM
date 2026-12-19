@@ -163,7 +163,7 @@ fn the_checks_of_a_layer_count_the_places_where_the_tool_does_not_fit() {
 }
 
 #[test]
-fn the_command_tells_the_report_and_ends_with_2_when_there_is_something_to_look_at() {
+fn the_command_tells_the_report_and_ends_with_1_when_there_is_something_to_look_at() {
     let (code, out, err) = run(&[
         "report",
         "examples/sample.gtl",
@@ -181,7 +181,7 @@ fn the_command_tells_the_report_and_ends_with_2_when_there_is_something_to_look_
         "--fine-tool-mm",
         "0.15",
     ]);
-    assert_eq!(code, 2, "{err}");
+    assert_eq!(code, 1, "{err}");
     assert!(
         out.contains("the crib has no tool that cuts that width"),
         "{out}"
@@ -189,7 +189,7 @@ fn the_command_tells_the_report_and_ends_with_2_when_there_is_something_to_look_
     assert!(err.contains("verification not passed: 1 findings"), "{err}");
     // a missing layer is a failure of the work and a missing argument is a wrong use
     assert_eq!(run(&["report", "examples/no_such.gtl"]).0, 1);
-    assert_eq!(run(&["report"]).0, 64);
+    assert_eq!(run(&["report"]).0, 2);
     // the language of the system tells the report
     let es = Command::new(BIN)
         .args(["report", "examples/sample.gtl"])

@@ -36,8 +36,18 @@ pub fn check_range(plot: &str) -> Result<(), String> {
 /// The same for a plot written with `units_per_mm` units to the millimetre (`hpgl_units_per_mm`).
 pub fn check_range_at(plot: &str, units_per_mm: f64) -> Result<(), String> {
     for (n, line) in plot.lines().enumerate() {
-        let Some(rest) = line.strip_prefix("PU").or_else(|| line.strip_prefix("PD")) else {
+        // the centre of an arc (`AA`) is a coordinate too; its angle is not
+        let arc = line.strip_prefix("AA");
+        let Some(rest) = line
+            .strip_prefix("PU")
+            .or_else(|| line.strip_prefix("PD"))
+            .or(arc)
+        else {
             continue;
+        };
+        let rest = match arc {
+            Some(_) => rest.split(',').take(2).collect::<Vec<_>>().join(","),
+            None => rest.to_string(),
         };
         for number in rest
             .split(|c: char| !(c.is_ascii_digit() || c == '-'))
@@ -86,6 +96,8 @@ pub struct PlotOptions {
     pub origin: Option<(f64, f64)>,
     /// Units of the plot to the millimetre (`hpgl_units_per_mm`, 40 by default).
     pub units_per_mm: f64,
+    /// How far, in mm, an arc written as `AA` may be from the straight pieces it replaces (`hpgl_arc_fit_tolerance_mm`); 0 (the default) writes every piece straight.
+    pub arc_tolerance_mm: f64,
 }
 
 impl Default for PlotOptions {
@@ -95,8 +107,75 @@ impl Default for PlotOptions {
             pen_of_pass: Vec::new(),
             origin: None,
             units_per_mm: UNITS_PER_MM,
+            arc_tolerance_mm: 0.0,
         }
     }
+}
+
+/// The angle in degrees that an `AA` arc turns from `from` to `to` round `centre`, positive counter-clockwise, in (-360, 360).
+fn sweep_deg(centre: (f64, f64), from: (f64, f64), to: (f64, f64), ccw: bool) -> f64 {
+    let a = (from.1 - centre.1).atan2(from.0 - centre.0).to_degrees();
+    let b = (to.1 - centre.1).atan2(to.0 - centre.0).to_degrees();
+    if ccw {
+        (b - a).rem_euclid(360.0)
+    } else {
+        -((a - b).rem_euclid(360.0))
+    }
+}
+
+/// The text of one cut with arcs: `PU` to the start, then `PD` with the straight runs and `AA` (centre and angle) for every arc. The coordinates are moved by `(dx, dy)`.
+fn cut_with_arcs(
+    cut: &crate::order::Cut,
+    (dx, dy): (f64, f64),
+    per_mm: f64,
+    tol_mm: f64,
+) -> String {
+    let mut pts = cut.pts.clone();
+    if cut.closed {
+        pts.push(pts[0]);
+    }
+    let segs = crate::arcs::fit(&pts, tol_mm);
+    let mut s = format!(
+        "PU{},{};\n",
+        units(pts[0].0 + dx, per_mm),
+        units(pts[0].1 + dy, per_mm)
+    );
+    let mut at = pts[0];
+    let mut run: Vec<String> = Vec::new();
+    let mut down = false;
+    for seg in &segs {
+        match *seg {
+            crate::arcs::Seg::Line(to) => {
+                run.push(format!(
+                    "{},{}",
+                    units(to.0 + dx, per_mm),
+                    units(to.1 + dy, per_mm)
+                ));
+            }
+            crate::arcs::Seg::Arc { to, centre, ccw } => {
+                if !run.is_empty() {
+                    s.push_str(&format!("PD{};\n", run.join(",")));
+                    run.clear();
+                    down = true;
+                }
+                if !down {
+                    s.push_str("PD;\n");
+                    down = true;
+                }
+                s.push_str(&format!(
+                    "AA{},{},{:.3};\n",
+                    units(centre.0 + dx, per_mm),
+                    units(centre.1 + dy, per_mm),
+                    sweep_deg(centre, at, to, ccw)
+                ));
+            }
+        }
+        at = seg.end();
+    }
+    if !run.is_empty() {
+        s.push_str(&format!("PD{};\n", run.join(",")));
+    }
+    s
 }
 
 /// The passes as HP-GL with the paths in the order of `order`, the pens of `pens` and the changes of `opts`.
@@ -138,6 +217,14 @@ pub fn write_opts(
     if !(per_mm.is_finite() && per_mm > 0.0) {
         return Err("the units of the plot to the millimetre must be above 0".into());
     }
+    if !crate::arcs::tolerance_ok(opts.arc_tolerance_mm) {
+        return Err(format!(
+            "hpgl_arc_fit_tolerance_mm is {}: it must be 0 or from {} to {}",
+            opts.arc_tolerance_mm,
+            crate::arcs::MIN_TOLERANCE_MM,
+            crate::arcs::MAX_TOLERANCE_MM
+        ));
+    }
     let (min_x, min_y) = opts.origin.unwrap_or((min_x, min_y));
     let (dx, dy) = if opts.keep_negative {
         (0.0, 0.0)
@@ -160,6 +247,10 @@ pub fn write_opts(
             s.push_str(&format!("SP{pen};\n"));
         }
         for cut in &cuts {
+            if opts.arc_tolerance_mm > 0.0 {
+                s.push_str(&cut_with_arcs(cut, (dx, dy), per_mm, opts.arc_tolerance_mm));
+                continue;
+            }
             s.push_str(&format!(
                 "PU{},{};\nPD",
                 units(cut.pts[0].0 + dx, per_mm),

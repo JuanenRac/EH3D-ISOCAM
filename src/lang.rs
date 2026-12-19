@@ -5,90 +5,7 @@
 // =============================================================================
 //! The words of the window in the eight languages of the repository (English, Spanish, German, French, Italian, Japanese, Chinese and Portuguese of Portugal).
 
-/// The languages of the window, in the order the lists of words below follow.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Lang {
-    En,
-    Es,
-    De,
-    Fr,
-    It,
-    Ja,
-    Zh,
-    Pt,
-}
-
-impl Lang {
-    pub const ALL: [Lang; 8] = [
-        Lang::En,
-        Lang::Es,
-        Lang::De,
-        Lang::Fr,
-        Lang::It,
-        Lang::Ja,
-        Lang::Zh,
-        Lang::Pt,
-    ];
-
-    /// The two letters of the language (`en`, `es`, `de`, `fr`, `it`, `ja`, `zh`, `pt`).
-    pub fn code(self) -> &'static str {
-        match self {
-            Lang::En => "en",
-            Lang::Es => "es",
-            Lang::De => "de",
-            Lang::Fr => "fr",
-            Lang::It => "it",
-            Lang::Ja => "ja",
-            Lang::Zh => "zh",
-            Lang::Pt => "pt",
-        }
-    }
-
-    /// The name of the language in the language itself.
-    pub fn name(self) -> &'static str {
-        match self {
-            Lang::En => "English",
-            Lang::Es => "Español",
-            Lang::De => "Deutsch",
-            Lang::Fr => "Français",
-            Lang::It => "Italiano",
-            Lang::Ja => "日本語",
-            Lang::Zh => "中文",
-            Lang::Pt => "Português",
-        }
-    }
-
-    /// The language of a code such as `es`, `es_ES.UTF-8` or `pt-PT`.
-    pub fn from_code(code: &str) -> Option<Lang> {
-        let two: String = code
-            .chars()
-            .take(2)
-            .collect::<String>()
-            .to_ascii_lowercase();
-        Lang::ALL.into_iter().find(|l| l.code() == two)
-    }
-
-    /// The language of the person from the variables of the system; English when it is none of the eight.
-    pub fn from_env() -> Lang {
-        for var in ["LC_ALL", "LC_MESSAGES", "LANG"] {
-            if let Ok(v) = std::env::var(var) {
-                if !v.is_empty() {
-                    return Lang::from_code(&v).unwrap_or(Lang::En);
-                }
-            }
-        }
-        Lang::En
-    }
-}
-
-/// Puts the values in the places `{0}`, `{1}`... of a text.
-pub fn fill(template: &str, values: &[&str]) -> String {
-    let mut out = template.to_string();
-    for (k, v) in values.iter().enumerate() {
-        out = out.replace(&format!("{{{k}}}"), v);
-    }
-    out
-}
+pub use eh3d_i18n::{fill, Lang};
 
 /// Every word and sentence of the window.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -216,6 +133,9 @@ pub enum Msg {
     NoteCornersLimited,
     NoteCutoutsDropped,
     ArcFit,
+    Voronoi,
+    VoronoiGap,
+    PlotArcFit,
     ReportJob,
     ReportTools,
     ReportHand,
@@ -245,7 +165,7 @@ pub enum Msg {
 }
 
 impl Msg {
-    pub const ALL: [Msg; 149] = [
+    pub const ALL: [Msg; 152] = [
         Msg::Open,
         Msg::Export,
         Msg::Compute,
@@ -369,6 +289,9 @@ impl Msg {
         Msg::NoteCornersLimited,
         Msg::NoteCutoutsDropped,
         Msg::ArcFit,
+        Msg::Voronoi,
+        Msg::VoronoiGap,
+        Msg::PlotArcFit,
         Msg::ReportJob,
         Msg::ReportTools,
         Msg::ReportHand,
@@ -1629,6 +1552,36 @@ impl Msg {
                 "円弧の当てはめ誤差 (mm、0 = 直線のみ)",
                 "圆弧拟合误差（mm，0 = 仅直线段）",
                 "Ajustar arcos a (mm, 0 = troços retos)",
+            ],
+            Msg::Voronoi => [
+                "Voronoi paths between the copper (yes/no)",
+                "Trazados Voronoi entre el cobre (yes/no)",
+                "Voronoi-Pfade zwischen dem Kupfer (yes/no)",
+                "Chemins de Voronoï entre le cuivre (yes/no)",
+                "Percorsi Voronoi tra il rame (yes/no)",
+                "銅箔の間のボロノイ経路 (yes/no)",
+                "铜箔之间的 Voronoi 路径 (yes/no)",
+                "Percursos de Voronoi entre o cobre (yes/no)",
+            ],
+            Msg::VoronoiGap => [
+                "Widest gap for Voronoi paths (mm)",
+                "Hueco más ancho para trazados Voronoi (mm)",
+                "Breiteste Lücke für Voronoi-Pfade (mm)",
+                "Espace le plus large pour les chemins de Voronoï (mm)",
+                "Spazio più largo per i percorsi Voronoi (mm)",
+                "ボロノイ経路の最大ギャップ (mm)",
+                "Voronoi 路径的最大间隙（mm）",
+                "Espaço mais largo para percursos de Voronoi (mm)",
+            ],
+            Msg::PlotArcFit => [
+                "Fit arcs in the plot within (mm, 0 = straight pieces)",
+                "Ajustar arcos en el plot a (mm, 0 = tramos rectos)",
+                "Bögen im Plot anpassen innerhalb (mm, 0 = gerade Stücke)",
+                "Ajuster des arcs dans le tracé à (mm, 0 = segments droits)",
+                "Adatta archi nel plot entro (mm, 0 = tratti rettilinei)",
+                "プロットの円弧の当てはめ誤差 (mm、0 = 直線のみ)",
+                "绘图中的圆弧拟合误差（mm，0 = 仅直线段）",
+                "Ajustar arcos no plot a (mm, 0 = troços retos)",
             ],
             Msg::ReportJob => [
                 "Job: {0} passes, {1} paths, {2} of cut",

@@ -54,19 +54,6 @@
           }
         },
         {
-          "name": "browse.rs",
-          "desc": {
-            "en": "the list of files of the window that opens a file",
-            "es": "la lista de ficheros de la ventana que abre un fichero",
-            "de": "die Dateiliste des Fensters zum Öffnen einer Datei",
-            "fr": "la liste des fichiers de la fenêtre d'ouverture d'un fichier",
-            "it": "l'elenco dei file della finestra che apre un file",
-            "ja": "ファイルを開くウィンドウのファイル一覧",
-            "zh": "打开文件窗口的文件列表",
-            "pt": "a lista de ficheiros da janela que abre um ficheiro"
-          }
-        },
-        {
           "name": "clearing.rs",
           "desc": {
             "en": "clearing an area with rings, in the order asked for and cut inside the area",
@@ -327,19 +314,6 @@
           }
         },
         {
-          "name": "shot.rs",
-          "desc": {
-            "en": "the picture mode of the window (--shot): its arguments, read and checked without a screen",
-            "es": "el modo de captura de la ventana (--shot): sus argumentos, leídos y comprobados sin pantalla",
-            "de": "der Bildmodus des Fensters (--shot): seine Argumente, ohne Bildschirm gelesen und geprüft",
-            "fr": "le mode capture de la fenêtre (--shot) : ses arguments, lus et vérifiés sans écran",
-            "it": "la modalità immagine della finestra (--shot): i suoi argomenti, letti e verificati senza schermo",
-            "ja": "ウィンドウの画像モード（--shot）：画面なしで読み取り・検証される引数",
-            "zh": "窗口的截图模式（--shot）：无需屏幕即可读取和检查其参数",
-            "pt": "o modo de captura da janela (--shot): os seus argumentos, lidos e verificados sem ecrã"
-          }
-        },
-        {
           "name": "silk.rs",
           "desc": {
             "en": "the silkscreen layer engraved: strokes joined, regions cut round the edge",
@@ -379,16 +353,16 @@
           }
         },
         {
-          "name": "viewport.rs",
+          "name": "voronoi.rs",
           "desc": {
-            "en": "zoom and pan of the picture, in plain numbers",
-            "es": "zoom y desplazamiento de la imagen, en números simples",
-            "de": "Zoom und Verschiebung des Bildes, in einfachen Zahlen",
-            "fr": "zoom et déplacement de l'image, en simples nombres",
-            "it": "zoom e spostamento dell'immagine, in semplici numeri",
-            "ja": "画像の拡大縮小と移動（単純な数値）",
-            "zh": "图像的缩放和平移（纯数值）",
-            "pt": "zoom e deslocamento da imagem, em números simples"
+            "en": "the Voronoi strategy: a path along the middle of a gap",
+            "es": "la estrategia Voronoi: un recorrido por el medio de un hueco",
+            "de": "die Voronoi-Strategie: ein Pfad in der Mitte einer Lücke",
+            "fr": "la stratégie de Voronoï : un parcours au milieu d'un espace",
+            "it": "la strategia Voronoi: un percorso al centro di uno spazio",
+            "ja": "ボロノイ方式：すき間の中央を通る経路",
+            "zh": "Voronoi 策略：沿间隙正中的路径",
+            "pt": "a estratégia Voronoi: um percurso a meio de um espaço"
           }
         },
         {
@@ -487,6 +461,32 @@
             "ja": "円弧付き DXF 図面のテスト",
             "zh": "带圆弧的 DXF 图纸的测试",
             "pt": "testes do desenho DXF com arcos"
+          }
+        },
+        {
+          "name": "hpgl_arcs.rs",
+          "desc": {
+            "en": "tests of the arcs in the plot",
+            "es": "pruebas de los arcos en el trazado",
+            "de": "Tests der Bögen im Plot",
+            "fr": "tests des arcs dans le tracé",
+            "it": "test degli archi nel tracciato",
+            "ja": "プロットの円弧のテスト",
+            "zh": "绘图圆弧的测试",
+            "pt": "testes dos arcos no traçado"
+          }
+        },
+        {
+          "name": "voronoi.rs",
+          "desc": {
+            "en": "tests of the Voronoi strategy",
+            "es": "pruebas de la estrategia Voronoi",
+            "de": "Tests der Voronoi-Strategie",
+            "fr": "tests de la stratégie de Voronoï",
+            "it": "test della strategia Voronoi",
+            "ja": "ボロノイ方式のテスト",
+            "zh": "Voronoi 策略的测试",
+            "pt": "testes da estratégia Voronoi"
           }
         },
         {

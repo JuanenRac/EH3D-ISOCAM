@@ -59,10 +59,10 @@ const HELP: &str = "eh3d-isocam: isolation milling of copper from a Gerber layer
   eh3d-isocam mask COPPER.gtl OUT.gts [--mask-layer F.gts]  the openings of the solder mask, from the mask layer or from the pads of the copper
   eh3d-isocam rubout-area OUT.nc|OUT.plt|OUT.dxf [LAYER.gtl] --area X0,Y0,X1,Y1|--contour FILE  parallel lines of a tool (or, with --rubout-style rings, closed rings) that clear an area or fill closed paths, cut to the copper of LAYER when it is given (lines only)
   eh3d-isocam silk LAYER.gto OUT.nc|OUT.dxf      the silkscreen layer engraved (silk_tool_mm, silk_depth_mm): strokes joined end to end, regions cut round the edge, with a warning that it is cut and not printed
-  eh3d-isocam report LAYER.gtl                   what to look at before the job: its passes, tools set against the crib table (crib_file), arcs, time, the dry run and the checks; ends with 2 when there is something to look at
+  eh3d-isocam report LAYER.gtl                   what to look at before the job: its passes, tools set against the crib table (crib_file), arcs, time, the dry run and the checks; ends with 1 when there is something to look at
   eh3d-isocam kind FILE...                       say what kind of file each one is (Gerber, old-style Gerber, Excellon, HP-GL, DXF)
   eh3d-isocam simulate PROGRAM.nc                a dry run of a G-code program: its time, the box it moves in, the deepest cut and what is wrong with it (the machine limits of the settings apply)
-  eh3d-isocam project info FILE.eh3d             the copper layers of the job of a project, the programs kept in it and whether they are out of date (then it ends with 2)
+  eh3d-isocam project info FILE.eh3d             the copper layers of the job of a project, the programs kept in it and whether they are out of date (then it ends with 1)
   eh3d-isocam project isolate FILE.eh3d [--layer NAME] [--plt] [options of isolate]   a program for each copper layer of the job (or the one named), kept in the branch isocam/ of the project
   eh3d-isocam config                             every setting with its default, as a configuration file
   eh3d-isocam server status [--config FILE]      the link to the EH3D server (the keys server_address, server_token, server_machine, server_timeout_s, server_retries, server_mdns and server_max_answer_mib of the configuration file) and what the server answers
@@ -83,11 +83,11 @@ is not UTF-8 is read as Latin-1 with a warning, and the notices of the Gerber re
 isolate --net X,Y isolates only the net that holds the point (up to half a millimetre from its copper) with the tool of net_tool_mm. route puts bridges on the cut with tab_count,
 tab_width_mm and tab_min_length_mm; tab_corner_clearance_mm moves a bridge off a corner. outline_corner_radius_mm (0 = sharp) rounds the corners of the cut and outline_min_cutout_mm leaves out the small cutouts of the outline; route refuses a cut that leaves the table of the machine settings unless --force is given. With a conflict tolerance, check and isolate warn about the tracks and pads that are thin for it (tolerance_warning_margin_mm). The alignment
 holes are 2, 3 or 6, outside the board or in a special pattern (alignment_pattern, alignment_special_a_mm and alignment_special_b_mm).
-check, drc, report and simulate end with 2 when they find something, and also when they find nothing but could not look at part of the files (copper that is not drawn, a file
+check, drc, report and simulate end with 1 when they find something, and also when they find nothing but could not look at part of the files (copper that is not drawn, a file
 that may be cut short, slots left out of the holes, a program with no move): that is inconclusive, not a pass; --inconclusive-exit-zero yes (inconclusive_exit_zero) ends
 an inconclusive one with 0, and the output still says it.
 conflict_tolerance_scope = pads keeps the tolerance for the gaps beside a pad. A layer that is really a drill file, a plot or a drawing (and the other way round) is refused by name; kind says
-what a file is. hpgl_pen_map and hpgl_pen_speed_cm_s (0 = the machine's own) set the pens of a plot of holes and the speed of a plot. hpgl_isocam_style (on) writes a plot with a PA for each point and lines of about 75 columns, as the original program did.
+what a file is. hpgl_pen_map and hpgl_pen_speed_cm_s (0 = the machine's own) set the pens of a plot of holes and the speed of a plot. hpgl_isocam_style (on) writes a plot with a PA for each point and lines of about 75 columns, as the original program did. hpgl_arc_fit_tolerance_mm (0 = straight pieces) writes the runs of a plot of the isolation that lie on a circle as AA arcs. voronoi (no) lays one path along the middle of the gap between two pieces of copper instead of a path round each piece, along gaps no wider than voronoi_max_gap_mm.
 hpgl_shift_negative = no keeps the coordinates of the board in a plot, negative ones included, so that a plot and a drill file share one origin. isolate with plot_outline = yes and
 --outline FILE puts the cut round the outline (the tool of route_tool_mm) first in the plot, on hpgl_outline_pen (0 = the pen after the others), the isolation on hpgl_isolation_pen
 (0 = as usual). ncd_isocam_style = yes writes a drill file as the Bungard programs do (M48 and %, tools by number, a repeated coordinate left out, CR LF, M00), and ncd_digits fills
@@ -718,8 +718,20 @@ fn build_passes(
     let pl = s.plan()?;
     warn_thin(cli, &board.scene, &mut |m| eprintln!("warning: {m}"))?;
     let close = close_scoped(s, &board.scene, &pl)?;
-    let mut passes = plan_with_pads(&board.scene, &pl, s.around_pads())?;
     let mut unfixed = close.len();
+    let mut passes = if s.voronoi {
+        let v = eh3d_isocam::voronoi::passes(&board.scene, &pl, s.voronoi_max_gap_mm)?;
+        for n in &v.narrow {
+            eprintln!(
+                "warning: {}",
+                eh3d_isocam::voronoi::narrow_note(n, pl.finest_mm())
+            );
+        }
+        unfixed = v.narrow.len();
+        v.passes
+    } else {
+        plan_with_pads(&board.scene, &pl, s.around_pads())?
+    };
     if let Some(f) = s.forced() {
         let r = forced_passes(&board.scene, &pl, &f)?;
         for site in &r.forced {
@@ -1603,7 +1615,7 @@ fn main() -> ExitCode {
     }
 }
 
-/// The exit code of the convention of the suite for a run that ended badly: 64 when the command line was used wrongly (an unknown command, option or setting, or something it needs that is missing), 2 when a verification was not passed (`check`, `drc`, `report` and `simulate` with a finding or with a part that could not be checked) and 1 for a failure of the work itself.
+/// The exit code of the convention of the suite for a run that ended badly: 2 when the command line was used wrongly (an unknown command, option or setting, or something it needs that is missing) and 1 when a verification was not passed (`check`, `drc`, `report` and `simulate` with a finding or with a part that could not be checked) or the work itself failed.
 fn exit_code(message: &str) -> u8 {
     const USAGE: [&str; 6] = [
         "unknown command",
@@ -1613,10 +1625,9 @@ fn exit_code(message: &str) -> u8 {
         "(usage:",
         "(see help)",
     ];
-    if message.starts_with("verification not passed") {
+    if !message.starts_with("verification not passed") && USAGE.iter().any(|m| message.contains(m))
+    {
         2
-    } else if USAGE.iter().any(|m| message.contains(m)) {
-        64
     } else {
         1
     }

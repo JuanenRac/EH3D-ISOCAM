@@ -3,7 +3,7 @@
 // Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
 // GPL-3.0-or-later - see LICENSE
 // =============================================================================
-//! The exit codes of the convention of the suite on the command line: 0 for a run that went well, 1 for a failure of the work (a file that is not there), 64 for a wrong use.
+//! The exit codes of the convention of the suite on the command line: 0 for a run that went well, 1 for a verification that is not passed or a failure of the work (a file that is not there), 2 for a wrong use.
 
 use std::process::Command;
 
@@ -28,19 +28,19 @@ fn a_run_that_goes_well_ends_with_0() {
 }
 
 #[test]
-fn an_unknown_command_or_setting_ends_with_64() {
+fn an_unknown_command_or_setting_ends_with_2() {
     let (c, e) = code(&["frobnicate"]);
-    assert_eq!((c, e.contains("unknown command")), (64, true), "{e}");
+    assert_eq!((c, e.contains("unknown command")), (2, true), "{e}");
     let (c, e) = code(&["config", "--nonsense", "1"]);
-    assert_eq!(c, 64, "{e}");
+    assert_eq!(c, 2, "{e}");
 }
 
 #[test]
-fn what_a_command_needs_and_is_missing_ends_with_64() {
+fn what_a_command_needs_and_is_missing_ends_with_2() {
     let (c, e) = code(&["info", "--feed"]);
-    assert_eq!(c, 64, "{e}");
+    assert_eq!(c, 2, "{e}");
     let (c, e) = code(&["kind"]);
-    assert_eq!(c, 64, "{e}");
+    assert_eq!(c, 2, "{e}");
 }
 
 #[test]
@@ -86,7 +86,7 @@ fn a_verification_with_a_part_that_could_not_be_checked_is_not_a_pass() {
             vec![command, cut.as_str()],
         ] {
             let (c, out) = said(&args);
-            assert_eq!(c, 2, "{args:?}: {out}");
+            assert_eq!(c, 1, "{args:?}: {out}");
             assert!(out.contains("Inconclusive"), "{args:?}: {out}");
             assert!(
                 !out.contains("meets the rules")
@@ -106,11 +106,11 @@ fn a_verification_with_a_part_that_could_not_be_checked_is_not_a_pass() {
 }
 
 #[test]
-fn a_finding_ends_with_2_whatever_the_setting_says() {
+fn a_finding_ends_with_1_whatever_the_setting_says() {
     let close = written("close.gtl", CLOSE);
     for command in ["check", "drc", "report"] {
         let (c, out) = said(&[command, &close, "--inconclusive-exit-zero", "yes"]);
-        assert_eq!(c, 2, "{command}: {out}");
+        assert_eq!(c, 1, "{command}: {out}");
     }
 }
 
@@ -123,7 +123,7 @@ fn slots_that_are_left_out_of_the_holes_make_the_rules_inconclusive() {
         "M48\nMETRIC,TZ\nT01C0.8\n%\nT01\nX20.0Y20.0\nX22.0Y20.0G85X24.0Y20.0\nM30\n",
     );
     let (c, out) = said(&["drc", &layer, "--drills", &drills]);
-    assert_eq!(c, 2, "{out}");
+    assert_eq!(c, 1, "{out}");
     assert!(out.contains("slots"), "{out}");
     let (c, out) = said(&[
         "drc",
@@ -140,7 +140,7 @@ fn slots_that_are_left_out_of_the_holes_make_the_rules_inconclusive() {
 fn a_dry_run_of_a_program_with_no_move_is_not_a_pass() {
     let program = written("nomove.nc", "G21\nG90\nM2\n");
     let (c, out) = said(&["simulate", &program]);
-    assert_eq!(c, 2, "{out}");
+    assert_eq!(c, 1, "{out}");
     assert!(out.contains("Inconclusive"), "{out}");
     assert_eq!(
         said(&["simulate", &program, "--inconclusive-exit-zero", "yes"]).0,

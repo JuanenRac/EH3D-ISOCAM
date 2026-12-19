@@ -115,9 +115,6 @@
       ],
       "code": [
         "src/window.rs::pub struct Window",
-        "src/viewport.rs::pub struct Viewport",
-        "src/lang.rs::pub enum Lang",
-        "src/browse.rs::pub struct Browser",
         "src/gui.rs::pub fn run"
       ]
     },
@@ -145,7 +142,8 @@
       ],
       "code": [
         "Cargo.toml::eh3d-parser-gerber",
-        "Cargo.toml::eh3d-parser-excellon"
+        "Cargo.toml::eh3d-parser-excellon",
+        "Cargo.toml::eh3d-parser-hpgl"
       ]
     },
     {
