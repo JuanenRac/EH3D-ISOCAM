@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Changed
+
+- The README now starts with the name and e-mail of the author.
+
 ## [0.2.6] - The outline of a board given as a plot file is read by the reader shared by the suite, and a plot with a number that is not finite is refused
 
 - **The README of the eight languages counts the 648 tests that `cargo test` runs** (it said 672).
