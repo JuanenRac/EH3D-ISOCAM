@@ -36,7 +36,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | バージョン | `0.2.8` |
 | 成熟度 | 足場 |
-| テスト | 648 |
+| テスト | 656 |
 | 技術スタック | Rust |
 | 実機での動作 | 未試験：ここにあるものは機械で動かしたことがありません |
 
@@ -54,7 +54,7 @@ GPL-3.0-or-later - see LICENSE
 | ファイルと配置 | 🟡 | ドリルファイルと基板外形を読み書きし、基板を両面およびパネル用に配置し、位置合わせ穴を追加し、設計ルールを検出位置つきで確認します。コンピュータ上でテスト済みで、他のプログラムが書いたファイルや実機では試していません。 |
 | 強制アイソレーション・補正・マスク | 🟡 | 工具が入らない隙間に沿う強制経路、軽い経路、基準点によるスケールと補正、ソルダーマスクの開口部、単位とパスのプレビュー。生成したレイヤーと破損入力でコンピュータ上でテストしましたが、実際の基板や機械では試しておらず、補正はカメラの実測値と比較していません。 |
 | コマンドライン | 🟡 | `eh3d-isocam` はライブラリと同じ関数を実行して結果を表示します。エラーはメッセージと 0 以外の終了コードで返ります。 |
-| テスト | 🟡 | 648 件のテストが通ります（`cargo test`）。通常ケース、境界ケース、破損入力を含みます。固定シードによるテーブルの移動範囲を持つ Bungard 機のシミュレーション（障害の注入と復旧を含む）も含まれます。 |
+| テスト | 🟡 | 656 件のテストが通ります（`cargo test`）。通常ケース、境界ケース、破損入力を含みます。固定シードによるテーブルの移動範囲を持つ Bungard 機のシミュレーション（障害の注入と復旧を含む）も含まれます。 |
 | セキュリティ | 🟡 | 安全な Rust のみ（`forbid(unsafe_code)`）。受け取ったファイルでパニックせず、不正な値は理由付きのエラーになります。独立したレビューはありません。 |
 | ウィンドウ | 🟠 | 作成済み（egui、`--features gui`）：レイヤーを開くかドロップ、拡大縮小と移動、主なパラメーターの編集、書き出し。ロジックはテスト済みで、リリース版のプログラムが画像に描き出します（`--shot`）が、画面で実際に使った人はまだいません。 |
 | 実機 | 🔴 | 未試験：ここにあるものは機械で実行したことがありません。 |
@@ -78,6 +78,7 @@ GPL-3.0-or-later - see LICENSE
 * **ブリッジ、ネット、穴パターン、領域の除去** （`src/drill.rs`、`isolate`、`transform`、`problems`、`legacy`）：`route` は基板をシートに保持するブリッジを残せます（閉じた経路ごとに `tab_count`、初期値は0。残す材料の幅は `tab_width_mm`、ブリッジの間隔は `tab_min_length_mm`）。切削は各ブリッジの中心の手前、ブリッジ幅の半分と工具径の半分の位置で止まります。`isolate --net X,Y` は、点を含むネットだけを工具 `net_tool_mm` で絶縁します。`rubout-area OUT --area X0,Y0,X1,Y1` は、工具 `rubout_lines_tool_mm` の平行線（向きは `rubout_lines_direction`）を書き出して領域を除去します。位置合わせ穴は2、3、6個で、基板の外側、または `alignment_pattern = special` で中心まわりのパターン（ペアの間隔は `alignment_special_a_mm`、追加の4個は `alignment_special_b_mm`）に置けます。競合許容差を設定すると、`check` と `isolate` は、許容差の2倍に `tolerance_warning_margin_mm` を足した値より細い配線と長方形パッドを警告します。旧形式のGerberレイヤーの形式推定は、ファイルが示す単位と基板の大きさを使うようになり、アパーチャ一覧は1つのセルに両辺を書けます（`60x40`）。
 * **パッド専用の許容差、輪郭による塗りつぶし、ファイル種別、DXF とプロッタのペン** （`tolerance`、`fill`、`src/filetype.rs`、`src/dxf.rs`、`src/hpgl.rs`）：`conflict_tolerance_scope = pads`（既定は従来どおり `all`）にすると、競合許容差は隣にパッドがある隙間だけに適用され、細い銅の警告もパッドだけを見ます。`rubout-area OUT [LAYER.gtl] --contour FILE`（または `--area`）は、ファイルの閉じたパスを偶奇規則で塗りつぶし（内側のパスは穴）、`rubout_lines_tool_mm` の往復線を引きます。レイヤを渡すと線は銅に合わせて切り取られ、工具全体が銅の上にあり、さらに `rubout_fill_margin_mm` だけ内側になります。実は Excellon・HP-GL・DXF のファイルであるレイヤ（または Gerber レイヤであるドリルファイル）は名前を挙げて拒否され、`kind FILE...` は各ファイルの種類を答えます。`isolate` と `rubout-area` は `.dxf` なら DXF 図面を書きます。`drills IN OUT.plt` はドリルごとに 1 本のペンで穴をプロットし（`hpgl_pen_map = 1:2, 3:1`。指定のないドリルは空いている最小のペンを使います）、`hpgl_pen_speed_cm_s`（0 = 機械側の速度、既定）はあらゆるプロットにペン速度を書き込みます。 `hpgl_isocam_style`(オン)は、元のプログラムと同じ形式でプロットを書き出します。点ごとに `PA` を使い、約75桁ごとに CR LF で行を区切ります。オフにするとコンパクトな形式で書き出します。
 * **両面基板とシンプルなドリルファイル** (`src/hpgl.rs`, `src/drill.rs`, `src/filetype.rs`): `hpgl_shift_negative = no` はプロットに基板の座標（負の値を含む）をそのまま残し、プロットとドリルファイルが同じ原点を共有します。`isolate` に `plot_outline = yes` と `--outline ファイル` を与えると、外形のまわりのカット（`route_tool_mm` の工具）がプロットの先頭に `hpgl_outline_pen` のペンで入り、アイソレーションは `hpgl_isolation_pen` のペンになります。`--mirror vertical` は外形の中央を軸に穴を反転します。`ncd_isocam_style = yes` は Bungard のプログラムと同じ形でドリルファイルを書き（`M48` と `%`、工具は番号のみ、繰り返しの座標は省略、CR LF、`M00`）、`ncd_digits` は座標の前をゼロで埋めます。`M48` 行のないドリルファイルも Excellon として認識されます。 プロットを移動する場合、`hpgl_margin_mm` が1枚の基板の絶縁プロットと穴プロットに共通の移動量を決め、位置がずれないようにします。`spindle_wait_s` は G コードでスピンドル始動のたびに待機（`G4`）を書き込みます。
+* **ドリル工具リスト**（`src/drill_tools.rs`）：`--drill-tools ファイル`（または `drill_tools`）は、工具番号と位置だけのファイルなど、ドリルファイルが示さない直径を工具番号ごとに与えます。読み方は `drill_tools_units`、`drill_tools_skip_lines`、`drill_tools_max_lines`、`drill_tools_tool_column`、`drill_tools_diameter_column` で指定します。穴を開ける工具がリストにない場合、直径が 0 の場合、ファイルの直径と異なる場合はエラーになり、直径は推定しません。作成したファイルで確認しただけで、実際の穴あけはしていません。
 * **軽い経路、スケールと補正**（`optimize`、`fiducial`）：スパイクを取り除き、直線上の点（`optimize_tolerance_mm` 以内）を1つの動きにまとめます（どちらも既定で有効：0.01 mm と 0.02 mm、0 で無効）。作業全体を基板の中心を基準にスケール変更でき、基準点のペア（基板の中心からの相対座標で、マークがあるべき位置と実測位置）から相似変換（2組）またはアフィン近似（3組以上、最小二乗）を求めて、すべての経路と穴に適用します。スケールが1から大きく外れる場合やマークが合わない場合は拒否されます。
 * **ソルダーマスク**（`mask`）：開口部を Gerber レイヤーとして書き出します。設計のマスクレイヤーまたは銅のパッドから作り、それぞれ `mask_margin_mm` だけ広げます。配線は覆われたままです。マスクレイヤーがない場合は、すべてのフラッシュのすべての図形（マクロ、ブロックアパーチャ、ステップアンドリピートのコピー）を開口します。描画できないものがあるレイヤーは、`--force` がなければ `mask` が拒否します。
 * **単位とプレビュー**（`eh3d-raster`、`src/preview.rs`）：長さには `mm`、`mil`、`in` を付けられ、G-code はインチでも書き出せます。`preview` は銅の上にパスを SVG 図またはテキストで描きます。
@@ -182,6 +183,7 @@ options: --config FILE  --outline FILE  --drills FILE  --force  and every settin
 old-style Gerber (no format statement): --apertures FILE  --gerber-format 2.3  --gerber-zeros leading|trailing  --gerber-units inch|mm  --aperture-units mil|mm|inch
 drill and routing files: --excellon-format auto|2.4   (2.4 = two digits before the point, four after)
 drill files: --drill-format mils|inch-2.4-tz|inch-2.4-lz|metric-3.3-tz|metric-3.3-lz   (数値書式を宣言していないドリルファイルは、指定がなければ拒否されます)
+drill list: --drill-tools FILE   (diameters by tool number; keys drill_tools_units, _skip_lines, _max_lines, _tool_column, _diameter_column)
 tools from the crib: --crib FILE  --crib-fine N  --crib-coarse N  --crib-route N  --crib-fine-width-mm W   (N = the number of the tool in the table of eh3d-tools; 0 = keep the setting; W = the width the V-bit is to cut, the depth follows)
 machine limits: --machine-profile none|ccd-mtc|ccd2-mtc  --machine-x-mm N  --machine-y-mm N  --machine-margin-mm N  --machine-max-depth-mm N  --machine-max-rpm N   (0 = not checked)
 dry run of a program: eh3d-isocam simulate PROGRAM.nc [--rapid-mm-min N]   (time, box, deepest cut, findings with their lines; exit code 1 on any finding)
@@ -215,7 +217,7 @@ cargo run --release --features gui -- --shot screen.png examples/sample.gtl   # 
 
 ## 🧪 テスト
 
-テストは 648 件あります（`cargo test`、CI では Windows と Linux で実行）。通常ケース、境界ケース、破損入力を確認し、空のファイル、ゴミデータ、途中で切れたファイルでもパニックしません。CI は `cargo fmt --check`、警告をエラーにした `cargo clippy`、`python -I tools/ci_validate.py` も実行します。
+テストは 656 件あります（`cargo test`、CI では Windows と Linux で実行）。通常ケース、境界ケース、破損入力を確認し、空のファイル、ゴミデータ、途中で切れたファイルでもパニックしません。CI は `cargo fmt --check`、警告をエラーにした `cargo clippy`、`python -I tools/ci_validate.py` も実行します。
 
 ## 🏗️ ビルドとリリース
 
@@ -245,6 +247,7 @@ EH3D-ISOCAM/
 │   ├── crib.rs                                  工具庫の工具と、それぞれの切削幅
 │   ├── draw.rs                                  ウィンドウが描くもの：図形と領域の三角形
 │   ├── drill.rs                                 穴と基板外形の読み書き
+│   ├── drill_tools.rs                           ドリル工具リスト：工具番号ごとの直径
 │   ├── dxf.rs                                   パスを DXF 図面として出力
 │   ├── eh3dfile.rs                              .eh3d プロジェクト：ジョブの銅を読み、プログラムは自分のブランチに保存
 │   ├── filetype.rs                              入力ファイルの種類の判別
@@ -276,6 +279,7 @@ EH3D-ISOCAM/
 │   ├── voronoi.rs                               ボロノイ方式のテスト
 │   ├── curve_paths.rs                           経路に当てはめた円弧のテスト
 │   ├── depth_and_levelling.rs                   深さの段階と高さマップに沿った切削のテスト
+│   ├── drill_tools.rs                           ドリル工具リストのテスト
 │   ├── excellon_format.rs                       ドリルファイルの座標の 2.4 形式のテスト
 │   ├── files.rs                                 ドリル・外形ファイルのテスト
 │   ├── isocam.rs                                ライブラリとコマンドラインのテスト

@@ -167,6 +167,18 @@ pub fn read_drills_chosen(
     format: ExcellonFormat,
     chosen: Option<NumberFormat>,
 ) -> Result<Drills, String> {
+    read_drills_defining(text, forced, format, chosen, &[])
+}
+
+/// [`read_drills_chosen`] for a file whose diameters come from a list: the reader of the suite leaves out a hole whose tool is not defined, so each tool of `undefined` gets a
+/// definition that means nothing, and its holes are given back with a diameter of 0. The reader of the files in mils needs none and reads the file as it is.
+pub(crate) fn read_drills_defining(
+    text: &str,
+    forced: Option<eh3d_parser_excellon::Units>,
+    format: ExcellonFormat,
+    chosen: Option<NumberFormat>,
+    undefined: &[u32],
+) -> Result<Drills, String> {
     let two_four = format == ExcellonFormat::TwoFour;
     if !two_four && declares_whole_mils(text) {
         if let Ok(mils) = ncd::parse_as(text, None) {
@@ -181,9 +193,17 @@ pub fn read_drills_chosen(
     } else {
         (text, 0)
     };
+    // the definitions of the listed tools go after `M48`, or first; only the reader of the suite sees them, and their lines are not counted
+    let defined: String = undefined.iter().map(|t| format!("T{t}C1\n")).collect();
+    let at = text
+        .find("M48")
+        .and_then(|i| text[i..].find('\n').map(|end| i + end + 1))
+        .unwrap_or(0);
+    let listed = format!("{}{defined}{}", &text[..at], &text[at..]);
+    let added = undefined.len();
     let mut f = match forced {
-        Some(units) => eh3d_parser_excellon::parse_with_units(text, units),
-        None => eh3d_parser_excellon::parse(text),
+        Some(units) => eh3d_parser_excellon::parse_with_units(&listed, units),
+        None => eh3d_parser_excellon::parse(&listed),
     };
     if forced.is_none()
         && chosen.is_none()
@@ -200,6 +220,7 @@ pub fn read_drills_chosen(
         .map(|d| (d.line, d.message.clone()))
         .filter(|_| !two_four);
     if let Some((line, message)) = supposed {
+        let line = line.saturating_sub(added);
         let refused = || format!("{FORMAT_NEEDED}: line {line}: {message}");
         match chosen {
             None => return Err(refused()),
@@ -225,7 +246,7 @@ pub fn read_drills_chosen(
                     ));
                 }
                 f = eh3d_parser_excellon::parse_with_format(
-                    text,
+                    &listed,
                     &eh3d_parser_excellon::ExcellonDefaults {
                         default_format: Some((integer, decimal)),
                         default_zeros: Some(if trailing_left_out {
@@ -255,13 +276,13 @@ pub fn read_drills_chosen(
         if f.drills.is_empty() {
             return Err(format!(
                 "line {}: {}",
-                d.line.saturating_sub(shift),
+                d.line.saturating_sub(shift + added),
                 d.message
             ));
         }
         notes.push(format!(
             "line {}: {}",
-            d.line.saturating_sub(shift),
+            d.line.saturating_sub(shift + added),
             d.message
         ));
     }
@@ -306,6 +327,7 @@ pub fn read_drills_chosen(
             diameter_mm: f
                 .tools
                 .get(&h.tool)
+                .filter(|_| !undefined.contains(&h.tool))
                 .map_or(0.0, |t| units.to_mm(t.diameter)),
         })
         .collect();

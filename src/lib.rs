@@ -19,6 +19,7 @@ pub mod corners;
 pub mod crib;
 pub mod draw;
 pub mod drill;
+pub mod drill_tools;
 pub mod dxf;
 pub mod eh3dfile;
 pub mod filetype;

@@ -1,0 +1,139 @@
+// =============================================================================
+// EH3D-ISOCAM - tests/drill_tools.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
+//! The list of drill tools (`--drill-tools`, `drill_tools_*`): the diameters of a drill file that does not say them, never supposed. Every file here is made for the test.
+
+use eh3d_isocam::config::Settings;
+use eh3d_isocam::drill_tools::{read_drills, ToolList};
+use eh3d_isocam::filetype::{detect, FileKind};
+use eh3d_isocam::lang::Lang;
+use std::process::Command;
+
+/// A drill body with no header and no definitions, in whole mils.
+const BARE: &str = "T1\r\nX01000Y00500\r\nX01200Y00500\r\nT3\r\nX01400Y00900\r\nM00\r\n";
+
+fn tmp(name: &str, content: &str) -> String {
+    let path = format!("{}/{name}", env!("CARGO_TARGET_TMPDIR"));
+    std::fs::write(&path, content).unwrap();
+    path
+}
+
+fn settings(lines: &str) -> Settings {
+    Settings::parse(lines).unwrap()
+}
+
+fn listed(name: &str, list: &str, extra: &str) -> Settings {
+    let path = tmp(name, list);
+    settings(&format!(
+        "drill_tools = {path}\ndrill_format = mils\n{extra}"
+    ))
+}
+
+#[test]
+fn a_bare_drill_body_is_a_drill_file() {
+    assert_eq!(detect(BARE), FileKind::Excellon);
+    assert_eq!(detect("T1\nX1Y2\n"), FileKind::Unknown);
+    assert_eq!(detect("T1\nG01X1Y2\nM00\n"), FileKind::Unknown);
+}
+
+#[test]
+fn the_list_gives_the_diameters_by_tool_number() {
+    let s = listed("plain.txt", "T01 0.8\nT03,1.2\nT05 0\n", "");
+    let d = read_drills(BARE, None, &s, Lang::En).unwrap();
+    let got: Vec<(u8, f64)> = d.holes.iter().map(|h| (h.tool, h.diameter_mm)).collect();
+    assert_eq!(got, [(1, 0.8), (1, 0.8), (3, 1.2)]);
+}
+
+#[test]
+fn columns_lines_and_units_are_those_of_the_settings() {
+    // a heading to skip, words between the columns and a footer past the last line read
+    let s = listed(
+        "columns.txt",
+        "a heading 1 2\nDrill  1 =   32 mil  2 holes\nDrill  3 =   48 mil  1 holes\nDrill  1 = 99 mil\n",
+        "drill_tools_skip_lines = 1\ndrill_tools_max_lines = 2\ndrill_tools_tool_column = 2\ndrill_tools_diameter_column = 3\ndrill_tools_units = mil\n",
+    );
+    let d = read_drills(BARE, None, &s, Lang::En).unwrap();
+    assert!((d.holes[0].diameter_mm - 0.8128).abs() < 1e-9);
+    assert!((d.holes[2].diameter_mm - 1.2192).abs() < 1e-9);
+}
+
+#[test]
+fn no_diameter_is_ever_supposed() {
+    let fails = |name: &str, list: &str, part: &str| {
+        let e = read_drills(BARE, None, &listed(name, list, ""), Lang::En).unwrap_err();
+        assert!(e.contains(part), "{list}: {e}");
+    };
+    fails(
+        "missing.txt",
+        "1 0.8\n",
+        "tool 3 drills 1 holes and is not in",
+    );
+    fails("zero.txt", "1 0.8\n3 0\n", "diameter of 0");
+    fails("twice.txt", "1 0.8\n1 0.9\n3 1\n", "listed twice");
+    fails("range.txt", "1 0.8\n3 80\n", "out of range");
+    fails("comma.txt", "1 0,8\n3 1\n", "not a diameter");
+    fails("unit.txt", "1 0.8mm 12\n3 1\n", "not a diameter");
+    fails("none.txt", "1 = \n", "no diameter");
+    fails("empty.txt", "no tools here\n", "no tool was found");
+}
+
+#[test]
+fn a_drill_file_with_its_own_diameters_must_agree() {
+    let file = "M48\nMETRIC,TZ\nT1C0.800\n%\nT1\nX1.0Y2.0\nM30\n";
+    let agrees = listed("agrees.txt", "1 0.8\n", "");
+    assert!(read_drills(file, None, &agrees, Lang::En).is_ok());
+    let differs = listed("differs.txt", "1 1.0\n", "");
+    let e = read_drills(file, None, &differs, Lang::Es).unwrap_err();
+    assert!(e.contains("lista de brocas"), "{e}");
+}
+
+#[test]
+fn a_tool_that_is_not_defined_is_read_in_a_declared_format_too() {
+    let file = "M48\nINCH,TZ\n%\nT1\nX010000Y005000\nM30\n";
+    let s = settings(&format!(
+        "drill_tools = {}\nexcellon_format = 2.4\n",
+        tmp("declared.txt", "1 0.6\n")
+    ));
+    let d = read_drills(file, None, &s, Lang::En).unwrap();
+    assert_eq!(d.holes.len(), 1);
+    assert!((d.holes[0].diameter_mm - 0.6).abs() < 1e-9);
+}
+
+#[test]
+fn the_settings_are_written_and_read_back_and_a_column_of_0_is_refused() {
+    let s = settings("drill_tools = a.txt\ndrill_tools_units = inch\ndrill_tools_skip_lines = 7\ndrill_tools_max_lines = 16\ndrill_tools_tool_column = 2\ndrill_tools_diameter_column = 3\n");
+    assert_eq!(Settings::parse(&s.to_text()).unwrap(), s);
+    assert!(Settings::parse("drill_tools_tool_column = 0\n").is_err());
+    assert!(ToolList::parse("", &s, Lang::En).is_err());
+}
+
+#[test]
+fn the_command_writes_the_diameters_and_refuses_a_list_that_does_not_fit() {
+    let input = tmp("job.drl", BARE);
+    let good = tmp("good.txt", "1 0.8\n3 1.2\n");
+    let short = tmp("short.txt", "1 0.8\n");
+    let out = format!("{}/written.ncd", env!("CARGO_TARGET_TMPDIR"));
+    let _ = std::fs::remove_file(&out);
+    let run = |list: &str| {
+        Command::new(env!("CARGO_BIN_EXE_eh3d-isocam"))
+            .args(["drills", &input, &out, "--drill-format", "mils"])
+            .args(["--drill-tools", list])
+            .env("LANG", "en")
+            .env_remove("LC_ALL")
+            .env_remove("LC_MESSAGES")
+            .output()
+            .expect("the program runs")
+    };
+    let refused = run(&short);
+    assert!(!refused.status.success());
+    assert!(!std::path::Path::new(&out).exists());
+    let done = run(&good);
+    assert!(done.status.success(), "{:?}", done);
+    let written = std::fs::read_to_string(&out).unwrap();
+    assert!(
+        written.contains("T1C0.0315") && written.contains("T3C0.0472"),
+        "{written}"
+    );
+}

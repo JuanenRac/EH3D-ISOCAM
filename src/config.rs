@@ -195,6 +195,18 @@ pub struct Settings {
     pub excellon_format: ExcellonFormat,
     /// How a drill file that does not declare its number format is read (`ask`, `mils`, `inch-2.4-tz`...); `ask` refuses it.
     pub drill_format: Option<NumberFormat>,
+    /// A list of the drill tools (`--drill-tools FILE`) that gives the diameters a drill file does not say; empty reads none.
+    pub drill_tools: String,
+    /// The units of the diameters of that list (`mm`, `mil` or `inch`); they do not depend on those of the drill file.
+    pub drill_tools_units: Unit,
+    /// The first lines of the list that are left out.
+    pub drill_tools_skip_lines: usize,
+    /// The most lines of the list that are read after them; 0 reads them all.
+    pub drill_tools_max_lines: usize,
+    /// The column of the list, from 1, that has the number of the tool (`1` or `T1`).
+    pub drill_tools_tool_column: usize,
+    /// The column of the list, from 1, where the diameter is looked for.
+    pub drill_tools_diameter_column: usize,
     /// A CSV table of the tool crib of EH3D-TOOL-MANAGER (`--crib FILE`); empty reads none. Only read when a tool of it is chosen.
     pub crib_file: String,
     /// The number of the crib tool that is the fine tool (replaces `fine_tool_mm`); 0 takes `fine_tool_mm`.
@@ -359,6 +371,12 @@ impl Default for Settings {
             ncd_digits: 0,
             excellon_format: ExcellonFormat::Auto,
             drill_format: None,
+            drill_tools: String::new(),
+            drill_tools_units: Unit::Mm,
+            drill_tools_skip_lines: 0,
+            drill_tools_max_lines: 0,
+            drill_tools_tool_column: 1,
+            drill_tools_diameter_column: 2,
             crib_file: String::new(),
             crib_fine: 0,
             crib_coarse: 0,
@@ -620,6 +638,32 @@ impl Settings {
                     format!("drill_format '{wrong}' is not ask, mils, inch-2.4-tz, inch-2.4-lz, metric-3.3-tz or metric-3.3-lz")
                 })?;
             }
+            "drill_tools" => {
+                if v.contains(['#', '\n', '\r']) {
+                    return Err(format!(
+                        "{key} '{}': a file name cannot hold # or a line break",
+                        v.trim()
+                    ));
+                }
+                self.drill_tools = v.trim().to_string();
+            }
+            "drill_tools_units" => self.drill_tools_units = Unit::parse(v)?,
+            "drill_tools_skip_lines" => self.drill_tools_skip_lines = count(key, v)?,
+            "drill_tools_max_lines" => self.drill_tools_max_lines = count(key, v)?,
+            "drill_tools_tool_column" | "drill_tools_diameter_column" => {
+                let n = count(key, v)?;
+                if !(1..=crate::drill_tools::MAX_COLUMN).contains(&n) {
+                    return Err(format!(
+                        "{key} '{v}': it must be a column from 1 to {}",
+                        crate::drill_tools::MAX_COLUMN
+                    ));
+                }
+                if key == "drill_tools_tool_column" {
+                    self.drill_tools_tool_column = n;
+                } else {
+                    self.drill_tools_diameter_column = n;
+                }
+            }
             "crib_file" => {
                 if v.contains(['#', '\n', '\r']) {
                     return Err(format!(
@@ -862,6 +906,15 @@ inconclusive_exit_zero = {}
             self.hpgl_arc_fit_tolerance_mm,
             b(self.voronoi),
             self.voronoi_max_gap_mm
+        ));
+        extra.push_str(&format!(
+            "drill_tools = {}\ndrill_tools_units = {}\ndrill_tools_skip_lines = {}\ndrill_tools_max_lines = {}\ndrill_tools_tool_column = {}\ndrill_tools_diameter_column = {}\n",
+            self.drill_tools,
+            self.drill_tools_units.name(),
+            self.drill_tools_skip_lines,
+            self.drill_tools_max_lines,
+            self.drill_tools_tool_column,
+            self.drill_tools_diameter_column
         ));
         for p in &self.fiducials {
             extra.push_str(&format!(

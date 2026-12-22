@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- **A list of the drills (`--drill-tools FILE`, `drill_tools`):** the diameters that a drill file does not say are taken by tool number from a text list, whose units, lines and columns are settings (`drill_tools_units`, `drill_tools_skip_lines`, `drill_tools_max_lines`, `drill_tools_tool_column`, `drill_tools_diameter_column`). A tool that drills and is not listed, a diameter of 0 or one that differs from the one of the file is an error, said in the eight languages: no diameter is supposed. A drill body with no header and no definitions is now recognised as a drill file. Tried on made-up files; nothing has been drilled.
+
 ## [0.2.8] - Current reader limits and checksum list
 
 - This release is built against EH3D-COMMON v0.5.0 and EH3D-CORE-LIBS v0.2.0.

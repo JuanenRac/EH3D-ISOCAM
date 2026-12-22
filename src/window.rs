@@ -1309,7 +1309,7 @@ impl Window {
     /// Opens a drill file (Excellon) and shows its holes. It is refused when it is not a drill file.
     pub fn open_drills(&mut self, path: &Path) -> bool {
         self.format_ask = None;
-        match board::read_drill_file(path, &self.base, self.drill_units.units()) {
+        match board::read_drill_file_in(path, &self.base, self.drill_units.units(), self.lang) {
             Ok(d) => {
                 let opened = Status::HolesOpened {
                     name: d.name.clone(),
@@ -1680,10 +1680,14 @@ impl Window {
         v.extend(self.marks_file.clone());
         v.extend(self.project.clone());
         v.extend(
-            [&self.base.heightmap_file, &self.base.crib_file]
-                .into_iter()
-                .filter(|p| !p.is_empty())
-                .map(PathBuf::from),
+            [
+                &self.base.heightmap_file,
+                &self.base.crib_file,
+                &self.base.drill_tools,
+            ]
+            .into_iter()
+            .filter(|p| !p.is_empty())
+            .map(PathBuf::from),
         );
         v
     }

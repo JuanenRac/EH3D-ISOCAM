@@ -66,6 +66,42 @@ fn is_tool_definition(line: &str) -> bool {
     })
 }
 
+/// Is `line` a position: `X`, `Y` or both, with a number each?
+fn is_position(line: &str) -> bool {
+    let number = |s: &str| {
+        let s = s.strip_prefix(['-', '+']).unwrap_or(s);
+        !s.is_empty()
+            && s.chars().all(|c| c.is_ascii_digit() || c == '.')
+            && s.chars().filter(|c| *c == '.').count() <= 1
+    };
+    match line.strip_prefix('X') {
+        Some(rest) => match rest.split_once('Y') {
+            Some((x, y)) => number(x) && number(y),
+            None => number(rest),
+        },
+        None => line.strip_prefix('Y').is_some_and(number),
+    }
+}
+
+/// Only tool selections, positions and the end of the program, with at least one of each.
+fn is_bare_drill_body(lines: &[&str]) -> bool {
+    let (mut tools, mut positions, mut ends) = (0, 0, 0);
+    for l in lines.iter().filter(|l| !l.is_empty()) {
+        if l.strip_prefix('T')
+            .is_some_and(|r| (1..=3).contains(&r.len()) && r.chars().all(|c| c.is_ascii_digit()))
+        {
+            tools += 1;
+        } else if is_position(l) {
+            positions += 1;
+        } else if matches!(*l, "M00" | "M0" | "M30") {
+            ends += 1;
+        } else {
+            return false;
+        }
+    }
+    tools > 0 && positions > 0 && ends > 0
+}
+
 /// The kind of a file, from its text. A file that cannot be told is `Unknown`.
 pub fn detect(text: &str) -> FileKind {
     let lines: Vec<&str> = text.lines().map(str::trim).collect();
@@ -121,6 +157,10 @@ pub fn detect(text: &str) -> FileKind {
         && bare_tools >= 1
         && lines.iter().any(|l| l.starts_with(['X', 'Y']))
     {
+        return FileKind::Excellon;
+    }
+    // a drill body with no header at all: tools by number alone, positions of whole lines and the end of the program
+    if stars == 0 && is_bare_drill_body(&lines) {
         return FileKind::Excellon;
     }
     // old-style Gerber: blocks that end in `*` and draw with D01, D02 or D03

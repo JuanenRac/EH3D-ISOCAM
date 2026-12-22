@@ -16,7 +16,7 @@ use eh3d_isocam::clearing::{fill_rings, Rings, Style as RuboutStyle};
 use eh3d_isocam::config::Settings;
 use eh3d_isocam::crib;
 use eh3d_isocam::drc;
-use eh3d_isocam::drill::{read_drills_chosen, read_outline, Outline};
+use eh3d_isocam::drill::{read_outline, Outline};
 use eh3d_isocam::dxf;
 use eh3d_isocam::eh3dfile;
 use eh3d_isocam::fiducial::apply_to_passes;
@@ -93,6 +93,8 @@ hpgl_shift_negative = no keeps the coordinates of the board in a plot, negative 
 (0 = as usual). ncd_isocam_style = yes writes a drill file as the Bungard programs do (M48 and %, tools by number, a repeated coordinate left out, CR LF, M00), and ncd_digits fills
 the coordinates with zeros in front (5 for whole mils in five digits).
 --drill-format mils|inch-2.4-tz|inch-2.4-lz|metric-3.3-tz|metric-3.3-lz (drill_format) is how a drill file that does not declare its number format is read; without it such a file is refused.
+--drill-tools FILE (drill_tools) is a list of the drills, one line for each tool, that gives the diameters a drill file does not say; drill_tools_units (mm, mil or inch), drill_tools_skip_lines,
+drill_tools_max_lines (0 = all), drill_tools_tool_column and drill_tools_diameter_column say how it is read. A tool that drills and is not in the list is an error: no diameter is supposed.
 --excellon-format 2.4 (excellon_format = 2.4) reads and writes the coordinates of a drill file, and writes those of the routing file of route, as two digits before the point and four after, six digits in inches (X012340 is 1.2340 in),
 with the zeros as the header says (INCH,TZ or INCH,LZ); a file that states its own format (a FILE_FORMAT comment or INCH,TZ,00.0000) keeps it. The default, auto, is what the file says and whole mils
 for inches that say nothing. The plain style of ncd_isocam_style is whole mils only.
@@ -450,11 +452,11 @@ fn load_board(
     if let Some(d) = &cli.drills {
         let text = read(cli, d)?;
         filetype::expect_drills(d, filetype::detect(&text))?;
-        let drills = read_drills_chosen(
+        let drills = eh3d_isocam::drill_tools::read_drills(
             &text,
             cli.units,
-            cli.settings.excellon_format,
-            cli.settings.drill_format,
+            &cli.settings,
+            Lang::from_env(),
         )
         .map_err(|e| format!("{d}: {e}"))?;
         for n in &drills.notes {
@@ -566,7 +568,11 @@ fn write_text(cli: &Cli, out_index: usize, out: &str, text: String) -> Result<()
         &cli.apertures,
         &cli.contour,
     ];
-    let named = [&cli.settings.heightmap_file, &cli.settings.crib_file];
+    let named = [
+        &cli.settings.heightmap_file,
+        &cli.settings.crib_file,
+        &cli.settings.drill_tools,
+    ];
     if std::path::Path::new(out)
         .extension()
         .is_some_and(|e| e.eq_ignore_ascii_case("eh3d"))
