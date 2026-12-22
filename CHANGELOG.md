@@ -4,6 +4,19 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+
+### Changed
+
+- The README files start with the name and e-mail of the author, as the other repositories do.
+
+- The README files say that `simulate` ends with 1, not 2, when it finds something, and that nothing goes over the network unless the server mode is asked for.
+
+- The Interfaces section of the README files lists every command of the command line (it left out `silk`, `report`, `simulate`, `project` and `server`) and no longer holds a second copy of the file tree.
+
+- The Repository Structure (text tree and picture) lists the server module, the third-party notices and every test file, and the README files link the third-party notices.
+
+- The status page names the tags of the sibling repositories that the workflows take.
+
 ## [0.2.6] - The outline of a board given as a plot file is read by the reader shared by the suite, and a plot with a number that is not finite is refused
 
 - **The README of the eight languages counts the 648 tests that `cargo test` runs** (it said 672).

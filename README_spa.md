@@ -1,3 +1,9 @@
+<!-- =============================================================================
+EH3D-ISOCAM
+Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+GPL-3.0-or-later - see LICENSE
+============================================================================= -->
+
 <p align="center">
   <img src="images/EH3D_BANNER.svg" alt="EH3D-ISOCAM banner" width="100%">
 </p>
@@ -82,7 +88,7 @@ Cada línea es una parte de este repositorio y la luz dice hasta dónde llega ho
 * **Herramientas del almacén** (`src/crib.rs`): `--crib FICHERO` (o `crib_file`) lee la tabla CSV que exporta `eh3d-tools`, y `--crib-fine N`, `--crib-coarse N` y `--crib-route N` toman de ella las herramientas con esos números: el ancho con el que corta una fresa, una fresa en V o un grabador a `depth_mm` pasa a ser `fine_tool_mm` o `coarse_tool_mm` (una fresa en V corta `2 * profundidad * tan(ángulo / 2) + crib_vbit_flat_mm` de ancho, como mucho su diámetro, recortado a una diezmilésima de milímetro) y el diámetro de una fresa pasa a ser `route_tool_mm`; cada sustitución se avisa por la salida de errores, se rechaza un taladro, un láser o una boquilla, y una herramienta demasiado fina para `min_tool_mm` se rechaza con el nombre del ajuste. La tabla solo se lee cuando se elige una herramienta.
 * **Límites de la máquina** (`src/machine.rs`): `machine_profile` (`ccd-mtc`: 495 x 325 mm, `ccd2-mtc`: 325 x 270 mm) o `machine_x_mm` y `machine_y_mm` dan la mesa, `machine_margin_mm` la distancia que se guarda a sus bordes, `machine_max_depth_mm` y `machine_max_rpm` el corte más profundo y el husillo más rápido. El G-code se recorre movimiento a movimiento antes de guardarlo y se rechaza con su línea cuando un movimiento sale de la mesa, baja demasiado o hace girar el husillo demasiado deprisa (`--force` lo escribe igualmente y dice por qué); una profundidad o una velocidad del trabajo por encima de los límites se rechaza al leer los ajustes. Todo está desactivado por defecto. Un dibujo DXF de `isolate` y `silk` también se comprueba contra la mesa.
 * **Lo que no se puede juzgar se detiene:** un programa con una parte ilegible, una orden `$`, un código que mueve el origen (`G92`, `G28`, `G53`, `G10`) o bloques después del final no pasa los límites; un husillo arrancado demasiado rápido se detecta aunque nada se mueva a esa velocidad, y el ensayo en vacío dice cuándo el programa se para (`M0`, `M1`) con el husillo encendido.
-* **Una pasada en seco de un programa** (`src/simulate.rs`): `eh3d-isocam simulate PROGRAMA.nc` recorre cualquier programa de G-code movimiento a movimiento e imprime su longitud, el recorrido que abarca, el corte más profundo y el tiempo (corte al avance, bajada al avance de penetración, rápidos a `rapid_mm_min`, esperas `G4`), y enumera con sus líneas un rápido que entra en el material, un corte con el husillo parado o sin avance, un programa que no termina y los límites de la máquina que rompe; cualquier hallazgo da el código de salida 2. El informe sale en los ocho idiomas.
+* **Una pasada en seco de un programa** (`src/simulate.rs`): `eh3d-isocam simulate PROGRAMA.nc` recorre cualquier programa de G-code movimiento a movimiento e imprime su longitud, el recorrido que abarca, el corte más profundo y el tiempo (corte al avance, bajada al avance de penetración, rápidos a `rapid_mm_min`, esperas `G4`), y enumera con sus líneas un rápido que entra en el material, un corte con el husillo parado o sin avance, un programa que no termina y los límites de la máquina que rompe; cualquier hallazgo da el código de salida 1. El informe sale en los ocho idiomas.
 * **Pasadas de profundidad y mapa de alturas** (`src/heightmap.rs`): `depth_step_mm` vuelve a cortar cada trayectoria a cada profundidad (una cerrada vuelve a dar la vuelta, una abierta se corta de vuelta por donde vino, sin levantar), y `--height-map FICHERO` (`heightmap_file`) lee el mapa de EH3D-AUTOLEVEL para que la Z de cada corte sea la profundidad bajo la mesa en ese punto, con los movimientos partidos en trozos de a lo sumo `heightmap_max_segment_mm`; se rechaza un mapa con un punto sin medir o una mesa demasiado lejos de plana (`heightmap_max_range_mm`). Ambas cosas están desactivadas por defecto. Una trayectoria, o el punto del cero en Z, fuera del área medida del mapa se rechaza; `heightmap_extrapolate_edge = yes` toma allí la altura del borde más cercano y lo avisa.
 * **La profundidad para un ancho de pista** (`src/crib.rs`): `--crib-fine-width-mm W` calcula la profundidad a la que la fresa en V o el grabador del almacén corta una pista de ancho `W` y la usa como `depth_mm`; se rechaza un ancho que la herramienta no puede cortar, o una fresa cilíndrica.
 * **Un camino corto para el taladro** (`src/drill.rs`): `drill_order = nearest|optimized` (`--drill-order`) pone los agujeros de cada herramienta en un camino corto desde el punto de partida de la herramienta, manteniendo el orden de las herramientas, y `drills` dice cuánto más corto es el recorrido que en el orden del fichero; `file` (por defecto) conserva el orden del fichero.
@@ -148,7 +154,7 @@ Cómo encajan las partes de este repositorio: quién lo usa, qué contiene y de 
 
 ## 🔌 Interfaces
 
-La biblioteca es `eh3d_isocam` (`use eh3d_isocam::...`); la línea de comandos es `eh3d-isocam`. Cada orden imprime su resultado en la salida estándar y comunica un error en la salida de errores con un código de salida distinto de cero. No hay acceso a la red. El texto de la ayuda (`eh3d-isocam help`) está en inglés:
+La biblioteca es `eh3d_isocam` (`use eh3d_isocam::...`); la línea de comandos es `eh3d-isocam`. Cada orden imprime su resultado en la salida estándar y comunica un error en la salida de errores con un código de salida distinto de cero. Nada sale por la red salvo que se pida el modo servidor (véase Configuración). El texto de la ayuda (`eh3d-isocam help`) está en inglés:
 
 El código de salida sigue la convención de la suite: 0 si la ejecución fue bien, 1 si una verificación no se supera o falló el trabajo (por ejemplo un fichero que no se puede leer) y 2 si la línea de comandos se usó mal (un comando u opción desconocidos, o algo que un comando necesita y falta). `check`, `drc`, `report` y `simulate` terminan con 1 ante un hallazgo y también cuando no encuentran nada pero no han podido comprobar una parte de los ficheros (cobre que no se dibuja, un fichero quizá cortado, ranuras que quedan fuera de los taladros, un programa sin movimientos): ese resultado no es concluyente, no es un aprobado. `inconclusive_exit_zero = yes` en el fichero de configuración (`--inconclusive-exit-zero yes`) termina con 0 una ejecución no concluyente, y la salida lo sigue diciendo.
 
@@ -163,6 +169,12 @@ eh3d-isocam route OUTLINE OUT.plt|OUT.ncd        path of the tool round the boar
 eh3d-isocam rubout-area OUT.nc|OUT.plt|OUT.dxf [LAYER.gtl] --area X0,Y0,X1,Y1|--contour FILE  parallel lines of a tool that clear an area or fill closed paths, cut to the copper of LAYER
 eh3d-isocam kind FILE...                        say what kind of file each one is (Gerber, old-style Gerber, Excellon, HP-GL, DXF)
 eh3d-isocam mask COPPER.gtl OUT.gts [--mask-layer F] openings of the solder mask, from the mask layer or the pads
+eh3d-isocam silk LAYER.gto OUT.nc|OUT.dxf       the silkscreen layer engraved
+eh3d-isocam report LAYER.gtl                     what to look at before the job
+eh3d-isocam simulate PROGRAM.nc                  a dry run of a G-code program
+eh3d-isocam project info FILE.eh3d               the copper layers of the job and the programs kept in the project
+eh3d-isocam project isolate FILE.eh3d [--layer NAME] [--plt] [options of isolate]
+eh3d-isocam server status [--config FILE]        the link to the EH3D server and what it answers
 eh3d-isocam config                               every setting with its default, as a file
 eh3d-isocam [gui] [LAYER.gtl]                    the window (a build with --features gui); with no arguments it opens
 eh3d-isocam gui [LAYER.gtl] --shot OUT.png [--size WxH] [--theme forge|dark|light] [--wait N] [--lang CODE] [--replace]   a picture of the window
@@ -177,85 +189,6 @@ depth and surface: --depth-step-mm N  --height-map FILE  --heightmap-ref-x-mm N 
 drill order: --drill-order file|nearest|optimized   (the holes of each tool in a short path from --start-x-mm and --start-y-mm; file keeps the order of the file)
 clearing an area: --rubout-style lines|rings  --rubout-ring-order outside-in|inside-out  --rubout-overlap N  --rubout-lines-tool-mm N   (rings follow the edge inwards, never cut to a layer; the paths are checked against the machine table first)
 work on the table: --offset-x-mm N  --offset-y-mm N   (every output is moved by this much, after the scale and the reference points; the machine limits still apply)
-```
-
-```text
-EH3D-ISOCAM/
-├── src/
-│   ├── arcs.rs                                  arcos ajustados a series de movimientos cortos, con tolerancia
-│   ├── board.rs                                 los pasos que comparten la línea de comandos y la ventana
-│   ├── clearing.rs                              el relleno de una zona con anillos, en el orden pedido y dentro de la zona
-│   ├── config.rs                                todos los valores ajustables, desde un fichero de ajustes
-│   ├── corners.rs                               las esquinas del contorno redondeadas y sus huecos pequeños omitidos
-│   ├── crib.rs                                  las herramientas del almacén y el ancho con que corta cada una
-│   ├── draw.rs                                  lo que dibuja la ventana: las formas y los triángulos de las regiones
-│   ├── drill.rs                                 taladros y contorno de la placa, leídos y escritos
-│   ├── dxf.rs                                   las pasadas como dibujo DXF
-│   ├── eh3dfile.rs                              el proyecto .eh3d: entra el cobre del trabajo, los programas quedan en su rama
-│   ├── filetype.rs                              de qué tipo es un fichero de entrada
-│   ├── gcode.rs                                 los recorridos como G-code
-│   ├── gui.rs                                   la ventana (egui, con la característica gui): dibuja el estado y transmite lo que hace la persona
-│   ├── heightmap.rs                             el mapa de alturas de la mesa, leído del fichero de EH3D-AUTOLEVEL
-│   ├── hpgl.rs                                  los recorridos como fichero de trazado HP-GL
-│   ├── lang.rs                                  las palabras de la ventana en los ocho idiomas
-│   ├── layers.rs                                los pads de la máscara y el contorno de la placa, con cada copia y bloque en su sitio
-│   ├── machine.rs                               la mesa, el margen y los límites de profundidad y husillo de la máquina, y la comprobación de un programa contra ellos
-│   ├── lib.rs                                   la biblioteca: lo que usa cada orden
-│   ├── main.rs                                  la línea de comandos
-│   ├── preview.rs                               las pasadas dibujadas en SVG o texto
-│   ├── report.rs                                el informe antes del trabajo, las herramientas frente al almacén y las comprobaciones
-│   ├── silk.rs                                  el serigrafiado grabado: trazos unidos, regiones cortadas por el borde
-│   ├── simulate.rs                              la pasada en seco de un programa de G-code: tiempo, recorrido, corte más profundo y hallazgos en ocho idiomas
-│   ├── toolpath.rs                              el recorrido de la herramienta de un programa para la imagen: rápido, bajada y corte por profundidad
-│   ├── voronoi.rs                               la estrategia Voronoi: un recorrido por el medio de un hueco
-│   └── window.rs                                el estado de la ventana sin pantalla: capa, parámetros, trayectorias, exportación y estado
-├── tests/
-│   ├── fuzz.rs                                  pruebas con semilla fija: ficheros dañados, cortes y números raros
-│   ├── gerber_paths.rs                          pruebas del contorno, la máscara y la serigrafía con repeticiones, bloques y macros
-│   ├── advanced.rs                              aislamiento forzado, corrección, máscara, unidades, vista previa
-│   ├── cli_reading.rs                           pruebas de lectura de ficheros: el límite de tamaño, texto que no es UTF-8, avisos por código
-│   ├── crib.rs                                  tests de las herramientas tomadas del almacén
-│   ├── dxf_arcs.rs                              pruebas del dibujo DXF con arcos
-│   ├── hpgl_arcs.rs                             pruebas de los arcos en el trazado
-│   ├── voronoi.rs                               pruebas de la estrategia Voronoi
-│   ├── curve_paths.rs                           pruebas de los arcos ajustados a las trayectorias
-│   ├── depth_and_levelling.rs                   tests de las pasadas de profundidad y del corte según un mapa de alturas
-│   ├── excellon_format.rs                       tests del formato 2.4 de las coordenadas de un fichero de taladros
-│   ├── files.rs                                 pruebas de los ficheros de taladros y contorno
-│   ├── isocam.rs                                pruebas de la biblioteca y la línea de comandos
-│   ├── job_report.rs                            pruebas del informe antes del trabajo y de la comprobación del almacén
-│   ├── job_safety.rs                            tests de los límites de la máquina y de la pasada en seco
-│   ├── kinds.rs                                 tolerancia para pads, rellenos, tipos de fichero, plumas, DXF
-│   ├── layout.rs                                pruebas de doble cara, paneles, reglas y la línea de comandos
-│   ├── multi.rs                                 pruebas de herramientas, cobre sobrante, sentido, orden y ajustes
-│   ├── problems.rs                              pruebas de zonas problema, la tolerancia y los agujeros de alineación
-│   ├── silkscreen.rs                            pruebas del serigrafiado grabado
-│   ├── readme.rs                                pruebas que ejecutan lo que prometen el README y los scripts run
-│   ├── window_checks.rs                         pruebas de las comprobaciones y del informe en la ventana
-│   ├── window_cli.rs                            pruebas de que una compilación sin la característica gui sigue siendo solo línea de comandos
-│   ├── reqs.rs                                  pruebas del registro de requisitos
-│   └── project.rs                               pruebas del proyecto: ramas, desactualizado, línea de comandos y ventana
-├── examples/
-│   ├── crib.csv                                 un almacén de muestra (CSV) para probar --crib
-│   ├── isocam.cfg                               todos los ajustes con su valor por defecto, para copiar y cambiar
-│   └── sample.gtl                               una muestra para probar el programa
-├── docs/
-│   ├── architecture.json                        datos de la imagen de Arquitectura
-│   ├── NOT_YET.md                               buenas ideas fuera de esta versión, con el porqué y el cuándo
-│   ├── REQUIREMENTS.md                          el registro de requisitos: estado, evidencia y la prueba de cada uno
-│   ├── SCOPE.md                                 para qué sirve, qué no hará y qué no decide nunca
-│   ├── STATUS.md                                qué existe, qué falta y qué sigue abierto
-│   └── structure.json                           datos de la imagen de Estructura
-├── tools/                                       comprobación del CI y del README y herramientas de imágenes
-├── images/                                      banner, capturas de la ventana y las imágenes de Arquitectura y Estructura
-├── .github/                                     flujos de CI y de publicación, plantillas de issues y pull requests
-├── eh3d.project.json                            manifiesto: versión, rol, madurez y comando de compilación
-├── Cargo.toml Cargo.lock                        el workspace y sus dependencias fijadas
-├── rust-toolchain.toml                          la toolchain de Rust fijada
-├── CHANGELOG.md                                 qué cambió en cada versión
-├── AGENTS.md                                    las reglas para quien cambie el repositorio
-├── SECURITY.md SUPPORT.md                       cómo informar de una vulnerabilidad y dónde preguntar
-└── CONTRIBUTING.md CODE_OF_CONDUCT.md LICENSE   cómo contribuir, el código de conducta y la licencia
 ```
 
 **El proyecto de la suite.** Un fichero `.eh3d` tiene una rama por programa. `project info FICHERO.eh3d` muestra las capas del trabajo (la rama `manufacturing/`, un paquete `.eh3dproj`) y los programas guardados en el proyecto; `project isolate FICHERO.eh3d [--layer NOMBRE] [--plt]` aísla cada capa de cobre del trabajo (o la nombrada), con las mismas opciones y los mismos rechazos que `isolate`, y guarda el programa solo en la rama `isocam/`, con una copia de la capa y el contenido de la rama de la que viene. Si el trabajo cambia después, `project info` avisa de que los programas están desactualizados y termina con 1. En la ventana, un `.eh3d` soltado abre las capas de cobre de su trabajo (se eligen de una lista) y el programa se guarda en el proyecto. Cuando guardar quitaría una firma del proyecto o de su rama, la ventana pregunta antes y no escribe nada si no se acepta. La ventana no escribe sobre un proyecto que otro programa ha guardado desde que se abrió o se guardó en ella, tampoco si se guardó mientras una pregunta esperaba: lo dice y ofrece volver a leer el proyecto (con la misma capa si el trabajo aún la tiene), guardar una copia con otro nombre con el programa dentro, o cerrar. La orden `project isolate` también lo comprueba: si otro programa guarda el proyecto mientras se hacen los programas, no se escribe nada encima.
@@ -330,7 +263,8 @@ EH3D-ISOCAM/
 │   ├── simulate.rs                              la pasada en seco de un programa de G-code: tiempo, recorrido, corte más profundo y hallazgos en ocho idiomas
 │   ├── toolpath.rs                              el recorrido de la herramienta de un programa para la imagen: rápido, bajada y corte por profundidad
 │   ├── voronoi.rs                               la estrategia Voronoi: un recorrido por el medio de un hueco
-│   └── window.rs                                el estado de la ventana sin pantalla: capa, parámetros, trayectorias, exportación y estado
+│   ├── window.rs                                el estado de la ventana sin pantalla: capa, parámetros, trayectorias, exportación y estado
+│   └── server.rs                                el modo servidor: el resultado del programa guardado en el servidor EH3D como artefacto
 ├── tests/
 │   ├── fuzz.rs                                  pruebas con semilla fija: ficheros dañados, cortes y números raros
 │   ├── gerber_paths.rs                          pruebas del contorno, la máscara y la serigrafía con repeticiones, bloques y macros
@@ -356,7 +290,18 @@ EH3D-ISOCAM/
 │   ├── window_checks.rs                         pruebas de las comprobaciones y del informe en la ventana
 │   ├── window_cli.rs                            pruebas de que una compilación sin la característica gui sigue siendo solo línea de comandos
 │   ├── reqs.rs                                  pruebas del registro de requisitos
-│   └── project.rs                               pruebas del proyecto: ramas, desactualizado, línea de comandos y ventana
+│   ├── project.rs                               pruebas del proyecto: ramas, desactualizado, línea de comandos y ventana
+│   ├── exit_codes.rs                            pruebas de los códigos de salida de la suite: 0, 1 y 2
+│   ├── formats.rs                               pruebas de los ficheros que escribe y lee: G-code, HP-GL, DXF y de taladros
+│   ├── generated_gcode.rs                       pruebas que leen de vuelta el G-code escrito y lo recorren con rigor
+│   ├── legacy.rs                                pruebas de capas Gerber de estilo antiguo: ambas formas de escribir dan los mismos caminos
+│   ├── machine_travel.rs                        pruebas con un gemelo de la máquina: un movimiento fuera de la mesa la detiene
+│   ├── more.rs                                  más pruebas: cómo se reconoce el tipo de un fichero por su texto, en los límites
+│   ├── offset.rs                                pruebas de `offset_x_mm` y `offset_y_mm`: dónde va el trabajo en la mesa
+│   ├── outline_shape.rs                         pruebas del corte alrededor de la placa: esquinas redondeadas, recortes pequeños omitidos
+│   ├── private_corpus.rs                        pruebas de los lectores con una colección privada de ficheros de muestra
+│   ├── rings.rs                                 pruebas de despejar un área con anillos: el orden pedido y el solape
+│   └── two_sided.rs                             pruebas de una placa fresada por las dos caras: el trazado, los taladros volteados y el contorno
 ├── examples/
 │   ├── crib.csv                                 un almacén de muestra (CSV) para probar --crib
 │   ├── isocam.cfg                               todos los ajustes con su valor por defecto, para copiar y cambiar
@@ -367,7 +312,8 @@ EH3D-ISOCAM/
 │   ├── REQUIREMENTS.md                          el registro de requisitos: estado, evidencia y la prueba de cada uno
 │   ├── SCOPE.md                                 para qué sirve, qué no hará y qué no decide nunca
 │   ├── STATUS.md                                qué existe, qué falta y qué sigue abierto
-│   └── structure.json                           datos de la imagen de Estructura
+│   ├── structure.json                           datos de la imagen de Estructura
+│   └── THIRD_PARTY_NOTICES                      los avisos de terceros: las bibliotecas con las que se compila el programa y sus licencias
 ├── tools/                                       comprobación del CI y del README y herramientas de imágenes
 ├── images/                                      banner, capturas de la ventana y las imágenes de Arquitectura y Estructura
 ├── .github/                                     flujos de CI y de publicación, plantillas de issues y pull requests
@@ -426,6 +372,7 @@ El README y los textos existen en inglés, español, francés, italiano, alemán
 * [Todavía no](docs/NOT_YET.md): buenas ideas que quedan fuera de esta versión.
 * [Reglas para cambiar el repositorio](AGENTS.md): las reglas para quien cambie el repositorio.
 * [Datos de arquitectura y estructura](docs/architecture.json): los datos con los que se dibujan las dos imágenes.
+* [Avisos de terceros](docs/THIRD_PARTY_NOTICES): las bibliotecas con las que se compila el programa, sus licencias y sus avisos de derechos de autor.
 
 ## 🤝 Contribuir y comunidad
 
