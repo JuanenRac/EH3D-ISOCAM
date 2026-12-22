@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- **A threat model** (`docs/THREAT_MODEL.md`, linked from the README files in the eight languages and listed in the Repository Structure): what the program protects, what it does not trust, the entry points (the layer, drill, outline, plot and table readers with their limits, the check against the limits of the machine, the writing of the output, the project and the link to the server), the controls that stand and what stays open, among it that no board has been milled with these paths and that the limits of the machine are off until they are set.
 
 ### Changed
 
