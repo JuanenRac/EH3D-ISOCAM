@@ -1,3 +1,9 @@
+<!-- =============================================================================
+EH3D-ISOCAM
+Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+GPL-3.0-or-later - see LICENSE
+============================================================================= -->
+
 <p align="center">
   <img src="images/EH3D_BANNER.svg" alt="EH3D-ISOCAM banner" width="100%">
 </p>
@@ -82,7 +88,7 @@
 * **来自刀具库的刀具**（`src/crib.rs`）：`--crib 文件`（或 `crib_file`）读取 `eh3d-tools` 导出的 CSV 表，`--crib-fine N`、`--crib-coarse N` 和 `--crib-route N` 从中取出对应编号的刀具：立铣刀、V 形刀或雕刻刀在 `depth_mm` 深度的切削宽度成为 `fine_tool_mm` 或 `coarse_tool_mm`（V 形刀宽度为 `2 * 深度 * tan(角度 / 2) + crib_vbit_flat_mm`，最大为其直径，向下取整到万分之一毫米），立铣刀的直径成为 `route_tool_mm`；每次替换都会在标准错误输出中说明，钻头、激光和喷嘴会被拒绝，比 `min_tool_mm` 更细的刀具会连同设置名一起被拒绝。只有选择了刀具时才会读取该表。
 * **机器的限制**（`src/machine.rs`）：`machine_profile`（`ccd-mtc`：495 x 325 mm，`ccd2-mtc`：325 x 270 mm）或 `machine_x_mm` 与 `machine_y_mm` 给出工作台，`machine_margin_mm` 是与台面边缘保持的距离，`machine_max_depth_mm` 和 `machine_max_rpm` 是最深的切削和最快的主轴。G 代码在保存前逐个动作走一遍，当某个动作超出工作台、下刀过深或主轴转速过高时，连同行号一起被拒绝（`--force` 仍会写出并说明原因）；作业的深度或转速超过限制的设置在读取设置时被拒绝。一切默认关闭。`isolate` 和 `silk` 的 DXF 图纸同样会对照台面检查。
 * **无法判断的内容会被阻止：** 含有无法读取部分、`$` 命令、移动原点的代码（`G92`、`G28`、`G53`、`G10`）或结束之后还有程序段的程序，不能通过限值检查；即使没有以该转速移动，启动过快的主轴也会被发现；空运行会指出程序在主轴运转时停止（`M0`、`M1`）的位置。
-* **程序的空运行**（`src/simulate.rs`）：`eh3d-isocam simulate 程序.nc` 逐个动作走完任意 G 代码程序，输出长度、移动范围、最深切削和时间（按进给切削、按下刀进给下降、快速移动按 `rapid_mm_min`、`G4` 等待），并连同行号列出进入材料的快速移动、主轴停止或没有进给的切削、不会结束的程序以及违反的机器限制；有任何发现退出码即为 2。报告以八种语言给出。
+* **程序的空运行**（`src/simulate.rs`）：`eh3d-isocam simulate 程序.nc` 逐个动作走完任意 G 代码程序，输出长度、移动范围、最深切削和时间（按进给切削、按下刀进给下降、快速移动按 `rapid_mm_min`、`G4` 等待），并连同行号列出进入材料的快速移动、主轴停止或没有进给的切削、不会结束的程序以及违反的机器限制；有任何发现退出码即为 1。报告以八种语言给出。
 * **分层下刀与高度图**（`src/heightmap.rs`）：`depth_step_mm` 让每条路径在每个深度重新切一遍（闭合路径再绕一圈，开放路径沿原路返回切削，中途不抬刀）；`--height-map 文件`（`heightmap_file`）读取 EH3D-AUTOLEVEL 的高度图，使每次切削的 Z 为该点台面之下的深度，动作被切成不超过 `heightmap_max_segment_mm` 的小段；缺少测量点的高度图，或台面偏离平面过大（`heightmap_max_range_mm`）都会被拒绝。两者默认关闭。超出高度图测量区域的路径或 Z 零点位置会被拒绝；`heightmap_extrapolate_edge = yes` 则在该处采用最近边缘的高度并给出提示。
 * **按走线宽度确定深度**（`src/crib.rs`）：`--crib-fine-width-mm W` 计算刀具库中的 V 形刀或雕刻刀切出宽度为 `W` 的走线所需的深度，并将其用作 `depth_mm`；刀具切不出的宽度或立铣刀会被拒绝。
 * **钻头的短路径**（`src/drill.rs`）：`drill_order = nearest|optimized`（`--drill-order`）在保持刀具顺序的前提下，把每把刀的孔排成从刀具起点出发的短路径，`drills` 会说明行程比文件顺序短多少；`file`（默认）保持文件的顺序。
@@ -148,7 +154,7 @@ EH3D-ISOCAM 是 EH3D Fabrication Suite 的一个程序。它以库和命令行�
 
 ## 🔌 接口
 
-库是`eh3d_isocam`（`use eh3d_isocam::...`），命令行是`eh3d-isocam`。每条命令把结果输出到标准输出，错误则输出到标准错误并返回非零退出码。没有网络访问。帮助文字（`eh3d-isocam help`）是英文的：
+库是`eh3d_isocam`（`use eh3d_isocam::...`），命令行是`eh3d-isocam`。每条命令把结果输出到标准输出，错误则输出到标准错误并返回非零退出码。除非要求使用服务器模式（见“配置”一节），否则不会使用网络。帮助文字（`eh3d-isocam help`）是英文的：
 
 退出码遵循套件的约定：运行顺利为 0，验证未通过或工作失败（例如文件无法读取）为 1，命令行用法错误（未知的命令或选项，或命令所需内容缺失）为 2。`check`、`drc`、`report` 和 `simulate` 在有发现时以 1 结束；如果什么都没发现、但文件的一部分未能检查（未绘出的铜、可能被截断的文件、未计入孔的槽、没有任何移动的程序），同样以 1 结束：该结果无法定论，不算通过。在设置文件中写 `inconclusive_exit_zero = yes`（`--inconclusive-exit-zero yes`）可让无法定论的运行以 0 结束，输出仍会说明。
 
@@ -163,6 +169,12 @@ eh3d-isocam route OUTLINE OUT.plt|OUT.ncd        path of the tool round the boar
 eh3d-isocam rubout-area OUT.nc|OUT.plt|OUT.dxf [LAYER.gtl] --area X0,Y0,X1,Y1|--contour FILE  parallel lines of a tool that clear an area or fill closed paths, cut to the copper of LAYER
 eh3d-isocam kind FILE...                        say what kind of file each one is (Gerber, old-style Gerber, Excellon, HP-GL, DXF)
 eh3d-isocam mask COPPER.gtl OUT.gts [--mask-layer F] openings of the solder mask, from the mask layer or the pads
+eh3d-isocam silk LAYER.gto OUT.nc|OUT.dxf       the silkscreen layer engraved
+eh3d-isocam report LAYER.gtl                     what to look at before the job
+eh3d-isocam simulate PROGRAM.nc                  a dry run of a G-code program
+eh3d-isocam project info FILE.eh3d               the copper layers of the job and the programs kept in the project
+eh3d-isocam project isolate FILE.eh3d [--layer NAME] [--plt] [options of isolate]
+eh3d-isocam server status [--config FILE]        the link to the EH3D server and what it answers
 eh3d-isocam config                               every setting with its default, as a file
 eh3d-isocam [gui] [LAYER.gtl]                    the window (a build with --features gui); with no arguments it opens
 eh3d-isocam gui [LAYER.gtl] --shot OUT.png [--size WxH] [--theme forge|dark|light] [--wait N] [--lang CODE] [--replace]   a picture of the window
@@ -177,85 +189,6 @@ depth and surface: --depth-step-mm N  --height-map FILE  --heightmap-ref-x-mm N 
 drill order: --drill-order file|nearest|optimized   (the holes of each tool in a short path from --start-x-mm and --start-y-mm; file keeps the order of the file)
 clearing an area: --rubout-style lines|rings  --rubout-ring-order outside-in|inside-out  --rubout-overlap N  --rubout-lines-tool-mm N   (rings follow the edge inwards, never cut to a layer; the paths are checked against the machine table first)
 work on the table: --offset-x-mm N  --offset-y-mm N   (every output is moved by this much, after the scale and the reference points; the machine limits still apply)
-```
-
-```text
-EH3D-ISOCAM/
-├── src/
-│   ├── arcs.rs                                  按容差拟合到短移动序列的圆弧
-│   ├── board.rs                                 命令行与窗口共用的步骤
-│   ├── clearing.rs                              用环形路径清除区域：按指定顺序，且切削在区域内部
-│   ├── config.rs                                所有可调值都来自一个设置文件
-│   ├── corners.rs                               外形拐角的圆角处理，并忽略小的镂空
-│   ├── crib.rs                                  刀具库中的刀具及每把刀的切削宽度
-│   ├── draw.rs                                  窗口绘制的内容：图形和区域的三角形
-│   ├── drill.rs                                 钻孔和板框的读取与写入
-│   ├── dxf.rs                                   将路径输出为 DXF 图纸
-│   ├── eh3dfile.rs                              .eh3d 项目：读入作业的铜层，程序存入自己的分支
-│   ├── filetype.rs                              判断输入文件的类型
-│   ├── gcode.rs                                 把路径写成G代码
-│   ├── gui.rs                                   窗口（egui，gui 特性）：绘制状态并传递用户的操作
-│   ├── heightmap.rs                             从 EH3D-AUTOLEVEL 的文件读取的台面高度图
-│   ├── hpgl.rs                                  把路径写成HP-GL绘图文件
-│   ├── lang.rs                                  窗口的文字（八种语言）
-│   ├── layers.rs                                阻焊焊盘与电路板外形，所有副本和块均就位
-│   ├── machine.rs                               机器的工作台、边距、深度与主轴限制，以及按这些限制检查程序
-│   ├── lib.rs                                   库：每个命令所使用的部分
-│   ├── main.rs                                  命令行
-│   ├── preview.rs                               以 SVG 或文本绘制各遍路径
-│   ├── report.rs                                作业前报告、刀具与刀库核对及检查
-│   ├── silk.rs                                  雕刻丝印层：线条相连，区域沿边缘切割
-│   ├── simulate.rs                              G 代码程序的空运行：时间、范围、最深切削和八种语言的发现
-│   ├── toolpath.rs                              用于图像的程序刀具路径：快速移动、下刀和按深度的切削
-│   ├── voronoi.rs                               Voronoi 策略：沿间隙正中的路径
-│   └── window.rs                                无需屏幕的窗口状态：层、参数、路径、导出和状态
-├── tests/
-│   ├── fuzz.rs                                  固定种子的测试：损坏的文件、截断和异常数字
-│   ├── gerber_paths.rs                          含重复、块和宏的外形、阻焊与丝印测试
-│   ├── advanced.rs                              强制隔离、补偿、阻焊、单位、预览
-│   ├── cli_reading.rs                           文件读取测试：大小限制、非 UTF-8 文本、按代码的提示
-│   ├── crib.rs                                  取自刀具库的刀具测试
-│   ├── dxf_arcs.rs                              带圆弧的 DXF 图纸的测试
-│   ├── hpgl_arcs.rs                             绘图圆弧的测试
-│   ├── voronoi.rs                               Voronoi 策略的测试
-│   ├── curve_paths.rs                           拟合到路径的圆弧测试
-│   ├── depth_and_levelling.rs                   分层下刀与按高度图切削的测试
-│   ├── excellon_format.rs                       钻孔文件坐标 2.4 格式的测试
-│   ├── files.rs                                 钻孔与板框文件的测试
-│   ├── isocam.rs                                库和命令行的测试
-│   ├── job_report.rs                            作业前报告与刀库核对测试
-│   ├── job_safety.rs                            机器限制与空运行的测试
-│   ├── kinds.rs                                 焊盘容差、轮廓填充、文件类型、笔、DXF
-│   ├── layout.rs                                双面、拼板、规则和命令行的测试
-│   ├── multi.rs                                 刀具、残余铜箔、方向、顺序和设置的测试
-│   ├── problems.rs                              问题区域、容差和对位孔的测试
-│   ├── silkscreen.rs                            雕刻丝印层测试
-│   ├── readme.rs                                运行 README 和 run 脚本所承诺内容的测试
-│   ├── window_checks.rs                         窗口内检查与报告测试
-│   ├── window_cli.rs                            测试没有 gui 特性的构建仍然只是命令行
-│   ├── reqs.rs                                  需求登记表的测试
-│   └── project.rs                               项目测试：分支、过期、命令行和窗口
-├── examples/
-│   ├── crib.csv                                 试用 --crib 的示例刀具库（CSV）
-│   ├── isocam.cfg                               所有设置及其默认值，可复制后修改
-│   └── sample.gtl                               试用的示例
-├── docs/
-│   ├── architecture.json                        架构图数据
-│   ├── NOT_YET.md                               本版本暂不包含的好想法及其原因和时机
-│   ├── REQUIREMENTS.md                          需求登记表：每项的状态、证据和测试
-│   ├── SCOPE.md                                 用途、不做什么以及永远不由它决定的事
-│   ├── STATUS.md                                已有的、缺少的和仍未决定的
-│   └── structure.json                           结构图数据
-├── tools/                                       CI 和 README 检查及绘图工具
-├── images/                                      横幅图、窗口截图以及架构和结构图片
-├── .github/                                     CI 与发布工作流、Issue 和 PR 模板
-├── eh3d.project.json                            清单：版本、角色、成熟度和构建命令
-├── Cargo.toml Cargo.lock                        工作区及其锁定的依赖
-├── rust-toolchain.toml                          固定的 Rust 工具链
-├── CHANGELOG.md                                 每个版本的变更
-├── AGENTS.md                                    修改本仓库的人需要遵守的规则
-├── SECURITY.md SUPPORT.md                       如何报告漏洞及在哪里提问
-└── CONTRIBUTING.md CODE_OF_CONDUCT.md LICENSE   参与贡献、行为准则和许可证
 ```
 
 **套件项目。** `.eh3d` 文件为每个程序保存一个分支。`project info FILE.eh3d` 显示作业（`manufacturing/` 分支，即一个 `.eh3dproj` 包）的图层和项目中保存的程序；`project isolate FILE.eh3d [--layer NAME] [--plt]` 用与 `isolate` 相同的选项和拒绝条件，对作业的每个铜层（或指定的图层）做隔离铣削，并连同该图层的副本和来源分支的内容只保存到 `isocam/` 分支。之后作业如有改动，`project info` 会提示程序已过期，并以 1 结束。在窗口中，拖入 `.eh3d` 会打开其作业的铜层（从列表中选择），程序可保存回项目。当保存会移除项目或其分支的签名时，窗口会先询问，不同意则什么也不写。自在窗口中打开或保存之后被另一个程序保存过的工程不会被覆盖（在等待确认期间被保存也一样）：窗口会提示，并可选择重新读取工程（若作业中仍有同一层则使用该层）、以其他名称保存一个包含该程序的副本，或关闭。命令 `project isolate` 同样会检查：如果在生成程序期间有其他程序保存了项目，则不会覆盖写入任何内容。
@@ -330,7 +263,8 @@ EH3D-ISOCAM/
 │   ├── simulate.rs                              G 代码程序的空运行：时间、范围、最深切削和八种语言的发现
 │   ├── toolpath.rs                              用于图像的程序刀具路径：快速移动、下刀和按深度的切削
 │   ├── voronoi.rs                               Voronoi 策略：沿间隙正中的路径
-│   └── window.rs                                无需屏幕的窗口状态：层、参数、路径、导出和状态
+│   ├── window.rs                                无需屏幕的窗口状态：层、参数、路径、导出和状态
+│   └── server.rs                                服务器模式：把程序的结果作为产物保存到 EH3D 服务器
 ├── tests/
 │   ├── fuzz.rs                                  固定种子的测试：损坏的文件、截断和异常数字
 │   ├── gerber_paths.rs                          含重复、块和宏的外形、阻焊与丝印测试
@@ -356,7 +290,18 @@ EH3D-ISOCAM/
 │   ├── window_checks.rs                         窗口内检查与报告测试
 │   ├── window_cli.rs                            测试没有 gui 特性的构建仍然只是命令行
 │   ├── reqs.rs                                  需求登记表的测试
-│   └── project.rs                               项目测试：分支、过期、命令行和窗口
+│   ├── project.rs                               项目测试：分支、过期、命令行和窗口
+│   ├── exit_codes.rs                            套件统一退出码的测试：0、1 和 2
+│   ├── formats.rs                               写出和读取的文件的测试：G-code、HP-GL、DXF 和钻孔文件
+│   ├── generated_gcode.rs                       读回写出的 G-code 并严格走一遍的测试
+│   ├── legacy.rs                                旧式 Gerber 层的测试：两种写法得到相同的路径
+│   ├── machine_travel.rs                        用机器孪生体的测试：移出工作台的动作会使其停止
+│   ├── more.rs                                  更多测试：如何从文本判断文件类型，以及边界情况
+│   ├── offset.rs                                `offset_x_mm` 和 `offset_y_mm` 的测试：加工在工作台上的位置
+│   ├── outline_shape.rs                         板外轮廓切割的测试：圆角，忽略小缺口
+│   ├── private_corpus.rs                        针对私有样本文件集的读取器测试
+│   ├── rings.rs                                 用环形清除区域的测试：所要求的顺序和重叠
+│   └── two_sided.rs                             双面铣削电路板的测试：绘图、翻转的孔和轮廓
 ├── examples/
 │   ├── crib.csv                                 试用 --crib 的示例刀具库（CSV）
 │   ├── isocam.cfg                               所有设置及其默认值，可复制后修改
@@ -367,7 +312,8 @@ EH3D-ISOCAM/
 │   ├── REQUIREMENTS.md                          需求登记表：每项的状态、证据和测试
 │   ├── SCOPE.md                                 用途、不做什么以及永远不由它决定的事
 │   ├── STATUS.md                                已有的、缺少的和仍未决定的
-│   └── structure.json                           结构图数据
+│   ├── structure.json                           结构图数据
+│   └── THIRD_PARTY_NOTICES                      第三方声明：构建程序所用的 crate 及其许可证
 ├── tools/                                       CI 和 README 检查及绘图工具
 ├── images/                                      横幅图、窗口截图以及架构和结构图片
 ├── .github/                                     CI 与发布工作流、Issue 和 PR 模板
@@ -426,6 +372,7 @@ README 和文本提供英语、西班牙语、法语、意大利语、德语、�
 * [暂不包含](docs/NOT_YET.md)： 本版本暂不包含的好想法。
 * [修改仓库的规则](AGENTS.md)： 修改本仓库的人需要遵守的规则。
 * [架构与结构数据](docs/architecture.json)：绘制两张图所用的数据。
+* [第三方声明](docs/THIRD_PARTY_NOTICES)：构建程序所用的 crate、它们的许可证和版权声明。
 
 ## 🤝 参与贡献与社区
 

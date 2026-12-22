@@ -1,3 +1,9 @@
+<!-- =============================================================================
+EH3D-ISOCAM
+Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+GPL-3.0-or-later - see LICENSE
+============================================================================= -->
+
 <p align="center">
   <img src="images/EH3D_BANNER.svg" alt="EH3D-ISOCAM banner" width="100%">
 </p>
@@ -82,7 +88,7 @@ Each line is one part of this repository and the light says how far it is today.
 * **Tools from the tool crib** (`src/crib.rs`): `--crib FILE` (or `crib_file`) reads the CSV table that `eh3d-tools` exports, and `--crib-fine N`, `--crib-coarse N` and `--crib-route N` take the tools with those numbers from it: the width an end mill, a V-bit or an engraver cuts with at `depth_mm` becomes `fine_tool_mm` or `coarse_tool_mm` (a V-bit cuts `2 * depth * tan(angle / 2) + crib_vbit_flat_mm` wide, at most its diameter, cut down to a ten-thousandth of a millimetre) and the diameter of an end mill becomes `route_tool_mm`; each replacement is told on the standard error, a drill, a laser or a nozzle is refused, and a tool that is too thin for `min_tool_mm` is refused by the name of the setting. The table is read only when a tool is chosen.
 * **Limits of the machine** (`src/machine.rs`): `machine_profile` (`ccd-mtc`: 495 x 325 mm, `ccd2-mtc`: 325 x 270 mm) or `machine_x_mm` and `machine_y_mm` give the table, `machine_margin_mm` the distance kept from its edges, `machine_max_depth_mm` and `machine_max_rpm` the deepest cut and the fastest spindle. The G-code is walked move by move before it is saved and refused with its line when a move leaves the table, goes too deep or runs the spindle too fast (`--force` writes it anyway and says why); a depth or a speed of the job above the limits is refused when the settings are read. Everything is off by default. A DXF drawing of `isolate` and `silk` is checked against the table too.
 * **What cannot be judged is stopped:** a program with an unreadable part, a `$` command, a code that moves the origin (`G92`, `G28`, `G53`, `G10`) or blocks after its end does not pass the limits; a spindle started too fast is found even with no move at that speed, and the dry run says when the program stops (`M0`, `M1`) with the spindle on.
-* **A dry run of a program** (`src/simulate.rs`): `eh3d-isocam simulate PROGRAM.nc` walks any G-code program move by move and prints its length, the box it moves in, the deepest cut and the time (cutting at the feed, going down at the plunge feed, rapid moves at `rapid_mm_min`, `G4` waits), and lists with their lines a rapid move into the material, a cut with the spindle off or with no feed, a program that does not end and the limits of the machine it breaks; any finding gives exit code 2. The report is told in the eight languages.
+* **A dry run of a program** (`src/simulate.rs`): `eh3d-isocam simulate PROGRAM.nc` walks any G-code program move by move and prints its length, the box it moves in, the deepest cut and the time (cutting at the feed, going down at the plunge feed, rapid moves at `rapid_mm_min`, `G4` waits), and lists with their lines a rapid move into the material, a cut with the spindle off or with no feed, a program that does not end and the limits of the machine it breaks; any finding gives exit code 1. The report is told in the eight languages.
 * **Steps of depth and a height map** (`src/heightmap.rs`): `depth_step_mm` cuts every path again at each depth (a closed path goes round again, an open run is cut back the way it came, with no lift), and `--height-map FILE` (`heightmap_file`) reads the map of EH3D-AUTOLEVEL so that the Z of every cut is the depth under the table at that point, with the moves cut into pieces of at most `heightmap_max_segment_mm`; a map with a missing point, or a table too far from flat (`heightmap_max_range_mm`), is refused. Both are off by default. A path, or the place of Z zero, outside the measured area of the map is refused; `heightmap_extrapolate_edge = yes` takes the height of the nearest edge there and says so.
 * **The depth for a track width** (`src/crib.rs`): `--crib-fine-width-mm W` works out the depth at which the V-bit or engraver of the crib cuts a track `W` wide and uses it as `depth_mm`; a width the tool cannot cut, or an end mill, is refused.
 * **A short path for the drill** (`src/drill.rs`): `drill_order = nearest|optimized` (`--drill-order`) puts the holes of each tool in a short path from the starting point of the tool, the tools keeping their order, and `drills` tells how much shorter the travel is than in the order of the file; `file` (the default) keeps the order of the file.
@@ -148,7 +154,7 @@ How the parts of this repository fit together: who uses it, what it holds and wh
 
 ## 🔌 Interfaces
 
-The library is `eh3d_isocam` (`use eh3d_isocam::...`); the command line is `eh3d-isocam`. Each command prints its result on the standard output and reports an error on the standard error with a non-zero exit code. There is no network access. The text of the help (`eh3d-isocam help`) is in English:
+The library is `eh3d_isocam` (`use eh3d_isocam::...`); the command line is `eh3d-isocam`. Each command prints its result on the standard output and reports an error on the standard error with a non-zero exit code. Nothing goes over the network unless the server mode is asked for (see Configuration). The text of the help (`eh3d-isocam help`) is in English:
 
 The exit code follows the convention of the suite: 0 when the run went well, 1 when a verification was not passed or the work failed (for example a file that cannot be read) and 2 when the command line was used wrongly (an unknown command or option, or something a command needs that is missing). `check`, `drc`, `report` and `simulate` end with 1 for a finding and also when they find nothing but could not look at part of the files (copper that is not drawn, a file that may be cut short, slots left out of the holes, a program with no move): that result is inconclusive, not a pass. `inconclusive_exit_zero = yes` in the settings file (`--inconclusive-exit-zero yes`) ends an inconclusive run with 0, and the output still says it.
 
@@ -163,6 +169,12 @@ eh3d-isocam route OUTLINE OUT.plt|OUT.ncd        path of the tool round the boar
 eh3d-isocam rubout-area OUT.nc|OUT.plt|OUT.dxf [LAYER.gtl] --area X0,Y0,X1,Y1|--contour FILE  parallel lines of a tool that clear an area or fill closed paths, cut to the copper of LAYER
 eh3d-isocam kind FILE...                        say what kind of file each one is (Gerber, old-style Gerber, Excellon, HP-GL, DXF)
 eh3d-isocam mask COPPER.gtl OUT.gts [--mask-layer F] openings of the solder mask, from the mask layer or the pads
+eh3d-isocam silk LAYER.gto OUT.nc|OUT.dxf       the silkscreen layer engraved
+eh3d-isocam report LAYER.gtl                     what to look at before the job
+eh3d-isocam simulate PROGRAM.nc                  a dry run of a G-code program
+eh3d-isocam project info FILE.eh3d               the copper layers of the job and the programs kept in the project
+eh3d-isocam project isolate FILE.eh3d [--layer NAME] [--plt] [options of isolate]
+eh3d-isocam server status [--config FILE]        the link to the EH3D server and what it answers
 eh3d-isocam config                               every setting with its default, as a file
 eh3d-isocam [gui] [LAYER.gtl]                    the window (a build with --features gui); with no arguments it opens
 eh3d-isocam gui [LAYER.gtl] --shot OUT.png [--size WxH] [--theme forge|dark|light] [--wait N] [--lang CODE] [--replace]   a picture of the window
@@ -177,85 +189,6 @@ depth and surface: --depth-step-mm N  --height-map FILE  --heightmap-ref-x-mm N 
 drill order: --drill-order file|nearest|optimized   (the holes of each tool in a short path from --start-x-mm and --start-y-mm; file keeps the order of the file)
 clearing an area: --rubout-style lines|rings  --rubout-ring-order outside-in|inside-out  --rubout-overlap N  --rubout-lines-tool-mm N   (rings follow the edge inwards, never cut to a layer; the paths are checked against the machine table first)
 work on the table: --offset-x-mm N  --offset-y-mm N   (every output is moved by this much, after the scale and the reference points; the machine limits still apply)
-```
-
-```text
-EH3D-ISOCAM/
-├── src/
-│   ├── arcs.rs                                  arcs fitted to runs of short moves, within a tolerance
-│   ├── board.rs                                 the steps the command line and the window share
-│   ├── clearing.rs                              clearing an area with rings, in the order asked for and cut inside the area
-│   ├── config.rs                                every tunable value, from one settings file
-│   ├── corners.rs                               the corners of the outline rounded and its small cutouts left out
-│   ├── crib.rs                                  the tools of the tool crib and the width each cuts with
-│   ├── draw.rs                                  what the window draws: the shapes and the triangles of the regions
-│   ├── drill.rs                                 holes and board outline, read and written
-│   ├── dxf.rs                                   the passes as a DXF drawing
-│   ├── eh3dfile.rs                              the .eh3d project: the copper of the job in, the programs in their own branch
-│   ├── filetype.rs                              what kind of file an input is
-│   ├── gcode.rs                                 the paths as G-code
-│   ├── gui.rs                                   the window (egui, with the gui feature): draws the state and passes on what the person does
-│   ├── heightmap.rs                             the height map of the table, read from the file of EH3D-AUTOLEVEL
-│   ├── hpgl.rs                                  the paths as an HP-GL plot file
-│   ├── lang.rs                                  the words of the window in the eight languages
-│   ├── layers.rs                                the pads of the mask and the outline of the board, with every copy and block in place
-│   ├── machine.rs                               the machine's table, margin, depth and spindle limits, and the check of a program against them
-│   ├── lib.rs                                   the library: what every command uses
-│   ├── main.rs                                  the command line
-│   ├── preview.rs                               the passes drawn as SVG or text
-│   ├── report.rs                                the report before a job, the tools against the crib and the checks
-│   ├── silk.rs                                  the silkscreen layer engraved: strokes joined, regions cut round the edge
-│   ├── simulate.rs                              the dry run of a G-code program: time, box, deepest cut and findings in eight languages
-│   ├── toolpath.rs                              the path of the tool of a program for the picture: rapid, plunge and cut by depth
-│   ├── voronoi.rs                               the Voronoi strategy: a path along the middle of a gap
-│   └── window.rs                                the state of the window without a screen: layer, parameters, paths, export and status
-├── tests/
-│   ├── fuzz.rs                                  fuzz tests with a fixed seed: damaged files, cuts and odd numbers
-│   ├── gerber_paths.rs                          tests of the outline, the mask and the silkscreen with repeats, blocks and macros
-│   ├── advanced.rs                              forced isolation, correction, mask, units, preview
-│   ├── cli_reading.rs                           tests of reading files: the size limit, text that is not UTF-8, notices by code
-│   ├── crib.rs                                  tests of the tools taken from the crib
-│   ├── dxf_arcs.rs                              tests of the DXF drawing with arcs
-│   ├── hpgl_arcs.rs                             tests of the arcs in the plot
-│   ├── voronoi.rs                               tests of the Voronoi strategy
-│   ├── curve_paths.rs                           tests of the arcs fitted to the paths
-│   ├── depth_and_levelling.rs                   tests of steps of depth and of cutting along a height map
-│   ├── excellon_format.rs                       tests of the 2.4 format of the coordinates of a drill file
-│   ├── files.rs                                 tests of the drill and outline files
-│   ├── isocam.rs                                tests of the library and the command line
-│   ├── job_report.rs                            tests of the report before the job and of the crib check
-│   ├── job_safety.rs                            tests of the machine limits and of the dry run
-│   ├── kinds.rs                                 tolerance for pads, contour fills, file kinds, pens, DXF
-│   ├── layout.rs                                tests of both sides, panels, rules and the command line
-│   ├── multi.rs                                 tests of tools, rubout, direction, order and settings
-│   ├── problems.rs                              tests of problem zones, the tolerance and the alignment holes
-│   ├── silkscreen.rs                            tests of the silkscreen layer engraved
-│   ├── readme.rs                                tests that run what the README and the run scripts promise
-│   ├── window_checks.rs                         tests of the checks and the report in the window
-│   ├── window_cli.rs                            tests that a build without the gui feature stays a command line
-│   ├── reqs.rs                                  tests of the register of requirements
-│   └── project.rs                               tests of the project: branches, out of date, command line and window
-├── examples/
-│   ├── crib.csv                                 a sample tool crib (CSV) to try --crib with
-│   ├── isocam.cfg                               every setting with its default, to copy and change
-│   └── sample.gtl                               a sample to try the program with
-├── docs/
-│   ├── architecture.json                        data of the Architecture picture
-│   ├── NOT_YET.md                               good ideas that are left out of this version, with why and when
-│   ├── REQUIREMENTS.md                          the register of requirements: state, evidence and the test of each
-│   ├── SCOPE.md                                 what the program is for, what it will not do and what it never decides
-│   ├── STATUS.md                                what exists, what is missing and what is still open
-│   └── structure.json                           data of the Repository Structure picture
-├── tools/                                       CI check, README check and the picture tools
-├── images/                                      banner, window screenshots and the Architecture and Structure pictures
-├── .github/                                     CI and release workflows, issue and pull-request templates
-├── eh3d.project.json                            manifest: version, role, maturity and build command
-├── Cargo.toml Cargo.lock                        the workspace and its locked dependencies
-├── rust-toolchain.toml                          the pinned Rust toolchain
-├── CHANGELOG.md                                 what changed in each version
-├── AGENTS.md                                    the rules for anyone who changes the repository
-├── SECURITY.md SUPPORT.md                       how to report a vulnerability and where to ask
-└── CONTRIBUTING.md CODE_OF_CONDUCT.md LICENSE   how to contribute, the code of conduct and the licence
 ```
 
 **The project of the suite.** A `.eh3d` file holds one branch for each program. `project info FILE.eh3d` shows the layers of the job (the branch `manufacturing/`, a `.eh3dproj` package) and the programs kept in the project; `project isolate FILE.eh3d [--layer NAME] [--plt]` isolates each copper layer of the job (or the one named) with the same options and the same refusals as `isolate`, and keeps the program in the branch `isocam/` only, with a copy of the layer and the content of the branch it came from. When the job changes afterwards, `project info` says that the programs are out of date and ends with 1. In the window, a dropped `.eh3d` file opens the copper layers of its job (chosen from a list) and the program is saved back to the project. When saving would remove a signature of the project or of its branch, the window asks first and writes nothing unless it is agreed. The window does not write over a project that another program saved since it was opened or saved there, also when it was saved while a question waited: it says so and offers to read the project again (with the same layer when the job still has it), to save a copy of it under another name with the program in it, or to close. The command `project isolate` looks at it too: when another program saves the project while the programs are being made, nothing is written over it.
@@ -330,7 +263,8 @@ EH3D-ISOCAM/
 │   ├── simulate.rs                              the dry run of a G-code program: time, box, deepest cut and findings in eight languages
 │   ├── toolpath.rs                              the path of the tool of a program for the picture: rapid, plunge and cut by depth
 │   ├── voronoi.rs                               the Voronoi strategy: a path along the middle of a gap
-│   └── window.rs                                the state of the window without a screen: layer, parameters, paths, export and status
+│   ├── window.rs                                the state of the window without a screen: layer, parameters, paths, export and status
+│   └── server.rs                                the server mode: the result of the program kept on the EH3D server as an artifact
 ├── tests/
 │   ├── fuzz.rs                                  fuzz tests with a fixed seed: damaged files, cuts and odd numbers
 │   ├── gerber_paths.rs                          tests of the outline, the mask and the silkscreen with repeats, blocks and macros
@@ -356,7 +290,18 @@ EH3D-ISOCAM/
 │   ├── window_checks.rs                         tests of the checks and the report in the window
 │   ├── window_cli.rs                            tests that a build without the gui feature stays a command line
 │   ├── reqs.rs                                  tests of the register of requirements
-│   └── project.rs                               tests of the project: branches, out of date, command line and window
+│   ├── project.rs                               tests of the project: branches, out of date, command line and window
+│   ├── exit_codes.rs                            tests of the exit codes of the suite: 0, 1 and 2
+│   ├── formats.rs                               tests of the files it writes and reads: G-code, HP-GL, DXF and drill files
+│   ├── generated_gcode.rs                       tests that read the written G-code back and walk it strictly
+│   ├── legacy.rs                                tests of old-style Gerber layers: both ways of writing give the same paths
+│   ├── machine_travel.rs                        tests with a twin of the machine: a move off the table halts it
+│   ├── more.rs                                  more tests: how the kind of a file is told from its text, at the limits
+│   ├── offset.rs                                tests of `offset_x_mm` and `offset_y_mm`: where the work goes on the table
+│   ├── outline_shape.rs                         tests of the cut round the board: rounded corners, small cutouts left out
+│   ├── private_corpus.rs                        tests of the readers against a private collection of sample files
+│   ├── rings.rs                                 tests of clearing an area with rings: the order asked for and the overlap
+│   └── two_sided.rs                             tests of a board milled on both sides: the plot, the holes turned over and the outline
 ├── examples/
 │   ├── crib.csv                                 a sample tool crib (CSV) to try --crib with
 │   ├── isocam.cfg                               every setting with its default, to copy and change
@@ -367,7 +312,8 @@ EH3D-ISOCAM/
 │   ├── REQUIREMENTS.md                          the register of requirements: state, evidence and the test of each
 │   ├── SCOPE.md                                 what the program is for, what it will not do and what it never decides
 │   ├── STATUS.md                                what exists, what is missing and what is still open
-│   └── structure.json                           data of the Repository Structure picture
+│   ├── structure.json                           data of the Repository Structure picture
+│   └── THIRD_PARTY_NOTICES                      the third-party notices: the crates the program is built with and their licences
 ├── tools/                                       CI check, README check and the picture tools
 ├── images/                                      banner, window screenshots and the Architecture and Structure pictures
 ├── .github/                                     CI and release workflows, issue and pull-request templates
@@ -426,6 +372,7 @@ README and texts exist in English, Spanish, French, Italian, German, Chinese, Ja
 * [Not yet](docs/NOT_YET.md): good ideas that are left out of this version.
 * [Rules for changing the repository](AGENTS.md): the rules for anyone who changes the repository.
 * [Architecture and structure data](docs/architecture.json): the data the two pictures are drawn from.
+* [Third-party notices](docs/THIRD_PARTY_NOTICES): the crates the program is built with, their licences and their copyright notices.
 
 ## 🤝 Contributing & Community
 

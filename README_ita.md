@@ -1,3 +1,9 @@
+<!-- =============================================================================
+EH3D-ISOCAM
+Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+GPL-3.0-or-later - see LICENSE
+============================================================================= -->
+
 <p align="center">
   <img src="images/EH3D_BANNER.svg" alt="EH3D-ISOCAM banner" width="100%">
 </p>
@@ -82,7 +88,7 @@ Ogni riga è una parte di questo repository e il semaforo dice a che punto è og
 * **Utensili dal magazzino** (`src/crib.rs`): `--crib FILE` (o `crib_file`) legge la tabella CSV che esporta `eh3d-tools`, e `--crib-fine N`, `--crib-coarse N` e `--crib-route N` ne prendono gli utensili con quei numeri: la larghezza con cui taglia una fresa, una fresa a V o un incisore a `depth_mm` diventa `fine_tool_mm` o `coarse_tool_mm` (una fresa a V taglia `2 * profondità * tan(angolo / 2) + crib_vbit_flat_mm` di larghezza, al massimo il suo diametro, arrotondata per difetto al decimillesimo di millimetro) e il diametro di una fresa diventa `route_tool_mm`; ogni sostituzione è segnalata sull'uscita degli errori, una punta da foratura, un laser o un ugello viene rifiutato, e un utensile troppo sottile per `min_tool_mm` viene rifiutato con il nome dell'impostazione. La tabella viene letta solo quando si sceglie un utensile.
 * **Limiti della macchina** (`src/machine.rs`): `machine_profile` (`ccd-mtc`: 495 x 325 mm, `ccd2-mtc`: 325 x 270 mm) oppure `machine_x_mm` e `machine_y_mm` danno il piano, `machine_margin_mm` la distanza tenuta dai suoi bordi, `machine_max_depth_mm` e `machine_max_rpm` il taglio più profondo e il mandrino più veloce. Il G-code viene percorso movimento per movimento prima di essere salvato e rifiutato con la sua riga quando un movimento esce dal piano, scende troppo o fa girare il mandrino troppo in fretta (`--force` lo scrive comunque e dice perché); una profondità o una velocità del lavoro oltre i limiti viene rifiutata alla lettura delle impostazioni. Tutto è disattivato di default. Anche un disegno DXF di `isolate` e `silk` viene controllato rispetto al piano.
 * **Ciò che non si può giudicare viene fermato:** un programma con una parte illeggibile, un comando `$`, un codice che sposta l'origine (`G92`, `G28`, `G53`, `G10`) o blocchi dopo la fine non supera i limiti; un mandrino avviato troppo veloce viene trovato anche senza movimenti a quella velocità, e la prova a vuoto dice quando il programma si ferma (`M0`, `M1`) con il mandrino acceso.
-* **Una prova a vuoto di un programma** (`src/simulate.rs`): `eh3d-isocam simulate PROGRAMMA.nc` percorre qualsiasi programma G-code movimento per movimento e stampa la sua lunghezza, il percorso coperto, il taglio più profondo e il tempo (taglio all'avanzamento, discesa all'avanzamento di affondo, rapidi a `rapid_mm_min`, attese `G4`), ed elenca con le loro righe un rapido che entra nel materiale, un taglio con il mandrino fermo o senza avanzamento, un programma che non finisce e i limiti della macchina che infrange; qualsiasi rilievo dà il codice di uscita 2. Il rapporto è nelle otto lingue.
+* **Una prova a vuoto di un programma** (`src/simulate.rs`): `eh3d-isocam simulate PROGRAMMA.nc` percorre qualsiasi programma G-code movimento per movimento e stampa la sua lunghezza, il percorso coperto, il taglio più profondo e il tempo (taglio all'avanzamento, discesa all'avanzamento di affondo, rapidi a `rapid_mm_min`, attese `G4`), ed elenca con le loro righe un rapido che entra nel materiale, un taglio con il mandrino fermo o senza avanzamento, un programma che non finisce e i limiti della macchina che infrange; qualsiasi rilievo dà il codice di uscita 1. Il rapporto è nelle otto lingue.
 * **Passate di profondità e mappa delle altezze** (`src/heightmap.rs`): `depth_step_mm` ritaglia ogni percorso a ogni profondità (uno chiuso rifà il giro, uno aperto viene tagliato al ritorno, senza sollevare), e `--height-map FILE` (`heightmap_file`) legge la mappa di EH3D-AUTOLEVEL in modo che la Z di ogni taglio sia la profondità sotto il piano in quel punto, con i movimenti divisi in pezzi di al più `heightmap_max_segment_mm`; una mappa con un punto mancante o un piano troppo lontano dall'essere piatto (`heightmap_max_range_mm`) viene rifiutata. Entrambe sono disattivate di default. Un percorso, o il punto dello zero in Z, fuori dall'area misurata della mappa viene rifiutato; `heightmap_extrapolate_edge = yes` vi prende l'altezza del bordo più vicino e lo segnala.
 * **La profondità per una larghezza di pista** (`src/crib.rs`): `--crib-fine-width-mm W` calcola la profondità a cui la fresa a V o l'incisore del magazzino taglia una pista larga `W` e la usa come `depth_mm`; una larghezza che l'utensile non può tagliare, o una fresa cilindrica, viene rifiutata.
 * **Un percorso breve per la punta** (`src/drill.rs`): `drill_order = nearest|optimized` (`--drill-order`) mette i fori di ciascun utensile su un percorso breve dal punto di partenza dell'utensile, mantenendo l'ordine degli utensili, e `drills` dice di quanto il percorso è più breve rispetto all'ordine del file; `file` (predefinito) conserva l'ordine del file.
@@ -148,7 +154,7 @@ Come si incastrano le parti di questo repository: chi lo usa, cosa contiene e da
 
 ## 🔌 Interfacce
 
-La libreria è `eh3d_isocam` (`use eh3d_isocam::...`); la riga di comando è `eh3d-isocam`. Ogni comando stampa il risultato sullo standard output e segnala un errore sullo standard error con un codice di uscita diverso da zero. Non c'è accesso alla rete. Il testo della guida (`eh3d-isocam help`) è in inglese:
+La libreria è `eh3d_isocam` (`use eh3d_isocam::...`); la riga di comando è `eh3d-isocam`. Ogni comando stampa il risultato sullo standard output e segnala un errore sullo standard error con un codice di uscita diverso da zero. Nulla passa dalla rete se non si chiede la modalità server (vedi Configurazione). Il testo della guida (`eh3d-isocam help`) è in inglese:
 
 Il codice di uscita segue la convenzione della suite: 0 se l'esecuzione è andata bene, 1 se una verifica non è superata o il lavoro è fallito (per esempio un file che non si può leggere) e 2 se la riga di comando è stata usata male (un comando o un'opzione sconosciuti, o qualcosa che un comando richiede e manca). `check`, `drc`, `report` e `simulate` terminano con 1 per un rilievo e anche quando non trovano nulla ma non hanno potuto controllare una parte dei file (rame non disegnato, file forse troncato, asole escluse dai fori, programma senza movimenti): il risultato è non conclusivo, non superato. `inconclusive_exit_zero = yes` nel file delle impostazioni (`--inconclusive-exit-zero yes`) chiude con 0 un'esecuzione non conclusiva, e l'output lo dice ancora.
 
@@ -163,6 +169,12 @@ eh3d-isocam route OUTLINE OUT.plt|OUT.ncd        path of the tool round the boar
 eh3d-isocam rubout-area OUT.nc|OUT.plt|OUT.dxf [LAYER.gtl] --area X0,Y0,X1,Y1|--contour FILE  parallel lines of a tool that clear an area or fill closed paths, cut to the copper of LAYER
 eh3d-isocam kind FILE...                        say what kind of file each one is (Gerber, old-style Gerber, Excellon, HP-GL, DXF)
 eh3d-isocam mask COPPER.gtl OUT.gts [--mask-layer F] openings of the solder mask, from the mask layer or the pads
+eh3d-isocam silk LAYER.gto OUT.nc|OUT.dxf       the silkscreen layer engraved
+eh3d-isocam report LAYER.gtl                     what to look at before the job
+eh3d-isocam simulate PROGRAM.nc                  a dry run of a G-code program
+eh3d-isocam project info FILE.eh3d               the copper layers of the job and the programs kept in the project
+eh3d-isocam project isolate FILE.eh3d [--layer NAME] [--plt] [options of isolate]
+eh3d-isocam server status [--config FILE]        the link to the EH3D server and what it answers
 eh3d-isocam config                               every setting with its default, as a file
 eh3d-isocam [gui] [LAYER.gtl]                    the window (a build with --features gui); with no arguments it opens
 eh3d-isocam gui [LAYER.gtl] --shot OUT.png [--size WxH] [--theme forge|dark|light] [--wait N] [--lang CODE] [--replace]   a picture of the window
@@ -177,85 +189,6 @@ depth and surface: --depth-step-mm N  --height-map FILE  --heightmap-ref-x-mm N 
 drill order: --drill-order file|nearest|optimized   (the holes of each tool in a short path from --start-x-mm and --start-y-mm; file keeps the order of the file)
 clearing an area: --rubout-style lines|rings  --rubout-ring-order outside-in|inside-out  --rubout-overlap N  --rubout-lines-tool-mm N   (rings follow the edge inwards, never cut to a layer; the paths are checked against the machine table first)
 work on the table: --offset-x-mm N  --offset-y-mm N   (every output is moved by this much, after the scale and the reference points; the machine limits still apply)
-```
-
-```text
-EH3D-ISOCAM/
-├── src/
-│   ├── arcs.rs                                  archi adattati a serie di movimenti brevi, con tolleranza
-│   ├── board.rs                                 i passi condivisi da riga di comando e finestra
-│   ├── clearing.rs                              lo svuotamento di un'area con anelli, nell'ordine richiesto e dentro l'area
-│   ├── config.rs                                tutti i valori regolabili, da un file di impostazioni
-│   ├── corners.rs                               gli angoli del contorno arrotondati e i suoi piccoli ritagli omessi
-│   ├── crib.rs                                  gli utensili del magazzino e la larghezza di taglio di ciascuno
-│   ├── draw.rs                                  ciò che disegna la finestra: le forme e i triangoli delle regioni
-│   ├── drill.rs                                 fori e contorno della scheda, letti e scritti
-│   ├── dxf.rs                                   le passate come disegno DXF
-│   ├── eh3dfile.rs                              il progetto .eh3d: entra il rame del lavoro, i programmi nel loro ramo
-│   ├── filetype.rs                              di che tipo è un file di ingresso
-│   ├── gcode.rs                                 i percorsi come G-code
-│   ├── gui.rs                                   la finestra (egui, con la funzione gui): disegna lo stato e inoltra ciò che fa la persona
-│   ├── heightmap.rs                             la mappa delle altezze del piano, letta dal file di EH3D-AUTOLEVEL
-│   ├── hpgl.rs                                  i percorsi come file di tracciamento HP-GL
-│   ├── lang.rs                                  le parole della finestra nelle otto lingue
-│   ├── layers.rs                                i pad della maschera e il contorno della scheda, con ogni copia e blocco al suo posto
-│   ├── machine.rs                               il piano, il margine e i limiti di profondità e mandrino della macchina, e il controllo di un programma rispetto a essi
-│   ├── lib.rs                                   la libreria: ciò che usa ogni comando
-│   ├── main.rs                                  la riga di comando
-│   ├── preview.rs                               le passate disegnate in SVG o testo
-│   ├── report.rs                                il rapporto prima del lavoro, gli utensili contro il magazzino e i controlli
-│   ├── silk.rs                                  la serigrafia incisa: tratti uniti, regioni tagliate lungo il bordo
-│   ├── simulate.rs                              la prova a vuoto di un programma G-code: tempo, percorso, taglio più profondo e rilievi in otto lingue
-│   ├── toolpath.rs                              il percorso dell'utensile di un programma per l'immagine: rapido, discesa e taglio per profondità
-│   ├── voronoi.rs                               la strategia Voronoi: un percorso al centro di uno spazio
-│   └── window.rs                                lo stato della finestra senza schermo: livello, parametri, percorsi, esportazione e stato
-├── tests/
-│   ├── fuzz.rs                                  test con seme fisso: file danneggiati, tagli e numeri strani
-│   ├── gerber_paths.rs                          test di contorno, maschera e serigrafia con ripetizioni, blocchi e macro
-│   ├── advanced.rs                              isolamento forzato, correzione, maschera, unità, anteprima
-│   ├── cli_reading.rs                           test di lettura dei file: il limite di dimensione, testo non UTF-8, avvisi per codice
-│   ├── crib.rs                                  test degli utensili presi dal magazzino
-│   ├── dxf_arcs.rs                              test del disegno DXF con archi
-│   ├── hpgl_arcs.rs                             test degli archi nel tracciato
-│   ├── voronoi.rs                               test della strategia Voronoi
-│   ├── curve_paths.rs                           test degli archi adattati ai percorsi
-│   ├── depth_and_levelling.rs                   test delle passate di profondità e del taglio secondo una mappa delle altezze
-│   ├── excellon_format.rs                       test del formato 2.4 delle coordinate di un file di foratura
-│   ├── files.rs                                 test dei file di foratura e contorno
-│   ├── isocam.rs                                test della libreria e della riga di comando
-│   ├── job_report.rs                            test del rapporto prima del lavoro e del controllo del magazzino
-│   ├── job_safety.rs                            test dei limiti della macchina e della prova a vuoto
-│   ├── kinds.rs                                 tolleranza per pad, riempimenti, tipi di file, penne, DXF
-│   ├── layout.rs                                test di doppia faccia, pannelli, regole e riga di comando
-│   ├── multi.rs                                 test di utensili, rame residuo, verso, ordine e impostazioni
-│   ├── problems.rs                              test delle zone problematiche, della tolleranza e dei fori di allineamento
-│   ├── silkscreen.rs                            test della serigrafia incisa
-│   ├── readme.rs                                test che eseguono ciò che promettono il README e gli script run
-│   ├── window_checks.rs                         test dei controlli e del rapporto nella finestra
-│   ├── window_cli.rs                            test che una compilazione senza la funzione gui resti una riga di comando
-│   ├── reqs.rs                                  test del registro dei requisiti
-│   └── project.rs                               test del progetto: rami, superato, riga di comando e finestra
-├── examples/
-│   ├── crib.csv                                 un magazzino di esempio (CSV) per provare --crib
-│   ├── isocam.cfg                               tutte le impostazioni con il valore predefinito, da copiare e modificare
-│   └── sample.gtl                               un esempio per provare il programma
-├── docs/
-│   ├── architecture.json                        dati dell'immagine di Architettura
-│   ├── NOT_YET.md                               buone idee fuori da questa versione, con il perché e il quando
-│   ├── REQUIREMENTS.md                          il registro dei requisiti: stato, evidenza e test di ciascuno
-│   ├── SCOPE.md                                 a cosa serve, cosa non farà e cosa non decide mai
-│   ├── STATUS.md                                cosa esiste, cosa manca e cosa è ancora aperto
-│   └── structure.json                           dati dell'immagine di Struttura
-├── tools/                                       controllo della CI e del README e strumenti per le immagini
-├── images/                                      banner, schermate della finestra e le immagini di Architettura e Struttura
-├── .github/                                     workflow di CI e di rilascio, modelli di issue e pull request
-├── eh3d.project.json                            manifesto: versione, ruolo, maturità e comando di compilazione
-├── Cargo.toml Cargo.lock                        il workspace e le sue dipendenze bloccate
-├── rust-toolchain.toml                          la toolchain Rust fissata
-├── CHANGELOG.md                                 cosa è cambiato in ogni versione
-├── AGENTS.md                                    le regole per chi modifica il repository
-├── SECURITY.md SUPPORT.md                       come segnalare una vulnerabilità e dove chiedere
-└── CONTRIBUTING.md CODE_OF_CONDUCT.md LICENSE   come contribuire, codice di condotta e licenza
 ```
 
 **Il progetto della suite.** Un file `.eh3d` ha un ramo per ogni programma. `project info FILE.eh3d` mostra i livelli del lavoro (il ramo `manufacturing/`, un pacchetto `.eh3dproj`) e i programmi tenuti nel progetto; `project isolate FILE.eh3d [--layer NOME] [--plt]` isola ogni livello rame del lavoro (o quello nominato), con le stesse opzioni e gli stessi rifiuti di `isolate`, e tiene il programma solo nel ramo `isocam/`, con una copia del livello e il contenuto del ramo da cui viene. Se poi il lavoro cambia, `project info` avvisa che i programmi sono superati e termina con 1. Nella finestra, un `.eh3d` trascinato apre i livelli rame del suo lavoro (scelti da un elenco) e il programma si salva nel progetto. Quando il salvataggio toglierebbe una firma del progetto o del suo ramo, la finestra chiede prima e senza consenso non scrive nulla. La finestra non scrive sopra un progetto che un altro programma ha salvato da quando è stato aperto o salvato in essa, neanche se è stato salvato mentre una domanda attendeva: lo dice e offre di rileggere il progetto (con lo stesso livello se il lavoro lo ha ancora), di salvarne una copia con un altro nome con il programma dentro, o di chiudere. Anche il comando `project isolate` lo controlla: se un altro programma salva il progetto mentre si preparano i programmi, non si scrive nulla sopra.
@@ -330,7 +263,8 @@ EH3D-ISOCAM/
 │   ├── simulate.rs                              la prova a vuoto di un programma G-code: tempo, percorso, taglio più profondo e rilievi in otto lingue
 │   ├── toolpath.rs                              il percorso dell'utensile di un programma per l'immagine: rapido, discesa e taglio per profondità
 │   ├── voronoi.rs                               la strategia Voronoi: un percorso al centro di uno spazio
-│   └── window.rs                                lo stato della finestra senza schermo: livello, parametri, percorsi, esportazione e stato
+│   ├── window.rs                                lo stato della finestra senza schermo: livello, parametri, percorsi, esportazione e stato
+│   └── server.rs                                la modalità server: il risultato del programma conservato sul server EH3D come artefatto
 ├── tests/
 │   ├── fuzz.rs                                  test con seme fisso: file danneggiati, tagli e numeri strani
 │   ├── gerber_paths.rs                          test di contorno, maschera e serigrafia con ripetizioni, blocchi e macro
@@ -356,7 +290,18 @@ EH3D-ISOCAM/
 │   ├── window_checks.rs                         test dei controlli e del rapporto nella finestra
 │   ├── window_cli.rs                            test che una compilazione senza la funzione gui resti una riga di comando
 │   ├── reqs.rs                                  test del registro dei requisiti
-│   └── project.rs                               test del progetto: rami, superato, riga di comando e finestra
+│   ├── project.rs                               test del progetto: rami, superato, riga di comando e finestra
+│   ├── exit_codes.rs                            test dei codici di uscita della suite: 0, 1 e 2
+│   ├── formats.rs                               test dei file che scrive e legge: G-code, HP-GL, DXF e di foratura
+│   ├── generated_gcode.rs                       test che rileggono il G-code scritto e lo percorrono in modo rigoroso
+│   ├── legacy.rs                                test degli strati Gerber di vecchio stile: i due modi di scrivere danno gli stessi percorsi
+│   ├── machine_travel.rs                        test con un gemello della macchina: un movimento fuori dal piano la ferma
+│   ├── more.rs                                  altri test: come si riconosce il tipo di un file dal suo testo, ai limiti
+│   ├── offset.rs                                test di `offset_x_mm` e `offset_y_mm`: dove va il lavoro sul piano
+│   ├── outline_shape.rs                         test del taglio attorno alla scheda: angoli arrotondati, piccoli ritagli omessi
+│   ├── private_corpus.rs                        test dei lettori su una raccolta privata di file di esempio
+│   ├── rings.rs                                 test dello sgombero di un'area con anelli: l'ordine richiesto e la sovrapposizione
+│   └── two_sided.rs                             test di una scheda fresata su entrambi i lati: il tracciato, i fori ribaltati e il contorno
 ├── examples/
 │   ├── crib.csv                                 un magazzino di esempio (CSV) per provare --crib
 │   ├── isocam.cfg                               tutte le impostazioni con il valore predefinito, da copiare e modificare
@@ -367,7 +312,8 @@ EH3D-ISOCAM/
 │   ├── REQUIREMENTS.md                          il registro dei requisiti: stato, evidenza e test di ciascuno
 │   ├── SCOPE.md                                 a cosa serve, cosa non farà e cosa non decide mai
 │   ├── STATUS.md                                cosa esiste, cosa manca e cosa è ancora aperto
-│   └── structure.json                           dati dell'immagine di Struttura
+│   ├── structure.json                           dati dell'immagine di Struttura
+│   └── THIRD_PARTY_NOTICES                      gli avvisi di terze parti: i crate con cui è costruito il programma e le loro licenze
 ├── tools/                                       controllo della CI e del README e strumenti per le immagini
 ├── images/                                      banner, schermate della finestra e le immagini di Architettura e Struttura
 ├── .github/                                     workflow di CI e di rilascio, modelli di issue e pull request
@@ -426,6 +372,7 @@ Il README e i testi esistono in inglese, spagnolo, francese, italiano, tedesco, 
 * [Non ancora](docs/NOT_YET.md): buone idee lasciate fuori da questa versione.
 * [Regole per modificare il repository](AGENTS.md): le regole per chi modifica il repository.
 * [Dati di architettura e struttura](docs/architecture.json): i dati da cui si disegnano le due immagini.
+* [Avvisi di terze parti](docs/THIRD_PARTY_NOTICES): i crate con cui è costruito il programma, le loro licenze e le note di copyright.
 
 ## 🤝 Contribuire e comunità
 

@@ -1,3 +1,9 @@
+<!-- =============================================================================
+EH3D-ISOCAM
+Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+GPL-3.0-or-later - see LICENSE
+============================================================================= -->
+
 <p align="center">
   <img src="images/EH3D_BANNER.svg" alt="EH3D-ISOCAM banner" width="100%">
 </p>
@@ -82,7 +88,7 @@
 * **工具庫の工具**（`src/crib.rs`）：`--crib ファイル`（または `crib_file`）は `eh3d-tools` が書き出す CSV 表を読み、`--crib-fine N`、`--crib-coarse N`、`--crib-route N` がその番号の工具を取り出します。エンドミル、V ビット、彫刻刃が `depth_mm` の深さで切る幅が `fine_tool_mm` または `coarse_tool_mm` になり（V ビットの幅は `2 * 深さ * tan(角度 / 2) + crib_vbit_flat_mm`、最大でも直径まで、1万分の1ミリ未満は切り捨て）、エンドミルの直径は `route_tool_mm` になります。置き換えのたびに標準エラー出力へ知らせ、ドリル、レーザー、ノズルは拒否され、`min_tool_mm` より細い工具は設定名つきで拒否されます。表は工具を選んだときだけ読みます。
 * **機械の限界**（`src/machine.rs`）：`machine_profile`（`ccd-mtc`：495 x 325 mm、`ccd2-mtc`：325 x 270 mm）または `machine_x_mm` と `machine_y_mm` がテーブルを、`machine_margin_mm` が縁から保つ距離を、`machine_max_depth_mm` と `machine_max_rpm` が最も深い切削と最も速いスピンドルを決めます。G-code は保存の前に動きを一つずつたどり、動きがテーブルから出る、深すぎる、スピンドルが速すぎるときは行番号つきで拒否されます（`--force` なら理由を示して書き出します）。作業の深さや回転数が限界を超える設定は、設定の読み込み時に拒否されます。すべて初期状態では無効です。`isolate` と `silk` の DXF 図面もテーブルに対して確認されます。
 * **判断できないものは止めます：** 読み取れない部分、`$` コマンド、原点を動かすコード（`G92`、`G28`、`G53`、`G10`）、終了後のブロックがあるプログラムは限界の確認を通りません。その回転数で移動がなくても速すぎる主軸の起動を検出し、空運転は主軸が回ったまま停止（`M0`、`M1`）する箇所を知らせます。
-* **プログラムの空運転**（`src/simulate.rs`）：`eh3d-isocam simulate プログラム.nc` は任意の G-code プログラムを動作ごとにたどり、長さ、動く範囲、最も深い切削、時間（送りでの切削、切り込み送りでの下降、`rapid_mm_min` での早送り、`G4` の待ち）を表示し、材料へ入る早送り、スピンドルが止まった切削や送りのない切削、終わらないプログラム、破った機械の限界を行番号つきで挙げます。指摘があれば終了コードは 2 です。報告は 8 言語で出ます。
+* **プログラムの空運転**（`src/simulate.rs`）：`eh3d-isocam simulate プログラム.nc` は任意の G-code プログラムを動作ごとにたどり、長さ、動く範囲、最も深い切削、時間（送りでの切削、切り込み送りでの下降、`rapid_mm_min` での早送り、`G4` の待ち）を表示し、材料へ入る早送り、スピンドルが止まった切削や送りのない切削、終わらないプログラム、破った機械の限界を行番号つきで挙げます。指摘があれば終了コードは 1 です。報告は 8 言語で出ます。
 * **深さの段階と高さマップ**（`src/heightmap.rs`）：`depth_step_mm` は各経路を深さごとに切り直し（閉じた経路はもう一周、開いた経路は戻りながら、工具を持ち上げずに）、`--height-map ファイル`（`heightmap_file`）は EH3D-AUTOLEVEL のマップを読み、各切削の Z をその点でのテーブルの下の深さにし、動きは `heightmap_max_segment_mm` 以下の断片に分けます。測定されていない点があるマップや、平らから離れすぎたテーブル（`heightmap_max_range_mm`）は拒否されます。どちらも初期状態では無効です。マップの測定範囲外に出る経路や Z ゼロの位置は拒否されます。`heightmap_extrapolate_edge = yes` ではそこで最も近い端の高さを使い、その旨を知らせます。
 * **トラック幅から決める深さ**（`src/crib.rs`）：`--crib-fine-width-mm W` は、工具庫の V ビットや彫刻刃が幅 `W` のトラックを切る深さを求めて `depth_mm` とします。工具が切れない幅やエンドミルは拒否されます。
 * **ドリルの短い経路**（`src/drill.rs`）：`drill_order = nearest|optimized`（`--drill-order`）は、工具の順序を保ったまま、各工具の穴を工具の開始点からの短い経路に並べ、`drills` はファイルの順序より移動がどれだけ短いかを知らせます。`file`（初期値）はファイルの順序を保ちます。
@@ -148,7 +154,7 @@ EH3D-ISOCAM は EH3D Fabrication Suite のプログラムの一つです。ラ�
 
 ## 🔌 インターフェース
 
-ライブラリは`eh3d_isocam`（`use eh3d_isocam::...`）、コマンドラインは`eh3d-isocam`です。各コマンドは結果を標準出力に表示し、エラーは標準エラー出力に非ゼロの終了コードで報告します。ネットワークアクセスはありません。ヘルプ（`eh3d-isocam help`）の文章は英語です。
+ライブラリは`eh3d_isocam`（`use eh3d_isocam::...`）、コマンドラインは`eh3d-isocam`です。各コマンドは結果を標準出力に表示し、エラーは標準エラー出力に非ゼロの終了コードで報告します。サーバーモードを指定しない限り、ネットワークは使いません（「設定」の項を参照）。ヘルプ（`eh3d-isocam help`）の文章は英語です。
 
 終了コードはスイートの規約に従います。実行が成功した場合は 0、検証に合格しなかった場合、または作業が失敗した場合（たとえば読めないファイル）は 1、コマンドラインの使い方が誤っている場合（未知のコマンドやオプション、コマンドに必要なものが足りない場合）は 2 です。`check`、`drc`、`report`、`simulate` は、指摘がある場合に加えて、何も見つからなくてもファイルの一部を確認できなかった場合（描画されない銅、途中で切れている可能性のあるファイル、穴から除かれたスロット、動作のないプログラム）にも 1 で終了します。これは判定できない結果であり、合格ではありません。設定ファイルの `inconclusive_exit_zero = yes`（`--inconclusive-exit-zero yes`）を指定すると判定できない実行は 0 で終了しますが、出力にはその旨が表示されます。
 
@@ -163,6 +169,12 @@ eh3d-isocam route OUTLINE OUT.plt|OUT.ncd        path of the tool round the boar
 eh3d-isocam rubout-area OUT.nc|OUT.plt|OUT.dxf [LAYER.gtl] --area X0,Y0,X1,Y1|--contour FILE  parallel lines of a tool that clear an area or fill closed paths, cut to the copper of LAYER
 eh3d-isocam kind FILE...                        say what kind of file each one is (Gerber, old-style Gerber, Excellon, HP-GL, DXF)
 eh3d-isocam mask COPPER.gtl OUT.gts [--mask-layer F] openings of the solder mask, from the mask layer or the pads
+eh3d-isocam silk LAYER.gto OUT.nc|OUT.dxf       the silkscreen layer engraved
+eh3d-isocam report LAYER.gtl                     what to look at before the job
+eh3d-isocam simulate PROGRAM.nc                  a dry run of a G-code program
+eh3d-isocam project info FILE.eh3d               the copper layers of the job and the programs kept in the project
+eh3d-isocam project isolate FILE.eh3d [--layer NAME] [--plt] [options of isolate]
+eh3d-isocam server status [--config FILE]        the link to the EH3D server and what it answers
 eh3d-isocam config                               every setting with its default, as a file
 eh3d-isocam [gui] [LAYER.gtl]                    the window (a build with --features gui); with no arguments it opens
 eh3d-isocam gui [LAYER.gtl] --shot OUT.png [--size WxH] [--theme forge|dark|light] [--wait N] [--lang CODE] [--replace]   a picture of the window
@@ -177,85 +189,6 @@ depth and surface: --depth-step-mm N  --height-map FILE  --heightmap-ref-x-mm N 
 drill order: --drill-order file|nearest|optimized   (the holes of each tool in a short path from --start-x-mm and --start-y-mm; file keeps the order of the file)
 clearing an area: --rubout-style lines|rings  --rubout-ring-order outside-in|inside-out  --rubout-overlap N  --rubout-lines-tool-mm N   (rings follow the edge inwards, never cut to a layer; the paths are checked against the machine table first)
 work on the table: --offset-x-mm N  --offset-y-mm N   (every output is moved by this much, after the scale and the reference points; the machine limits still apply)
-```
-
-```text
-EH3D-ISOCAM/
-├── src/
-│   ├── arcs.rs                                  短い移動の連なりに許容差内で当てはめる円弧
-│   ├── board.rs                                 コマンドラインとウィンドウが共有する処理
-│   ├── clearing.rs                              リングでの領域除去：指定した順序で、領域の内側を切削
-│   ├── config.rs                                調整可能な値はすべて設定ファイルから
-│   ├── corners.rs                               外形の角の丸め、小さな切り抜きの除外
-│   ├── crib.rs                                  工具庫の工具と、それぞれの切削幅
-│   ├── draw.rs                                  ウィンドウが描くもの：図形と領域の三角形
-│   ├── drill.rs                                 穴と基板外形の読み書き
-│   ├── dxf.rs                                   パスを DXF 図面として出力
-│   ├── eh3dfile.rs                              .eh3d プロジェクト：ジョブの銅を読み、プログラムは自分のブランチに保存
-│   ├── filetype.rs                              入力ファイルの種類の判別
-│   ├── gcode.rs                                 パスをGコードに
-│   ├── gui.rs                                   ウィンドウ（egui、gui 機能）：状態を描き、操作を伝える
-│   ├── heightmap.rs                             EH3D-AUTOLEVEL のファイルから読むテーブルの高さマップ
-│   ├── hpgl.rs                                  パスをHP-GLプロットファイルに
-│   ├── lang.rs                                  ウィンドウの文言（8言語）
-│   ├── layers.rs                                マスクのパッドと基板外形（コピーとブロックをすべて配置）
-│   ├── machine.rs                               機械のテーブル・余白・深さと回転数の上限、およびそれらに対するプログラムの検査
-│   ├── lib.rs                                   ライブラリ：各コマンドが使うもの
-│   ├── main.rs                                  コマンドライン
-│   ├── preview.rs                               パスを SVG またはテキストで描画
-│   ├── report.rs                                ジョブ前のレポート、工具庫との照合、チェック
-│   ├── silk.rs                                  彫刻されるシルク層：ストロークを連結し、領域は縁に沿って切断
-│   ├── simulate.rs                              G-code プログラムの空運転：時間、動く範囲、最も深い切削、8言語の指摘
-│   ├── toolpath.rs                              画像用のプログラムの工具経路：早送り、下降、深さ別の切削
-│   ├── voronoi.rs                               ボロノイ方式：すき間の中央を通る経路
-│   └── window.rs                                画面なしのウィンドウの状態：レイヤー、パラメーター、パス、書き出し、ステータス
-├── tests/
-│   ├── fuzz.rs                                  固定シードのテスト：壊れたファイル、途中切れ、異常な数値
-│   ├── gerber_paths.rs                          繰り返し・ブロック・マクロでの外形、マスク、シルクのテスト
-│   ├── advanced.rs                              強制アイソレーション・補正・マスク・単位・プレビュー
-│   ├── cli_reading.rs                           ファイル読み込みのテスト：サイズ上限、UTF-8以外のテキスト、コード別の通知
-│   ├── crib.rs                                  工具庫から取る工具のテスト
-│   ├── dxf_arcs.rs                              円弧付き DXF 図面のテスト
-│   ├── hpgl_arcs.rs                             プロットの円弧のテスト
-│   ├── voronoi.rs                               ボロノイ方式のテスト
-│   ├── curve_paths.rs                           経路に当てはめた円弧のテスト
-│   ├── depth_and_levelling.rs                   深さの段階と高さマップに沿った切削のテスト
-│   ├── excellon_format.rs                       ドリルファイルの座標の 2.4 形式のテスト
-│   ├── files.rs                                 ドリル・外形ファイルのテスト
-│   ├── isocam.rs                                ライブラリとコマンドラインのテスト
-│   ├── job_report.rs                            ジョブ前レポートと工具庫照合のテスト
-│   ├── job_safety.rs                            機械の限界と空運転のテスト
-│   ├── kinds.rs                                 パッド許容差・輪郭塗り・ファイル種別・ペン・DXF
-│   ├── layout.rs                                両面・パネル・ルール・コマンドラインのテスト
-│   ├── multi.rs                                 工具・残り銅・向き・順序・設定のテスト
-│   ├── problems.rs                              問題箇所・許容差・位置合わせ穴のテスト
-│   ├── silkscreen.rs                            彫刻シルクのテスト
-│   ├── readme.rs                                READMEとrunスクリプトが約束する内容を実行するテスト
-│   ├── window_checks.rs                         ウィンドウ内のチェックとレポートのテスト
-│   ├── window_cli.rs                            gui 機能なしのビルドがコマンドラインのままであることのテスト
-│   ├── reqs.rs                                  要件一覧のテスト
-│   └── project.rs                               プロジェクトのテスト：ブランチ、古さ、コマンドライン、ウィンドウ
-├── examples/
-│   ├── crib.csv                                 --crib を試すための工具庫のサンプル（CSV）
-│   ├── isocam.cfg                               すべての設定と既定値（コピーして変更用）
-│   └── sample.gtl                               試すためのサンプル
-├── docs/
-│   ├── architecture.json                        アーキテクチャ図のデータ
-│   ├── NOT_YET.md                               このバージョンに含めない良いアイデアとその理由、再検討の時期
-│   ├── REQUIREMENTS.md                          要件の一覧：それぞれの状態、証拠、テスト
-│   ├── SCOPE.md                                 目的、行わないこと、決して判断しないこと
-│   ├── STATUS.md                                存在するもの、足りないもの、未決のこと
-│   └── structure.json                           構成図のデータ
-├── tools/                                       CI と README のチェック、図のツール
-├── images/                                      バナー、ウィンドウのスクリーンショット、アーキテクチャと構成の図
-├── .github/                                     CI とリリースのワークフロー、Issue と PR のテンプレート
-├── eh3d.project.json                            マニフェスト：バージョン、役割、成熟度、ビルドコマンド
-├── Cargo.toml Cargo.lock                        ワークスペースと固定された依存関係
-├── rust-toolchain.toml                          固定されたRustツールチェーン
-├── CHANGELOG.md                                 各バージョンの変更点
-├── AGENTS.md                                    リポジトリを変更する人のための規則
-├── SECURITY.md SUPPORT.md                       脆弱性の報告方法と問い合わせ先
-└── CONTRIBUTING.md CODE_OF_CONDUCT.md LICENSE   貢献方法、行動規範、ライセンス
 ```
 
 **スイートのプロジェクト。** `.eh3d` ファイルはプログラムごとに 1 つのブランチを持ちます。`project info FILE.eh3d` はジョブ（`.eh3dproj` パッケージである `manufacturing/` ブランチ）のレイヤーと、プロジェクトに保存されたプログラムを表示します。`project isolate FILE.eh3d [--layer NAME] [--plt]` はジョブの各銅レイヤー（または指定したもの）を、`isolate` と同じオプションと同じ拒否条件で絶縁加工し、レイヤーのコピーと元のブランチの内容とともに `isocam/` ブランチだけに保存します。後でジョブが変わると、`project info` はプログラムが古いと知らせ、終了コード 1 で終わります。ウィンドウでは、ドロップした `.eh3d` がジョブの銅レイヤーを開き（一覧から選びます）、プログラムをプロジェクトに保存できます。保存するとプロジェクトまたはそのブランチの署名が削除される場合、ウィンドウは先に確認し、同意がなければ何も書き込みません。ウィンドウで開くか保存した後に別のプログラムが保存したプロジェクトは上書きしません（確認の表示中に保存された場合も同じです）。そのことを知らせ、プロジェクトを読み直す（ジョブに同じレイヤーがあればそのレイヤーで）、プログラムを入れたコピーを別の名前で保存する、または閉じるかを選べます。コマンド `project isolate` も同じように確認します。プログラムの作成中に別のプログラムがプロジェクトを保存した場合、上書きは一切行いません。
@@ -330,7 +263,8 @@ EH3D-ISOCAM/
 │   ├── simulate.rs                              G-code プログラムの空運転：時間、動く範囲、最も深い切削、8言語の指摘
 │   ├── toolpath.rs                              画像用のプログラムの工具経路：早送り、下降、深さ別の切削
 │   ├── voronoi.rs                               ボロノイ方式：すき間の中央を通る経路
-│   └── window.rs                                画面なしのウィンドウの状態：レイヤー、パラメーター、パス、書き出し、ステータス
+│   ├── window.rs                                画面なしのウィンドウの状態：レイヤー、パラメーター、パス、書き出し、ステータス
+│   └── server.rs                                サーバーモード：プログラムの結果を成果物として EH3D サーバーに保存する
 ├── tests/
 │   ├── fuzz.rs                                  固定シードのテスト：壊れたファイル、途中切れ、異常な数値
 │   ├── gerber_paths.rs                          繰り返し・ブロック・マクロでの外形、マスク、シルクのテスト
@@ -356,7 +290,18 @@ EH3D-ISOCAM/
 │   ├── window_checks.rs                         ウィンドウ内のチェックとレポートのテスト
 │   ├── window_cli.rs                            gui 機能なしのビルドがコマンドラインのままであることのテスト
 │   ├── reqs.rs                                  要件一覧のテスト
-│   └── project.rs                               プロジェクトのテスト：ブランチ、古さ、コマンドライン、ウィンドウ
+│   ├── project.rs                               プロジェクトのテスト：ブランチ、古さ、コマンドライン、ウィンドウ
+│   ├── exit_codes.rs                            スイート共通の終了コードのテスト：0、1、2
+│   ├── formats.rs                               書き込み・読み込むファイルのテスト：G-code、HP-GL、DXF、ドリルファイル
+│   ├── generated_gcode.rs                       書き出した G-code を読み戻し、厳密にたどるテスト
+│   ├── legacy.rs                                旧形式の Gerber 層のテスト：どちらの書き方でも同じパスになる
+│   ├── machine_travel.rs                        マシンのツインを使うテスト：テーブル外への移動で停止する
+│   ├── more.rs                                  追加のテスト：ファイルの種類を本文から判別する方法、境界での動作
+│   ├── offset.rs                                `offset_x_mm` と `offset_y_mm` のテスト：作業がテーブルのどこに置かれるか
+│   ├── outline_shape.rs                         基板外周の切断のテスト：角丸、小さな切り欠きの省略
+│   ├── private_corpus.rs                        非公開のサンプルファイル集に対するリーダーのテスト
+│   ├── rings.rs                                 リングで領域を削り取るテスト：指定した順序と重なり
+│   └── two_sided.rs                             両面を切削する基板のテスト：プロット、裏返した穴、外形
 ├── examples/
 │   ├── crib.csv                                 --crib を試すための工具庫のサンプル（CSV）
 │   ├── isocam.cfg                               すべての設定と既定値（コピーして変更用）
@@ -367,7 +312,8 @@ EH3D-ISOCAM/
 │   ├── REQUIREMENTS.md                          要件の一覧：それぞれの状態、証拠、テスト
 │   ├── SCOPE.md                                 目的、行わないこと、決して判断しないこと
 │   ├── STATUS.md                                存在するもの、足りないもの、未決のこと
-│   └── structure.json                           構成図のデータ
+│   ├── structure.json                           構成図のデータ
+│   └── THIRD_PARTY_NOTICES                      サードパーティの通知：プログラムのビルドに使うクレートとそのライセンス
 ├── tools/                                       CI と README のチェック、図のツール
 ├── images/                                      バナー、ウィンドウのスクリーンショット、アーキテクチャと構成の図
 ├── .github/                                     CI とリリースのワークフロー、Issue と PR のテンプレート
@@ -426,6 +372,7 @@ README とテキストは、英語、スペイン語、フランス語、イタ�
 * [まだ対象外](docs/NOT_YET.md)： このバージョンに含めなかった良いアイデア。
 * [リポジトリ変更の規則](AGENTS.md)： リポジトリを変更する人のための規則。
 * [アーキテクチャと構成のデータ](docs/architecture.json)：2 枚の図を描くためのデータ。
+* [サードパーティの通知](docs/THIRD_PARTY_NOTICES)：プログラムのビルドに使うクレート、そのライセンスと著作権表示。
 
 ## 🤝 コントリビュートとコミュニティ
 
