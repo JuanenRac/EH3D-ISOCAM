@@ -134,6 +134,19 @@
           }
         },
         {
+          "name": "drill_tools.rs",
+          "desc": {
+            "en": "the list of drills: diameters by tool number",
+            "es": "la lista de brocas: diámetros por número de herramienta",
+            "de": "die Bohrerliste: Durchmesser je Werkzeugnummer",
+            "fr": "la liste des forets : diamètres par numéro d'outil",
+            "it": "l'elenco delle punte: diametri per numero di utensile",
+            "ja": "ドリル工具リスト：工具番号ごとの直径",
+            "zh": "钻头清单：按刀具号给出直径",
+            "pt": "a lista de brocas: diâmetros por número de ferramenta"
+          }
+        },
+        {
           "name": "dxf.rs",
           "desc": {
             "en": "the passes as a DXF drawing",
@@ -528,6 +541,19 @@
             "ja": "深さの段階と高さマップに沿った切削のテスト",
             "zh": "分层下刀与按高度图切削的测试",
             "pt": "testes das passadas de profundidade e do corte segundo um mapa de alturas"
+          }
+        },
+        {
+          "name": "drill_tools.rs",
+          "desc": {
+            "en": "tests of the list of drills",
+            "es": "tests de la lista de brocas",
+            "de": "Tests der Bohrerliste",
+            "fr": "tests de la liste des forets",
+            "it": "test dell'elenco delle punte",
+            "ja": "ドリル工具リストのテスト",
+            "zh": "钻头清单的测试",
+            "pt": "testes da lista de brocas"
           }
         },
         {

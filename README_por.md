@@ -23,7 +23,7 @@ GPL-3.0-or-later - see LICENSE
 
 ---
 
-**Verificação de honestidade - o que funciona hoje:** uma biblioteca Rust e um programa de linha de comandos (`eh3d-isocam`) com 648 testes que correm num computador: traça os percursos de uma ou mais fresas à volta do cobre de uma camada Gerber, retira o cobre restante, escolhe o sentido, os pontos de partida e a ordem dos cortes, lê e escreve ficheiros de furação e contornos da placa, dispõe a placa para as duas faces e para um painel, verifica as regras de projeto e escreve G-code ou HP-GL. Tem uma janela (compilada com `--features gui`) que abre uma camada, um ficheiro de furação, um contorno, uma camada de máscara e uma tabela de pontos de referência, vira a placa e repete-a num painel, desenha o cobre, os furos, o contorno e as trajetórias e escreve os mesmos ficheiros que a linha de comandos, mas que ainda não foi vista num ecrã; não foi experimentado numa máquina e não foi verificado com uma coleção de ficheiros reais.
+**Verificação de honestidade - o que funciona hoje:** uma biblioteca Rust e um programa de linha de comandos (`eh3d-isocam`) com 661 testes que correm num computador: traça os percursos de uma ou mais fresas à volta do cobre de uma camada Gerber, retira o cobre restante, escolhe o sentido, os pontos de partida e a ordem dos cortes, lê e escreve ficheiros de furação e contornos da placa, dispõe a placa para as duas faces e para um painel, verifica as regras de projeto e escreve G-code ou HP-GL. Tem uma janela (compilada com `--features gui`) que abre uma camada, um ficheiro de furação, um contorno, uma camada de máscara e uma tabela de pontos de referência, vira a placa e repete-a num painel, desenha o cobre, os furos, o contorno e as trajetórias e escreve os mesmos ficheiros que a linha de comandos, mas que ainda não foi vista num ecrã; não foi experimentado numa máquina e não foi verificado com uma coleção de ficheiros reais.
 
 ---
 
@@ -36,7 +36,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | Versão | `0.2.8` |
 | Maturidade | Estrutura inicial |
-| Testes | 648 |
+| Testes | 661 |
 | Tecnologias | Rust |
 | Em hardware real | Não experimentado: nada disto correu numa máquina |
 
@@ -54,7 +54,7 @@ Cada linha é uma parte deste repositório e a luz diz até onde chega hoje. É 
 | Ficheiros e disposição | 🟡 | lê e escreve ficheiros de furação e contornos da placa, dispõe a placa para as duas faces e para um painel, acrescenta furos de alinhamento e verifica as regras de projeto com a posição de cada achado; testado num computador, não com ficheiros escritos por outros programas nem numa máquina. |
 | Isolamento forçado, correção, máscara | 🟡 | percursos forçados nos espaços onde a ferramenta não cabe, percursos mais leves, escala e correção com pontos de referência, aberturas da máscara de soldadura, unidades e pré-visualização das passagens; testado num computador com camadas geradas e entradas danificadas, nunca com placas reais nem numa máquina, e a correção não foi comparada com medições reais de uma câmara. |
 | Linha de comandos | 🟡 | `eh3d-isocam` executa as mesmas funções da biblioteca e imprime o resultado; cada erro volta como mensagem e código de saída diferente de zero. |
-| Testes | 🟡 | 648 testes passam (`cargo test`), com casos normais, casos-limite e entradas danificadas. Incluem uma simulação com semente fixa de uma máquina Bungard com o curso da sua mesa, com falhas injetadas e recuperação. |
+| Testes | 🟡 | 661 testes passam (`cargo test`), com casos normais, casos-limite e entradas danificadas. Incluem uma simulação com semente fixa de uma máquina Bungard com o curso da sua mesa, com falhas injetadas e recuperação. |
 | Segurança | 🟡 | Rust seguro e simples (`forbid(unsafe_code)`): nada entra em pânico com os ficheiros recebidos e um valor mau é um erro com o seu motivo; sem revisão independente. |
 | Janela | 🟠 | Escrita (egui, `--features gui`): abrir ou largar uma camada, zoom e deslocamento, editar os parâmetros principais, exportar; a sua lógica está testada e o programa de uma versão desenha-a numa imagem (`--shot`), mas ainda ninguém a usou num ecrã. |
 | Hardware real | 🔴 | Não experimentado: nada disto foi executado numa máquina. |
@@ -78,6 +78,7 @@ Cada linha é uma parte deste repositório e a luz diz até onde chega hoje. É 
 * **Pontes, redes, padrões de furos e limpeza de áreas** (`src/drill.rs`, `isolate`, `transform`, `problems`, `legacy`): `route` pode deixar pontes que seguram a placa na chapa (`tab_count` por cada percurso fechado, 0 por omissão; `tab_width_mm` de material que fica; `tab_min_length_mm` entre pontes): o corte pára meia largura de ponte e meio diâmetro de ferramenta antes do meio de cada ponte. `isolate --net X,Y` isola apenas a rede que contém um ponto, com a ferramenta `net_tool_mm`. `rubout-area OUT --area X0,Y0,X1,Y1` escreve linhas paralelas da ferramenta `rubout_lines_tool_mm` (direção `rubout_lines_direction`) que limpam uma área. Os furos de alinhamento podem ser 2, 3 ou 6, fora da placa ou, com `alignment_pattern = special`, num padrão em torno do seu centro (`alignment_special_a_mm` de distância no par, `alignment_special_b_mm` para os outros quatro). Com uma tolerância de conflitos, `check` e `isolate` avisam sobre as pistas e as ilhas retangulares mais finas do que o dobro da tolerância mais `tolerance_warning_margin_mm`. A estimativa do formato de uma camada Gerber antiga usa agora as unidades indicadas pelo ficheiro e o tamanho da placa, e uma lista de aberturas pode dar os dois lados numa célula (`60x40`).
 * **Tolerância só para pads, preenchimento por contornos, tipo de ficheiro, DXF e canetas do plotter** (`tolerance`, `fill`, `src/filetype.rs`, `src/dxf.rs`, `src/hpgl.rs`): `conflict_tolerance_scope = pads` (por defeito `all`, como antes) reserva a tolerância de conflito para os intervalos que têm um pad ao lado, e o aviso de cobre fino olha então só para os pads. `rubout-area OUT [CAMADA.gtl] --contour FICHEIRO` (ou `--area`) preenche os caminhos fechados de um ficheiro, par-ímpar para que um caminho interior seja um furo, com linhas de ida e volta de `rubout_lines_tool_mm`; com uma camada, as linhas são recortadas ao cobre: toda a ferramenta sobre cobre mais `rubout_fill_margin_mm`. Uma camada que na verdade é um ficheiro Excellon, HP-GL ou DXF (ou um ficheiro de furação que é uma camada Gerber) é recusada pelo nome, e `kind FICHEIRO...` diz o que é cada ficheiro. `isolate` e `rubout-area` escrevem um desenho DXF para um nome em `.dxf`. `drills ENTRADA SAÍDA.plt` traça os furos com uma caneta por broca (`hpgl_pen_map = 1:2, 3:1`; as brocas não indicadas ficam com as canetas livres mais baixas), e `hpgl_pen_speed_cm_s` (0 = a da máquina, por defeito) escreve a velocidade da caneta em qualquer traçado. `hpgl_isocam_style` (ativado) escreve o traçado como o programa original: um `PA` por cada ponto e linhas de cerca de 75 colunas terminadas em CR LF; desativado, escreve a forma compacta.
 * **Placas de duas faces e o ficheiro de furação simples** (`src/hpgl.rs`, `src/drill.rs`, `src/filetype.rs`): `hpgl_shift_negative = no` mantém no traçado as coordenadas da placa (também as negativas), de modo que o traçado e o ficheiro de furação partilham a mesma origem; `isolate` com `plot_outline = yes` e `--outline FICHEIRO` põe primeiro no traçado o corte à volta do contorno (com a fresa de `route_tool_mm`), na caneta `hpgl_outline_pen`, ficando o isolamento na caneta `hpgl_isolation_pen`. `--mirror vertical` vira os furos em torno do centro do contorno. `ncd_isocam_style = yes` escreve o ficheiro de furação como os programas Bungard (`M48` e `%`, ferramentas só pelo número, coordenada repetida omitida, CR LF, `M00`) e `ncd_digits` preenche as coordenadas com zeros à frente. Um ficheiro de furação sem linha `M48` é reconhecido como Excellon. Quando os traçados são deslocados, `hpgl_margin_mm` fixa o deslocamento comum do traçado de isolamento e do traçado dos furos de uma placa, para que fiquem alinhados. `spindle_wait_s` escreve uma espera (`G4`) após cada arranque do fuso no G-code.
+* **Uma lista de brocas** (`src/drill_tools.rs`): `--drill-tools FICHEIRO` (ou `drill_tools`) dá por número de ferramenta os diâmetros que um ficheiro de furação não diz, como um que só tem números de ferramenta e posições; `drill_tools_units`, `drill_tools_skip_lines`, `drill_tools_max_lines`, `drill_tools_tool_column` e `drill_tools_diameter_column` dizem como se lê a lista. Uma ferramenta que fura e não está na lista, um diâmetro 0 ou diferente do do ficheiro é um erro: não se supõe nenhum diâmetro. Experimentado com ficheiros inventados; nada foi furado. Na janela, escolhe-se com um seletor de ficheiro no grupo da furação e é lida com as colunas e unidades predefinidas.
 * **Percursos mais leves, escala e correção** (`optimize`, `fiducial`): os picos são retirados e os pontos numa reta (dentro de `optimize_tolerance_mm`) passam a ser um só movimento, ativado por predefinição (0,01 mm e 0,02 mm; com 0 desativa-se); o trabalho pode ser escalado em relação ao centro da placa, e pares de pontos de referência relativos a esse centro (onde uma marca devia estar e onde foi medida) dão uma semelhança (dois pares) ou um ajuste afim (três ou mais, mínimos quadrados) aplicado a cada percurso e a cada furo; é recusado quando a escala se afasta muito de 1 ou uma marca não encaixa.
 * **Máscara de soldadura** (`mask`): as aberturas são escritas como uma camada Gerber, a partir da camada de máscara do desenho ou dos pads do cobre, cada uma alargada de `mask_margin_mm`; as pistas ficam cobertas. Sem camada de máscara abre-se cada forma de cada flash (macros, aberturas de bloco e as cópias de um step and repeat), e o `mask` recusa uma camada com algo que não é desenhado, salvo com `--force`.
 * **Unidades e pré-visualização** (`eh3d-raster`, `src/preview.rs`): um comprimento pode levar `mm`, `mil` ou `in`, o G-code pode ser escrito em polegadas, e `preview` desenha as passagens sobre o cobre como desenho SVG ou como texto.
@@ -182,6 +183,7 @@ options: --config FILE  --outline FILE  --drills FILE  --force  and every settin
 old-style Gerber (no format statement): --apertures FILE  --gerber-format 2.3  --gerber-zeros leading|trailing  --gerber-units inch|mm  --aperture-units mil|mm|inch
 drill and routing files: --excellon-format auto|2.4   (2.4 = two digits before the point, four after)
 drill files: --drill-format mils|inch-2.4-tz|inch-2.4-lz|metric-3.3-tz|metric-3.3-lz   (os ficheiros de furação sem formato de números declarado são recusados sem escolha)
+drill list: --drill-tools FILE   (diameters by tool number; keys drill_tools_units, _skip_lines, _max_lines, _tool_column, _diameter_column)
 tools from the crib: --crib FILE  --crib-fine N  --crib-coarse N  --crib-route N  --crib-fine-width-mm W   (N = the number of the tool in the table of eh3d-tools; 0 = keep the setting; W = the width the V-bit is to cut, the depth follows)
 machine limits: --machine-profile none|ccd-mtc|ccd2-mtc  --machine-x-mm N  --machine-y-mm N  --machine-margin-mm N  --machine-max-depth-mm N  --machine-max-rpm N   (0 = not checked)
 dry run of a program: eh3d-isocam simulate PROGRAM.nc [--rapid-mm-min N]   (time, box, deepest cut, findings with their lines; exit code 1 on any finding)
@@ -215,7 +217,7 @@ Para tirar uma captura da janela sem a abrir à mão, execute-o com `--shot FICH
 
 ## 🧪 Testes
 
-O conjunto tem 648 testes (`cargo test`, executados em Windows e Linux no CI). Verificam os casos normais, os casos-limite e as entradas danificadas: ficheiros vazios, lixo e ficheiros cortados nunca provocam pânico. O CI executa ainda `cargo fmt --check`, `cargo clippy` com avisos como erros e `python -I tools/ci_validate.py`.
+O conjunto tem 661 testes (`cargo test`, executados em Windows e Linux no CI). Verificam os casos normais, os casos-limite e as entradas danificadas: ficheiros vazios, lixo e ficheiros cortados nunca provocam pânico. O CI executa ainda `cargo fmt --check`, `cargo clippy` com avisos como erros e `python -I tools/ci_validate.py`.
 
 ## 🏗️ Compilação e publicação
 
@@ -245,6 +247,7 @@ EH3D-ISOCAM/
 │   ├── crib.rs                                  as ferramentas do armazém e a largura com que cada uma corta
 │   ├── draw.rs                                  o que a janela desenha: as formas e os triângulos das regiões
 │   ├── drill.rs                                 furos e contorno da placa, lidos e escritos
+│   ├── drill_tools.rs                           a lista de brocas: diâmetros por número de ferramenta
 │   ├── dxf.rs                                   as passagens como desenho DXF
 │   ├── eh3dfile.rs                              o projeto .eh3d: entra o cobre do trabalho, os programas ficam no seu ramo
 │   ├── filetype.rs                              de que tipo é um ficheiro de entrada
@@ -276,6 +279,7 @@ EH3D-ISOCAM/
 │   ├── voronoi.rs                               testes da estratégia Voronoi
 │   ├── curve_paths.rs                           testes dos arcos ajustados aos trajetos
 │   ├── depth_and_levelling.rs                   testes das passadas de profundidade e do corte segundo um mapa de alturas
+│   ├── drill_tools.rs                           testes da lista de brocas
 │   ├── excellon_format.rs                       testes do formato 2.4 das coordenadas de um ficheiro de furação
 │   ├── files.rs                                 testes dos ficheiros de furação e contorno
 │   ├── isocam.rs                                testes da biblioteca e da linha de comandos

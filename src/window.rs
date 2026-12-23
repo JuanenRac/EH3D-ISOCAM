@@ -12,6 +12,7 @@ use crate::config::Settings;
 use crate::contour::Loop;
 use crate::draw::Drawing;
 use crate::drill::{Hole, NumberFormat};
+use crate::drill_tools;
 use crate::eh3dfile;
 use crate::forced::{forced_passes, insert};
 use crate::isolate::{plan_with_pads, Pass};
@@ -42,6 +43,9 @@ pub const LAYER_EXTENSIONS: [&str; 15] = [
 /// The extensions of the files the window offers to open as a drill file.
 pub const DRILL_EXTENSIONS: [&str; 6] = ["drl", "ncd", "txt", "xln", "exc", "drd"];
 
+/// The extensions of the files the window offers to open as a list of drill tools.
+pub const DRILL_TOOLS_EXTENSIONS: [&str; 4] = ["txt", "csv", "tsv", "lst"];
+
 /// The extensions of the files the window offers to open as the outline of the board (a Gerber layer, a DXF drawing or a plot file).
 pub const OUTLINE_EXTENSIONS: [&str; 10] = [
     "gko", "gm1", "gml", "gbr", "ger", "pho", "art", "dxf", "plt", "hpgl",
@@ -70,6 +74,7 @@ pub const MASK_OUT_EXTENSIONS: [&str; 3] = ["gts", "gbs", "gbr"];
 pub enum Job {
     OpenLayer,
     OpenDrills,
+    OpenDrillTools,
     OpenOutline,
     OpenMask,
     OpenMarks,
@@ -99,6 +104,7 @@ impl Job {
         match self {
             Job::OpenLayer => &LAYER_EXTENSIONS,
             Job::OpenDrills => &DRILL_EXTENSIONS,
+            Job::OpenDrillTools => &DRILL_TOOLS_EXTENSIONS,
             Job::OpenOutline => &OUTLINE_EXTENSIONS,
             Job::OpenMask => &MASK_EXTENSIONS,
             Job::OpenMarks => &MARKS_EXTENSIONS,
@@ -115,6 +121,7 @@ impl Job {
         match self {
             Job::OpenLayer => Msg::OpenTitle,
             Job::OpenDrills => Msg::TitleDrills,
+            Job::OpenDrillTools => Msg::TitleDrillTools,
             Job::OpenOutline => Msg::TitleOutline,
             Job::OpenMask => Msg::TitleMask,
             Job::OpenMarks => Msg::TitleMarks,
@@ -452,6 +459,8 @@ pub enum Status {
         shapes: usize,
     },
     MarksLoaded(usize),
+    /// A list of drill tools was chosen: how many tools it gives.
+    ToolListLoaded(usize),
     NoMarks(String),
     NeedDrills,
     NeedOutline,
@@ -573,6 +582,9 @@ impl Status {
                 &[name.as_str(), shapes.to_string().as_str()],
             ),
             Status::MarksLoaded(n) => fill(Msg::MarksLoaded.tr(lang), &[n.to_string().as_str()]),
+            Status::ToolListLoaded(n) => {
+                fill(Msg::ToolListLoaded.tr(lang), &[n.to_string().as_str()])
+            }
             Status::NoMarks(name) => fill(Msg::NoMarks.tr(lang), &[name.as_str()]),
             Status::NeedDrills => Msg::NeedDrills.tr(lang).to_string(),
             Status::NeedOutline => Msg::NeedOutline.tr(lang).to_string(),
@@ -689,6 +701,8 @@ pub struct Window {
     pub drill_units: DrillUnits,
     /// A drill file that was refused because it does not declare its number format, while the person is asked for it.
     pub format_ask: Option<PathBuf>,
+    /// The last drill file that was refused: it is read again when a list of drill tools is chosen.
+    refused_drills: Option<PathBuf>,
     pub passes: Vec<Pass>,
     /// The places where the tool does not fit and no path was laid.
     pub unfixed: usize,
@@ -740,6 +754,7 @@ impl Window {
             plot_outline: false,
             drill_units: DrillUnits::Auto,
             format_ask: None,
+            refused_drills: None,
             passes: Vec::new(),
             unfixed: 0,
             status: Status::Ready,
@@ -873,6 +888,8 @@ impl Window {
         match job {
             Job::OpenLayer => self.layer.as_ref().map(|l| l.name.clone()),
             Job::OpenDrills => self.drills.as_ref().map(|d| d.name.clone()),
+            Job::OpenDrillTools => (!self.base.drill_tools.is_empty())
+                .then(|| board::file_name(Path::new(&self.base.drill_tools))),
             Job::OpenOutline => self.outline.as_ref().map(|o| o.name.clone()),
             Job::OpenMask => self.mask.as_ref().map(|m| m.name.clone()),
             Job::OpenMarks => self.marks_file.as_deref().map(board::file_name),
@@ -1309,7 +1326,7 @@ impl Window {
     /// Opens a drill file (Excellon) and shows its holes. It is refused when it is not a drill file.
     pub fn open_drills(&mut self, path: &Path) -> bool {
         self.format_ask = None;
-        match board::read_drill_file(path, &self.base, self.drill_units.units()) {
+        match board::read_drill_file_in(path, &self.base, self.drill_units.units(), self.lang) {
             Ok(d) => {
                 let opened = Status::HolesOpened {
                     name: d.name.clone(),
@@ -1318,6 +1335,7 @@ impl Window {
                 };
                 self.notes = d.notes.clone();
                 self.drills = Some(d);
+                self.refused_drills = None;
                 self.settle(opened);
                 true
             }
@@ -1326,9 +1344,50 @@ impl Window {
                 if why.contains(crate::drill::FORMAT_NEEDED) {
                     self.format_ask = Some(path.to_path_buf());
                 }
+                self.refused_drills = Some(path.to_path_buf());
                 self.status = Status::Failed(why);
                 false
             }
+        }
+    }
+
+    /// Chooses the list of drill tools that gives the diameters a drill file does not say. A list that cannot be read is refused and the one before it stays; the
+    /// drill file that is open, or the one that was refused, is read again with the new list.
+    pub fn load_drill_tools(&mut self, path: &Path) -> bool {
+        let mut probe = self.base.clone();
+        probe.drill_tools = path.to_string_lossy().into_owned();
+        let tools = match drill_tools::load(&probe, self.lang) {
+            Ok(list) => list.map_or(0, |l| l.diameters.len()),
+            Err(why) => {
+                self.status = Status::Failed(why);
+                return false;
+            }
+        };
+        self.base.drill_tools = probe.drill_tools;
+        let open = self.drills.as_ref().map(|d| d.path.clone());
+        match self.refused_drills.clone().or(open) {
+            Some(drills) => self.read_drills_again(&drills),
+            None => self.status = Status::ToolListLoaded(tools),
+        }
+        true
+    }
+
+    /// Takes the list of drill tools away; the drill file that is open is read again without it.
+    pub fn clear_drill_tools(&mut self) {
+        self.base.drill_tools.clear();
+        match self.drills.as_ref().map(|d| d.path.clone()) {
+            Some(drills) => self.read_drills_again(&drills),
+            None => self.status = Status::Ready,
+        }
+    }
+
+    /// Reads a drill file after the list of drill tools changed. Holes read with another list do not stay when it is refused.
+    fn read_drills_again(&mut self, path: &Path) {
+        if !self.open_drills(path) {
+            let why = std::mem::replace(&mut self.status, Status::Ready);
+            self.clear_drills();
+            self.status = why;
+            self.refused_drills = Some(path.to_path_buf());
         }
     }
 
@@ -1440,6 +1499,7 @@ impl Window {
     /// Takes the drill file away.
     pub fn clear_drills(&mut self) {
         self.drills = None;
+        self.refused_drills = None;
         self.notes.clear();
         self.settle(Status::Ready);
     }
@@ -1472,6 +1532,7 @@ impl Window {
         match job {
             Job::OpenLayer => self.open(path),
             Job::OpenDrills => self.open_drills(path),
+            Job::OpenDrillTools => self.load_drill_tools(path),
             Job::OpenOutline => self.open_outline(path),
             Job::OpenMask => self.open_mask(path),
             Job::OpenMarks => self.load_marks(path),
@@ -1680,10 +1741,14 @@ impl Window {
         v.extend(self.marks_file.clone());
         v.extend(self.project.clone());
         v.extend(
-            [&self.base.heightmap_file, &self.base.crib_file]
-                .into_iter()
-                .filter(|p| !p.is_empty())
-                .map(PathBuf::from),
+            [
+                &self.base.heightmap_file,
+                &self.base.crib_file,
+                &self.base.drill_tools,
+            ]
+            .into_iter()
+            .filter(|p| !p.is_empty())
+            .map(PathBuf::from),
         );
         v
     }
@@ -2442,6 +2507,7 @@ mod tests {
         let jobs = [
             Job::OpenLayer,
             Job::OpenDrills,
+            Job::OpenDrillTools,
             Job::OpenOutline,
             Job::OpenMask,
             Job::OpenMarks,

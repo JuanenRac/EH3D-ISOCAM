@@ -36,7 +36,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | 版本 | `0.2.8` |
 | 成熟度 | 脚手架 |
-| 测试 | 648 |
+| 测试 | 661 |
 | 技术栈 | Rust |
 | 真实硬件 | 未试过：这里的任何内容都没有在机器上运行过 |
 
@@ -54,7 +54,7 @@ GPL-3.0-or-later - see LICENSE
 | 文件与布置 | 🟡 | 读写钻孔文件和板框，为双面和拼板布置电路板，添加对位孔，并按位置检查设计规则；已在电脑上测试，未用其他程序写出的文件测试，也未在机器上试过。 |
 | 强制隔离、补偿、阻焊 | 🟡 | 沿刀具放不进去的间隙铺设强制路径、更轻的路径、用参考点做缩放与补偿、阻焊开窗、单位以及各遍路径的预览；已在电脑上用生成的层和损坏的输入测试，从未用真实电路板或在机器上试过，补偿也没有与相机的真实测量值比较过。 |
 | 命令行 | 🟡 | `eh3d-isocam` 运行与库相同的函数并打印结果；每个错误都以消息和非零退出码返回。 |
-| 测试 | 🟡 | 648 个测试通过（`cargo test`），包含正常情况、边界情况和损坏的输入。其中包括对带工作台行程的 Bungard 机器的固定种子模拟，含注入故障与恢复。 |
+| 测试 | 🟡 | 661 个测试通过（`cargo test`），包含正常情况、边界情况和损坏的输入。其中包括对带工作台行程的 Bungard 机器的固定种子模拟，含注入故障与恢复。 |
 | 安全 | 🟡 | 纯安全 Rust（`forbid(unsafe_code)`）：处理收到的文件时不会 panic，错误的值会返回带原因的错误；没有独立审查。 |
 | 窗口 | 🟠 | 已编写（egui，`--features gui`）：打开或拖入层、缩放和平移、编辑主要参数、导出；其逻辑已测试，发布版程序可将其绘制为图片（`--shot`），但还没有人在屏幕上实际使用过。 |
 | 真实硬件 | 🔴 | 未试过：这里的任何内容都没有在机器上运行过。 |
@@ -78,6 +78,7 @@ GPL-3.0-or-later - see LICENSE
 * **连接桥、网络、孔图案与区域清除** （`src/drill.rs`、`isolate`、`transform`、`problems`、`legacy`）：`route` 可以保留把板固定在板材上的连接桥（每条闭合路径的数量为 `tab_count`，默认0；保留的材料宽度为 `tab_width_mm`；桥之间的最小长度为 `tab_min_length_mm`）：切削在每座桥中心之前停下，距离为半个桥宽加半个刀具直径。`isolate --net X,Y` 只用刀具 `net_tool_mm` 隔离包含该点的网络。`rubout-area OUT --area X0,Y0,X1,Y1` 写出刀具 `rubout_lines_tool_mm` 的平行线（方向为 `rubout_lines_direction`）来清除一块区域。对位孔可以是2、3或6个，位于板外，或用 `alignment_pattern = special` 排成围绕板中心的图案（一对孔相距 `alignment_special_a_mm`，另外四个相距 `alignment_special_b_mm`）。设置冲突容差后，`check` 和 `isolate` 会对比两倍容差加 `tolerance_warning_margin_mm` 更细的走线和矩形焊盘发出警告。旧式Gerber层的格式推测现在使用文件声明的单位和板的大小，孔径列表也可以在一个单元格里给出两边（`60x40`）。
 * **仅用于焊盘的容差、按轮廓填充、文件类型、DXF 与绘图笔** （`tolerance`、`fill`、`src/filetype.rs`、`src/dxf.rs`、`src/hpgl.rs`）：`conflict_tolerance_scope = pads`（默认仍为 `all`，与以前相同）把冲突容差只留给旁边有焊盘的间隙，细铜箔警告此时也只看焊盘。`rubout-area OUT [LAYER.gtl] --contour FILE`（或 `--area`）用奇偶规则填充文件中的闭合路径（内部路径是孔），线条为 `rubout_lines_tool_mm` 的往返线；给出层时线条按铜箔裁剪：整把刀都在铜上，再加 `rubout_fill_margin_mm`。实为 Excellon、HP-GL 或 DXF 的“层”（或实为 Gerber 层的钻孔文件）会按名称被拒绝，`kind FILE...` 会说明每个文件是什么。`isolate` 和 `rubout-area` 遇到 `.dxf` 会写 DXF 图纸。`drills IN OUT.plt` 为每种钻头用一支笔绘制孔位（`hpgl_pen_map = 1:2, 3:1`；未列出的钻头取最小的空闲笔号），`hpgl_pen_speed_cm_s`（0 = 机器自带速度，默认）把笔速写入任何绘图文件。 `hpgl_isocam_style`(开启)按原程序的方式写出绘图文件:每个点一条 `PA`,每行约 75 列并以 CR LF 结束;关闭则写出紧凑形式。
 * **双面板与简式钻孔文件** (`src/hpgl.rs`, `src/drill.rs`, `src/filetype.rs`)：`hpgl_shift_negative = no` 在绘图中保留电路板的坐标（包括负值），使绘图与钻孔文件共用同一原点；`isolate` 配合 `plot_outline = yes` 和 `--outline 文件`，会把围绕外形的切割（使用 `route_tool_mm` 的刀具）放在绘图最前面，使用笔号 `hpgl_outline_pen`，隔离路径使用笔号 `hpgl_isolation_pen`。`--mirror vertical` 以外形中线为轴翻转钻孔。`ncd_isocam_style = yes` 按 Bungard 程序的方式写出钻孔文件（`M48` 与 `%`、刀具仅用编号、省略重复的坐标、CR LF、`M00`），`ncd_digits` 在坐标前补零。没有 `M48` 行的钻孔文件会被识别为 Excellon。 平移绘图时，`hpgl_margin_mm` 为同一块板的隔离绘图和钻孔绘图设定共同的平移量，使两者保持对齐。`spindle_wait_s` 在 G 代码中每次启动主轴后写入等待（`G4`）。
+* **钻头清单**（`src/drill_tools.rs`）：`--drill-tools 文件`（或 `drill_tools`）按刀具号给出钻孔文件未写明的直径，例如只有刀具号和坐标的文件；`drill_tools_units`、`drill_tools_skip_lines`、`drill_tools_max_lines`、`drill_tools_tool_column` 和 `drill_tools_diameter_column` 决定清单的读取方式。钻孔的刀具不在清单中、直径为 0 或与文件中的直径不同都会报错：不会假定任何直径。仅用虚构文件试过，没有实际钻孔。在窗口中，可在钻孔分组里用文件选择器选定清单，并按默认的列和单位读取。
 * **更轻的路径、缩放与补偿**（`optimize`、`fiducial`）：去掉尖刺，并把落在直线上的点（在 `optimize_tolerance_mm` 之内）合并为一次移动（两者默认开启：0.01 mm 和 0.02 mm，设为 0 即关闭）；整个作业可以以电路板中心为基准缩放，成对的参考点（相对于该中心，标记应在的位置和实测位置）给出相似变换（两对）或仿射拟合（三对及以上，最小二乘），并应用到每条路径和每个孔；缩放远离 1 或某个标记对不上时会被拒绝。
 * **阻焊层**（`mask`）：开窗写成 Gerber 层，来自设计的阻焊层或铜箔的焊盘，每个按 `mask_margin_mm` 外扩；走线保持被覆盖。没有阻焊层时，每个闪绘的每个图形（宏、块光圈以及步进重复的副本）都会开窗；若图层中有未绘制的内容，除非使用 `--force`，否则 `mask` 会拒绝。
 * **单位与预览**（`eh3d-raster`、`src/preview.rs`）：长度可以带 `mm`、`mil` 或 `in`，G 代码可以按英寸写出，`preview` 把各遍加工路径画在铜箔上，输出为 SVG 图或文本。
@@ -182,6 +183,7 @@ options: --config FILE  --outline FILE  --drills FILE  --force  and every settin
 old-style Gerber (no format statement): --apertures FILE  --gerber-format 2.3  --gerber-zeros leading|trailing  --gerber-units inch|mm  --aperture-units mil|mm|inch
 drill and routing files: --excellon-format auto|2.4   (2.4 = two digits before the point, four after)
 drill files: --drill-format mils|inch-2.4-tz|inch-2.4-lz|metric-3.3-tz|metric-3.3-lz   (未声明数值格式的钻孔文件，不指定格式时会被拒绝)
+drill list: --drill-tools FILE   (diameters by tool number; keys drill_tools_units, _skip_lines, _max_lines, _tool_column, _diameter_column)
 tools from the crib: --crib FILE  --crib-fine N  --crib-coarse N  --crib-route N  --crib-fine-width-mm W   (N = the number of the tool in the table of eh3d-tools; 0 = keep the setting; W = the width the V-bit is to cut, the depth follows)
 machine limits: --machine-profile none|ccd-mtc|ccd2-mtc  --machine-x-mm N  --machine-y-mm N  --machine-margin-mm N  --machine-max-depth-mm N  --machine-max-rpm N   (0 = not checked)
 dry run of a program: eh3d-isocam simulate PROGRAM.nc [--rapid-mm-min N]   (time, box, deepest cut, findings with their lines; exit code 1 on any finding)
@@ -215,7 +217,7 @@ cargo run --release --features gui -- --shot screen.png examples/sample.gtl   # 
 
 ## 🧪 测试
 
-测试套件有 648 个测试（`cargo test`，CI 在 Windows 和 Linux 上运行）。它们检查正常情况、边界情况和损坏的输入：空文件、乱码和被截断的文件绝不会 panic。CI 还运行 `cargo fmt --check`、把警告当作错误的 `cargo clippy` 以及 `python -I tools/ci_validate.py`。
+测试套件有 661 个测试（`cargo test`，CI 在 Windows 和 Linux 上运行）。它们检查正常情况、边界情况和损坏的输入：空文件、乱码和被截断的文件绝不会 panic。CI 还运行 `cargo fmt --check`、把警告当作错误的 `cargo clippy` 以及 `python -I tools/ci_validate.py`。
 
 ## 🏗️ 构建与发布
 
@@ -245,6 +247,7 @@ EH3D-ISOCAM/
 │   ├── crib.rs                                  刀具库中的刀具及每把刀的切削宽度
 │   ├── draw.rs                                  窗口绘制的内容：图形和区域的三角形
 │   ├── drill.rs                                 钻孔和板框的读取与写入
+│   ├── drill_tools.rs                           钻头清单：按刀具号给出直径
 │   ├── dxf.rs                                   将路径输出为 DXF 图纸
 │   ├── eh3dfile.rs                              .eh3d 项目：读入作业的铜层，程序存入自己的分支
 │   ├── filetype.rs                              判断输入文件的类型
@@ -276,6 +279,7 @@ EH3D-ISOCAM/
 │   ├── voronoi.rs                               Voronoi 策略的测试
 │   ├── curve_paths.rs                           拟合到路径的圆弧测试
 │   ├── depth_and_levelling.rs                   分层下刀与按高度图切削的测试
+│   ├── drill_tools.rs                           钻头清单的测试
 │   ├── excellon_format.rs                       钻孔文件坐标 2.4 格式的测试
 │   ├── files.rs                                 钻孔与板框文件的测试
 │   ├── isocam.rs                                库和命令行的测试

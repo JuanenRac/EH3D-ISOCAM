@@ -6,7 +6,7 @@ EH3D-ISOCAM is a working program on a computer: a library (`eh3d_isocam`), a com
 
 ## Capabilities
 
-The official state of each capability is in `REQUIREMENTS.md`. The register has 61 requirements: 52 implemented, 6 prototype, 3 planned and 0 validated. By progress: 52 done, 6 partial, 0 pending and 3 blocked. This page never states a state that `REQUIREMENTS.md` does not.
+The official state of each capability is in `REQUIREMENTS.md`. The register has 62 requirements: 53 implemented, 6 prototype, 3 planned and 0 validated. By progress: 53 done, 6 partial, 0 pending and 3 blocked. This page never states a state that `REQUIREMENTS.md` does not.
 
 ## Open questions
 

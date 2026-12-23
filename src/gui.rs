@@ -105,6 +105,7 @@ impl App {
     fn clear(&mut self, job: Job) {
         match job {
             Job::OpenDrills => self.win.clear_drills(),
+            Job::OpenDrillTools => self.win.clear_drill_tools(),
             Job::OpenOutline => self.win.clear_outline(),
             Job::OpenMask => self.win.clear_mask(),
             Job::OpenMarks => self.win.clear_marks(),
@@ -302,6 +303,7 @@ impl App {
             .default_open(true)
             .show(ui, |ui| {
                 self.file_row(ui, Job::OpenDrills, Msg::OpenDrills);
+                self.file_row(ui, Job::OpenDrillTools, Msg::OpenDrillTools);
                 ui.label(Msg::DrillUnits.tr(lang));
                 let mut units = self.win.drill_units;
                 egui::ComboBox::from_id_salt("drill_units")
@@ -803,7 +805,7 @@ impl App {
                 if self.win.run_job(dialog.job, &path) {
                     if matches!(
                         dialog.job,
-                        Job::OpenLayer | Job::OpenDrills | Job::OpenOutline
+                        Job::OpenLayer | Job::OpenDrills | Job::OpenDrillTools | Job::OpenOutline
                     ) {
                         self.fit_pending = true;
                     }

@@ -161,6 +161,7 @@ fn the_cut_round_the_board_moves_by_the_offset() {
     let bounds = |extra: &[&str], name: &str| {
         let plt = d.join(name);
         let mut args = vec!["route", outline.to_str().unwrap(), plt.to_str().unwrap()];
+        args.extend_from_slice(&["--hpgl-shift-negative", "no"]);
         args.extend_from_slice(extra);
         let (ok, o, e) = run(&args);
         assert!(ok, "{o}{e}");
@@ -178,6 +179,86 @@ fn the_cut_round_the_board_moves_by_the_offset() {
         close(b.1 - a.1, 15.0) && close(b.3 - a.3, 15.0),
         "{a:?} {b:?}"
     );
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+/// A rectangle from (0, y0) to (30, y1) mm as an outline layer.
+fn outline_layer(path: &Path, y0: i32, y1: i32) {
+    let (y0, y1) = (y0 * 10_000, y1 * 10_000);
+    let text = format!("%FSLAX24Y24*%\n%MOMM*%\n%ADD10C,0.1*%\nD10*\nG01*\nX0Y{y0}D02*\nX300000Y{y0}D01*\nX300000Y{y1}D01*\nX0Y{y1}D01*\nX0Y{y0}D01*\nM02*\n");
+    std::fs::write(path, text).unwrap();
+}
+
+/// The box of a plot of the cut round an outline, and what the program said.
+fn route_plot(outline: &Path, plt: &Path, extra: &[&str]) -> ((f64, f64, f64, f64), String) {
+    let mut args = vec!["route", outline.to_str().unwrap(), plt.to_str().unwrap()];
+    args.extend_from_slice(extra);
+    let (ok, o, e) = run(&args);
+    assert!(ok, "{o}{e}");
+    let text = std::fs::read_to_string(plt).unwrap();
+    (plotter::parse(&text).bounds_mm().unwrap(), e)
+}
+
+#[test]
+fn a_plot_that_the_offset_made_positive_keeps_the_origin_of_the_drill_file() {
+    let d = dir("shared");
+    let outline = d.join("o.gko");
+    // as a board exported with Y from 0 down to -20
+    outline_layer(&outline, -20, 0);
+    let place = ["--offset-x-mm", "5", "--offset-y-mm", "25"];
+    let (b, said) = route_plot(&outline, &d.join("a.plt"), &place);
+    // the tool of 1 mm runs 0.5 mm outside the board, which lies from (5, 5) to (35, 25)
+    assert!(
+        close(b.0, 4.5) && close(b.1, 4.5) && close(b.2, 35.5) && close(b.3, 25.5),
+        "{b:?}"
+    );
+    assert!(!said.contains("the plot is moved"), "{said}");
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+#[test]
+fn a_plot_of_holes_that_the_offset_made_positive_is_not_moved() {
+    let d = dir("shared_holes");
+    let input = d.join("in.drl");
+    std::fs::write(
+        &input,
+        "M48\nMETRIC\nT1C0.8\n%\nT1\nX10.0Y-20.0\nX30.0Y-5.0\nM30\n",
+    )
+    .unwrap();
+    let out = d.join("h.plt");
+    let (ok, o, e) = run(&[
+        "drills",
+        input.to_str().unwrap(),
+        out.to_str().unwrap(),
+        "--offset-x-mm",
+        "5",
+        "--offset-y-mm",
+        "25",
+    ]);
+    assert!(ok, "{o}{e}");
+    // 40 units to the millimetre: (15, 5) and (35, 20), where a drill file has them
+    let text = std::fs::read_to_string(&out).unwrap();
+    let flat: String = text.split_whitespace().collect();
+    assert!(
+        flat.contains("600,200") && flat.contains("1400,800"),
+        "{text}"
+    );
+    assert!(!e.contains("the plot is moved"), "{e}");
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+#[test]
+fn a_plot_nearer_to_zero_than_the_margin_is_moved_and_said_so() {
+    let d = dir("said");
+    let outline = d.join("o.gko");
+    outline_layer(&outline, 0, 20);
+    let (b, said) = route_plot(&outline, &d.join("a.plt"), &[]);
+    // moved by the margin of 1 mm, so that the tool outside the board stays on positive coordinates
+    assert!(close(b.0, 0.5) && close(b.1, 0.5), "{b:?}");
+    assert!(said.contains("the plot is moved"), "{said}");
+    let (b, said) = route_plot(&outline, &d.join("b.plt"), &["--hpgl-shift-negative", "no"]);
+    assert!(close(b.0, -0.5) && close(b.1, -0.5), "{b:?}");
+    assert!(!said.contains("the plot is moved"), "{said}");
     let _ = std::fs::remove_dir_all(&d);
 }
 
