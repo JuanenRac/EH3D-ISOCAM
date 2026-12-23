@@ -1009,6 +1009,7 @@ impl eframe::App for App {
         self.side_panel(ui);
         self.canvas(ui);
         self.dialog_window(&ctx);
+        self.tool_preview_window(&ctx);
         self.confirm_window(&ctx);
         self.changed_window(&ctx);
         self.format_window(&ctx);
