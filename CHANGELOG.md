@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.2.9] - One box for every output of a board, a preview of the drill list and the fixed file readers (not tried on a machine)
+
 - The workflows build against the EH3D-CORE-LIBS whose file readers limit what a small hostile file can make them do.
 
 - **One box places every output of a board:** `isolate`, `drills` and `route`, in the window and on the command line, now turn, turn over, repeat, scale and set the origin of the plots from the same box: the one of the outline when there is one, else the union of everything loaded (the copper, the holes with their size, the mask layer and, for a project, the other copper layers of the job). Before, a board with no outline could be placed by its copper in one output and by its holes in another, and they did not match on the machine. With no outline, give the other files of the board to each command: `--drills`, and the new `--with-layer FILE` (once for each). Programs of a job with no outline that was turned over, turned, scaled or repeated may now come out in another place than before. Checked on made-up files; nothing has been tried on a machine.
