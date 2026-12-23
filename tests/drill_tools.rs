@@ -9,6 +9,7 @@ use eh3d_isocam::config::Settings;
 use eh3d_isocam::drill_tools::{read_drills, ToolList};
 use eh3d_isocam::filetype::{detect, FileKind};
 use eh3d_isocam::lang::Lang;
+use eh3d_isocam::units::Unit;
 use eh3d_isocam::window::{Job, Status, Window};
 use std::path::Path;
 use std::process::Command;
@@ -161,7 +162,11 @@ fn the_window_reads_the_refused_drill_file_again_with_the_chosen_list() {
     assert!(w.load_drill_tools(Path::new(&short)));
     assert!(!w.run_job(Job::OpenDrills, Path::new(&drills)));
     assert!(w.drills.is_none());
+    // picking a list shows it first: nothing is read again until it is loaded
     assert!(w.run_job(Job::OpenDrillTools, Path::new(&list)));
+    assert!(w.drills.is_none());
+    assert!(w.confirm_drill_tools());
+    assert!(w.tool_preview.is_none());
     assert_eq!(
         w.open_name(Job::OpenDrillTools).as_deref(),
         Some("window-list.txt")
@@ -193,4 +198,62 @@ fn the_window_keeps_the_list_it_had_when_another_cannot_be_read() {
     );
     w.clear_drill_tools();
     assert_eq!(w.open_name(Job::OpenDrillTools), None);
+}
+
+#[test]
+fn the_preview_reads_the_list_with_the_columns_and_units_chosen_before_it_is_loaded() {
+    let drills = tmp("preview.drl", BARE);
+    // a word, the tool number and the diameter in mils
+    let list = tmp("preview.txt", "size tool mil\nDrill 1 32\nDrill 3 48\n");
+    let mut w = mils_window();
+    assert!(w.run_job(Job::OpenDrills, Path::new(&drills)));
+    assert!(w.run_job(Job::OpenDrillTools, Path::new(&list)));
+    let p = w.tool_preview.as_ref().expect("the preview");
+    assert_eq!(p.lines, ["size tool mil", "Drill 1 32", "Drill 3 48"]);
+    // the columns of the settings (1 and 2) find no tool here
+    assert!(p.read.is_err(), "{:?}", p.read);
+    assert!(!w.confirm_drill_tools());
+    assert!(w.tool_preview.is_some());
+    assert_eq!(w.open_name(Job::OpenDrillTools), None);
+    w.set_preview_columns(Unit::Mil, 2, 3);
+    let read = w.tool_preview.as_ref().unwrap().read.clone().unwrap();
+    assert_eq!(read.iter().map(|r| r.0).collect::<Vec<_>>(), [1, 3]);
+    assert!((read[0].1 - 0.8128).abs() < 1e-9 && (read[1].1 - 1.2192).abs() < 1e-9);
+    assert!(w.confirm_drill_tools(), "{:?}", w.status);
+    let d = w.drills.as_ref().unwrap();
+    assert!((d.holes[2].diameter_mm - 1.2192).abs() < 1e-9);
+    // the next list is looked at with what was chosen, and leaving it changes nothing
+    assert!(w.run_job(Job::OpenDrillTools, Path::new(&list)));
+    let p = w.tool_preview.as_ref().unwrap();
+    assert_eq!(
+        (p.units, p.tool_column, p.diameter_column),
+        (Unit::Mil, 2, 3)
+    );
+    w.set_preview_columns(Unit::Mm, 0, 1000);
+    let p = w.tool_preview.as_ref().unwrap();
+    assert_eq!((p.tool_column, p.diameter_column), (1, 100));
+    w.cancel_drill_tools();
+    assert!(w.tool_preview.is_none());
+    assert_eq!(
+        w.open_name(Job::OpenDrillTools).as_deref(),
+        Some("preview.txt")
+    );
+    let d = w.drills.as_ref().unwrap();
+    assert!((d.holes[2].diameter_mm - 1.2192).abs() < 1e-9);
+}
+
+#[test]
+fn the_preview_says_why_in_the_language_of_the_window() {
+    let list = tmp("preview-empty.txt", "nothing here\n");
+    let mut w = mils_window();
+    assert!(w.preview_drill_tools(Path::new(&list)));
+    let english = w.tool_preview.as_ref().unwrap().read.clone().unwrap_err();
+    for lang in Lang::ALL {
+        w.lang = lang;
+        w.refresh_preview_language();
+        let why = w.tool_preview.as_ref().unwrap().read.clone().unwrap_err();
+        assert_eq!(why == english, lang == Lang::En, "{why}");
+    }
+    assert!(!w.preview_drill_tools(Path::new("/no/such/list.txt")));
+    assert!(w.status.is_problem());
 }

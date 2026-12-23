@@ -176,11 +176,66 @@ pub fn read_outline_file(path: &Path, s: &Settings) -> Result<OutlineFile, Strin
     })
 }
 
-/// Lays the copper, the holes and the outline out together as the settings say (turned, turned over, repeated on a panel). Returns the board and the box of the whole panel.
+/// The one box of a board, which places every output of it (turning, turning over, panel, scale, alignment holes and the origin of the plots): the box of the outline when there is one;
+/// otherwise the union of everything that is loaded, that is the copper, the holes (with their size) and the boxes of the other layers.
+pub fn common_box(board: &Board, others: &[Bounds]) -> Bounds {
+    let mut b = Bounds::empty();
+    for p in board.outline.iter().flatten() {
+        b.include(p.0, p.1);
+    }
+    if !b.is_empty() {
+        return b;
+    }
+    let holes = board.holes.iter().flat_map(|h| {
+        let r = h.diameter_mm.max(0.0) / 2.0;
+        [(h.x_mm - r, h.y_mm - r), (h.x_mm + r, h.y_mm + r)]
+    });
+    for other in std::iter::once(&board.scene.bounds()).chain(others) {
+        if !other.is_empty() {
+            b.include(other.min_x, other.min_y);
+            b.include(other.max_x, other.max_y);
+        }
+    }
+    for (x, y) in holes {
+        b.include(x, y);
+    }
+    b
+}
+
+/// Lays a board out as the settings say (turned, turned over, repeated on a panel) about its [`common_box`]. Returns the board and the box of the whole panel.
+pub fn lay_board(
+    mut board: Board,
+    others: &[Bounds],
+    s: &Settings,
+) -> Result<(Board, Bounds), String> {
+    // with no outline, the box stands in for it while the board is laid out, and is taken away again
+    let stands_in = board.outline.iter().all(Vec::is_empty);
+    if stands_in {
+        let b = common_box(&board, others);
+        board.outline = if b.is_empty() {
+            Vec::new()
+        } else {
+            vec![vec![
+                (b.min_x, b.min_y),
+                (b.max_x, b.min_y),
+                (b.max_x, b.max_y),
+                (b.min_x, b.max_y),
+            ]]
+        };
+    }
+    let (mut laid, whole) = lay_out(&board, &s.layout())?;
+    if stands_in {
+        laid.outline.clear();
+    }
+    Ok((laid, whole))
+}
+
+/// [`lay_board`] of the copper, the holes and the outline, with the boxes of the other layers that are loaded.
 pub fn lay(
     scene: &Scene,
     holes: &[Hole],
     outline: &[Loop],
+    others: &[Bounds],
     s: &Settings,
 ) -> Result<(Board, Bounds), String> {
     let board = Board {
@@ -188,7 +243,7 @@ pub fn lay(
         holes: holes.to_vec(),
         outline: outline.to_vec(),
     };
-    lay_out(&board, &s.layout())
+    lay_board(board, others, s)
 }
 
 /// The centre of the box of the whole board (or panel); the origin when it is empty.
@@ -876,6 +931,7 @@ mod tests {
             &Scene::default(),
             &[hole(1, 2.0, 5.0, 0.8)],
             &box_outline(),
+            &[],
             &s,
         )
         .unwrap();
@@ -891,13 +947,57 @@ mod tests {
             &Scene::default(),
             &[hole(1, 2.0, 5.0, 0.8)],
             &box_outline(),
+            &[],
             &s,
         )
         .unwrap();
         assert_eq!(b.holes.len(), 2);
         assert_eq!(b.outline.len(), 2);
         assert!((whole.max_x - 42.0).abs() < 1e-9);
-        assert!(lay(&Scene::default(), &[], &[], &s).is_err());
+        assert!(lay(&Scene::default(), &[], &[], &[], &s).is_err());
+    }
+
+    #[test]
+    fn the_common_box_is_the_outline_or_else_everything_that_is_loaded() {
+        let copper = Scene {
+            shapes: vec![Shape::Disc {
+                x: 5.0,
+                y: 5.0,
+                r: 1.0,
+            }],
+            ..Scene::default()
+        };
+        let holes = [hole(1, 30.0, 2.0, 2.0)];
+        let other = Bounds {
+            min_x: -3.0,
+            min_y: 0.0,
+            max_x: 1.0,
+            max_y: 12.0,
+        };
+        let s = Settings::default();
+        let (b, whole) = lay(&copper, &holes, &[], &[other], &s).unwrap();
+        assert!(b.outline.is_empty());
+        assert_eq!(
+            (whole.min_x, whole.min_y, whole.max_x, whole.max_y),
+            (-3.0, 0.0, 31.0, 12.0)
+        );
+        let (b, whole) = lay(&copper, &holes, &box_outline(), &[other], &s).unwrap();
+        assert_eq!(b.outline.len(), 1);
+        assert_eq!(
+            (whole.min_x, whole.min_y, whole.max_x, whole.max_y),
+            (0.0, 0.0, 20.0, 10.0)
+        );
+    }
+
+    #[test]
+    fn the_box_that_stands_in_for_an_outline_is_not_repeated_on_a_panel() {
+        let mut s = Settings::default();
+        s.set("panel_cols", "2").unwrap();
+        s.set("mirror", "vertical").unwrap();
+        s.set("rotate_quarters", "1").unwrap();
+        let (b, _) = lay(&Scene::default(), &[hole(1, 2.0, 5.0, 0.8)], &[], &[], &s).unwrap();
+        assert!(b.outline.is_empty());
+        assert_eq!(b.holes.len(), 2);
     }
 
     #[test]

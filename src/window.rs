@@ -674,6 +674,26 @@ impl MarksFit {
     }
 }
 
+/// How many lines of a list of drill tools the preview shows, and how long each may be.
+const PREVIEW_LINES: usize = 12;
+const PREVIEW_WIDTH: usize = 100;
+
+/// A list of drill tools that was picked and is not loaded yet: how it would be read with the columns and the units chosen.
+#[derive(Debug, Clone)]
+pub struct ToolPreview {
+    pub path: PathBuf,
+    pub name: String,
+    pub units: Unit,
+    pub tool_column: usize,
+    pub diameter_column: usize,
+    /// The first lines of the file, as they are.
+    pub lines: Vec<String>,
+    /// The diameter of each tool in mm, or why the list cannot be read that way.
+    pub read: Result<Vec<(u8, f64)>, String>,
+    text: String,
+    lang: Lang,
+}
+
 /// The window.
 pub struct Window {
     pub lang: Lang,
@@ -727,6 +747,10 @@ pub struct Window {
     pub job_layers: Vec<JobFile>,
     /// The one of `job_layers` that is open.
     pub job_index: Option<usize>,
+    /// The boxes of the other copper layers of that job, as they were read.
+    job_boxes: Vec<Bounds>,
+    /// The list of drill tools that is being looked at before it is loaded.
+    pub tool_preview: Option<ToolPreview>,
     /// What a person has to agree to before the program is written into the project; `None` while nothing is asked.
     pub pending: Option<Vec<Said>>,
     /// The project a write was refused for because another program saved it meanwhile, until the person chooses what to do.
@@ -769,6 +793,8 @@ impl Window {
             project: None,
             job_layers: Vec::new(),
             job_index: None,
+            job_boxes: Vec::new(),
+            tool_preview: None,
             pending: None,
             changed: None,
             seen: None,
@@ -983,7 +1009,10 @@ impl Window {
             Some(o) => &o.closed,
             None => &[],
         };
-        board::lay(scene, holes, outline, s)
+        // the mask layer and the other copper layers of a job are loaded layers too: they count in the box of a board with no outline
+        let mut others: Vec<Bounds> = self.mask.iter().map(|m| m.scene.bounds()).collect();
+        others.extend(self.job_boxes.iter().copied());
+        board::lay(scene, holes, outline, &others, s)
     }
 
     /// Keeps what the picture shows from a board that was laid out, and what the reference points make of it. Says why when the reference points cannot be used.
@@ -1095,15 +1124,29 @@ impl Window {
             return false;
         };
         let name = file.file_name().to_string();
-        let read = scratch_copy(file).and_then(|(dir, copy)| {
-            let layer = read_layer(&copy, &self.base);
-            let _ = fs::remove_dir_all(&dir);
-            layer
+        let read_one = |file: &JobFile| {
+            scratch_copy(file).and_then(|(dir, copy)| {
+                let layer = read_layer(&copy, &self.base);
+                let _ = fs::remove_dir_all(&dir);
+                layer
+            })
+        };
+        // the other layers of the job place the board too: every program of a job with no outline shares one box
+        let read = read_one(file).and_then(|layer| {
+            let others = self
+                .job_layers
+                .iter()
+                .enumerate()
+                .filter(|(i, _)| *i != index)
+                .map(|(_, f)| read_one(f).map(|l| l.scene.bounds()))
+                .collect::<Result<Vec<_>, _>>()?;
+            Ok((layer, others))
         });
         match read {
-            Ok(mut layer) => {
+            Ok((mut layer, others)) => {
                 // the programs are suggested next to the project, with the name of the layer
                 layer.path = project.with_file_name(name);
+                self.job_boxes = others;
                 self.take_layer(layer);
                 self.job_index = Some(index);
                 self.pending = None;
@@ -1305,6 +1348,7 @@ impl Window {
                 self.project = None;
                 self.job_layers.clear();
                 self.job_index = None;
+                self.job_boxes.clear();
                 self.pending = None;
                 self.changed = None;
                 self.seen = None;
@@ -1372,6 +1416,103 @@ impl Window {
         true
     }
 
+    /// Looks at a list of drill tools without loading it: its first lines and what they give with the columns and the units in use. Nothing changes until
+    /// [`Window::confirm_drill_tools`].
+    pub fn preview_drill_tools(&mut self, path: &Path) -> bool {
+        let text = match board::read_text(path, &self.base) {
+            Ok(text) => text,
+            Err(why) => {
+                self.status = Status::Failed(why);
+                return false;
+            }
+        };
+        let lines = text
+            .lines()
+            .take(PREVIEW_LINES)
+            .map(|l| l.chars().take(PREVIEW_WIDTH).collect())
+            .collect();
+        self.tool_preview = Some(ToolPreview {
+            path: path.to_path_buf(),
+            name: board::file_name(path),
+            units: self.base.drill_tools_units,
+            tool_column: self.base.drill_tools_tool_column,
+            diameter_column: self.base.drill_tools_diameter_column,
+            lines,
+            read: Ok(Vec::new()),
+            text,
+            lang: self.lang,
+        });
+        self.read_preview();
+        true
+    }
+
+    /// Changes the units and the columns of the list that is being looked at. A column is from 1 to [`drill_tools::MAX_COLUMN`].
+    pub fn set_preview_columns(&mut self, units: Unit, tool_column: usize, diameter_column: usize) {
+        let Some(p) = &mut self.tool_preview else {
+            return;
+        };
+        let tool_column = tool_column.clamp(1, drill_tools::MAX_COLUMN);
+        let diameter_column = diameter_column.clamp(1, drill_tools::MAX_COLUMN);
+        if (p.units, p.tool_column, p.diameter_column) != (units, tool_column, diameter_column) {
+            (p.units, p.tool_column, p.diameter_column) = (units, tool_column, diameter_column);
+            self.read_preview();
+        }
+    }
+
+    /// Reads the preview again when the language of the window changed.
+    pub fn refresh_preview_language(&mut self) {
+        if self
+            .tool_preview
+            .as_ref()
+            .is_some_and(|p| p.lang != self.lang)
+        {
+            self.read_preview();
+        }
+    }
+
+    fn preview_settings(&self, p: &ToolPreview) -> Settings {
+        let mut s = self.base.clone();
+        s.drill_tools = p.path.to_string_lossy().into_owned();
+        s.drill_tools_units = p.units;
+        s.drill_tools_tool_column = p.tool_column;
+        s.drill_tools_diameter_column = p.diameter_column;
+        s
+    }
+
+    fn read_preview(&mut self) {
+        let Some(mut p) = self.tool_preview.take() else {
+            return;
+        };
+        p.lang = self.lang;
+        p.read = drill_tools::ToolList::parse(&p.text, &self.preview_settings(&p), self.lang)
+            .map(|list| list.diameters.into_iter().collect());
+        self.tool_preview = Some(p);
+    }
+
+    /// Loads the list that was looked at, with the columns and the units chosen. A list that cannot be read that way is not loaded and stays in the preview.
+    pub fn confirm_drill_tools(&mut self) -> bool {
+        let Some(p) = self.tool_preview.take() else {
+            return false;
+        };
+        if p.read.is_err() {
+            self.tool_preview = Some(p);
+            return false;
+        }
+        let before = self.base.clone();
+        self.base = self.preview_settings(&p);
+        self.base.drill_tools = before.drill_tools.clone();
+        if !self.load_drill_tools(&p.path) {
+            self.base = before;
+            return false;
+        }
+        true
+    }
+
+    /// Leaves the list that was looked at: nothing changes.
+    pub fn cancel_drill_tools(&mut self) {
+        self.tool_preview = None;
+    }
+
     /// Takes the list of drill tools away; the drill file that is open is read again without it.
     pub fn clear_drill_tools(&mut self) {
         self.base.drill_tools.clear();
@@ -1422,12 +1563,13 @@ impl Window {
     pub fn open_mask(&mut self, path: &Path) -> bool {
         match read_layer(path, &self.base) {
             Ok(layer) => {
-                self.status = Status::MaskOpened {
+                let opened = Status::MaskOpened {
                     name: layer.name.clone(),
                     shapes: layer.scene.shapes.len(),
                 };
                 self.notes = layer.scene.notes.clone();
                 self.mask = Some(layer);
+                self.settle_mask(opened);
                 true
             }
             Err(why) => {
@@ -1515,7 +1657,16 @@ impl Window {
     pub fn clear_mask(&mut self) {
         self.mask = None;
         self.notes.clear();
-        self.status = Status::Ready;
+        self.settle_mask(Status::Ready);
+    }
+
+    /// The mask layer counts in the box of a board with no outline: what is shown is worked out again when it comes or goes.
+    fn settle_mask(&mut self, said: Status) {
+        if self.has_work() {
+            self.settle(said);
+        } else {
+            self.status = said;
+        }
     }
 
     /// Takes the reference points away.
@@ -1532,7 +1683,7 @@ impl Window {
         match job {
             Job::OpenLayer => self.open(path),
             Job::OpenDrills => self.open_drills(path),
-            Job::OpenDrillTools => self.load_drill_tools(path),
+            Job::OpenDrillTools => self.preview_drill_tools(path),
             Job::OpenOutline => self.open_outline(path),
             Job::OpenMask => self.open_mask(path),
             Job::OpenMarks => self.load_marks(path),
