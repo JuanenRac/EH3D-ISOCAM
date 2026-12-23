@@ -9,6 +9,8 @@ use eh3d_isocam::config::Settings;
 use eh3d_isocam::drill_tools::{read_drills, ToolList};
 use eh3d_isocam::filetype::{detect, FileKind};
 use eh3d_isocam::lang::Lang;
+use eh3d_isocam::window::{Job, Status, Window};
+use std::path::Path;
 use std::process::Command;
 
 /// A drill body with no header and no definitions, in whole mils.
@@ -136,4 +138,59 @@ fn the_command_writes_the_diameters_and_refuses_a_list_that_does_not_fit() {
         written.contains("T1C0.0315") && written.contains("T3C0.0472"),
         "{written}"
     );
+}
+
+/// A window that already reads the whole mils of `BARE`.
+fn mils_window() -> Window {
+    let mut w = Window::new(Lang::En);
+    w.set_drill_format(settings("drill_format = mils").drill_format);
+    w
+}
+
+#[test]
+fn the_window_reads_the_refused_drill_file_again_with_the_chosen_list() {
+    let drills = tmp("window.drl", BARE);
+    let short = tmp("window-short.txt", "T1 0.8\n");
+    let list = tmp("window-list.txt", "T1 0.8\nT3 1.2\n");
+    let diameters = |w: &Window| -> Vec<f64> {
+        let d = w.drills.as_ref().expect("holes");
+        d.holes.iter().map(|h| h.diameter_mm).collect()
+    };
+    let mut w = mils_window();
+    // a list that leaves a tool out: the drill file is refused with it
+    assert!(w.load_drill_tools(Path::new(&short)));
+    assert!(!w.run_job(Job::OpenDrills, Path::new(&drills)));
+    assert!(w.drills.is_none());
+    assert!(w.run_job(Job::OpenDrillTools, Path::new(&list)));
+    assert_eq!(
+        w.open_name(Job::OpenDrillTools).as_deref(),
+        Some("window-list.txt")
+    );
+    assert_eq!(diameters(&w), [0.8, 0.8, 1.2]);
+    // without a list the holes have no diameter: none is kept from the list before
+    w.clear_drill_tools();
+    assert_eq!(diameters(&w), [0.0, 0.0, 0.0]);
+    // a list that does not fit the open drill file takes its holes away, and a better one brings them back
+    assert!(w.load_drill_tools(Path::new(&short)));
+    assert!(w.drills.is_none());
+    assert!(w.status.is_problem());
+    assert!(w.load_drill_tools(Path::new(&list)));
+    assert_eq!(diameters(&w), [0.8, 0.8, 1.2]);
+}
+
+#[test]
+fn the_window_keeps_the_list_it_had_when_another_cannot_be_read() {
+    let good = tmp("window-good.txt", "T1 0.8\n");
+    let bad = tmp("window-bad.txt", "nothing here\n");
+    let mut w = mils_window();
+    assert!(w.load_drill_tools(Path::new(&good)));
+    assert_eq!(w.status, Status::ToolListLoaded(1));
+    assert!(!w.load_drill_tools(Path::new(&bad)));
+    assert!(w.status.is_problem());
+    assert_eq!(
+        w.open_name(Job::OpenDrillTools).as_deref(),
+        Some("window-good.txt")
+    );
+    w.clear_drill_tools();
+    assert_eq!(w.open_name(Job::OpenDrillTools), None);
 }

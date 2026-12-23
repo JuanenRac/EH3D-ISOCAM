@@ -104,6 +104,9 @@ pub enum Msg {
     ToolListZero,
     ToolListConflict,
     ToolListRenumbered,
+    OpenDrillTools,
+    TitleDrillTools,
+    ToolListLoaded,
     MarksHint,
     MarksFit,
     LegendHoles,
@@ -174,7 +177,7 @@ pub enum Msg {
 }
 
 impl Msg {
-    pub const ALL: [Msg; 161] = [
+    pub const ALL: [Msg; 164] = [
         Msg::Open,
         Msg::Export,
         Msg::Compute,
@@ -269,6 +272,9 @@ impl Msg {
         Msg::ToolListZero,
         Msg::ToolListConflict,
         Msg::ToolListRenumbered,
+        Msg::OpenDrillTools,
+        Msg::TitleDrillTools,
+        Msg::ToolListLoaded,
         Msg::MarksHint,
         Msg::MarksFit,
         Msg::LegendHoles,
@@ -1260,6 +1266,36 @@ impl Msg {
                 "ドリルファイルに 255 を超える工具番号があるため、ドリル工具リストを適用できません",
                 "钻孔文件中有大于 255 的刀具号：无法应用钻头清单",
                 "o ficheiro de furação tem um número de ferramenta acima de 255: não é possível aplicar-lhe uma lista de brocas",
+            ],
+            Msg::OpenDrillTools => [
+                "List of drills",
+                "Lista de brocas",
+                "Bohrerliste",
+                "Liste de forets",
+                "Elenco delle punte",
+                "ドリル工具リスト",
+                "钻头清单",
+                "Lista de brocas",
+            ],
+            Msg::TitleDrillTools => [
+                "Choose the list of drills (text or CSV)",
+                "Elegir la lista de brocas (texto o CSV)",
+                "Bohrerliste wählen (Text oder CSV)",
+                "Choisir la liste de forets (texte ou CSV)",
+                "Scegli l'elenco delle punte (testo o CSV)",
+                "ドリル工具リストを選択 (テキストまたは CSV)",
+                "选择钻头清单 (文本或 CSV)",
+                "Escolher a lista de brocas (texto ou CSV)",
+            ],
+            Msg::ToolListLoaded => [
+                "List of drills chosen: {0} tools",
+                "Lista de brocas elegida: {0} herramientas",
+                "Bohrerliste gewählt: {0} Werkzeuge",
+                "Liste de forets choisie : {0} outils",
+                "Elenco delle punte scelto: {0} utensili",
+                "ドリル工具リストを選択しました: 工具 {0} 本",
+                "已选择钻头清单：{0} 把刀具",
+                "Lista de brocas escolhida: {0} ferramentas",
             ],
             Msg::UnitsMm => [
                 "Millimetres",
