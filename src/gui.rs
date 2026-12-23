@@ -8,10 +8,12 @@
 
 use crate::browse::{self, Browser};
 use crate::drill::NumberFormat;
-use crate::lang::{Lang, Msg};
+use crate::drill_tools;
+use crate::lang::{fill, Lang, Msg};
 use crate::shot::{ShotRequest, ShotTheme, PATIENCE_FRAMES};
 use crate::toolpath;
 use crate::transform::Axis;
+use crate::units::Unit;
 use crate::window::{DrillUnits, Job, Section, Status, Window};
 use eframe::egui::{
     self, Color32, FontData, FontDefinitions, FontFamily, Pos2, Rect, Stroke, Vec2,
@@ -794,6 +796,89 @@ impl App {
         }
     }
 
+    /// The list of drill tools before it is loaded: its first lines, the units and the columns, and what they give.
+    fn tool_preview_window(&mut self, ctx: &egui::Context) {
+        self.win.refresh_preview_language();
+        let Some(p) = &self.win.tool_preview else {
+            return;
+        };
+        let lang = self.win.lang;
+        let (mut units, mut tool, mut diameter) = (p.units, p.tool_column, p.diameter_column);
+        let (mut load, mut cancel) = (false, false);
+        let answer = egui::Modal::new(egui::Id::unique("tool_list_preview")).show(ctx, |ui| {
+            ui.set_max_width(520.0);
+            ui.label(egui::RichText::new(p.name.as_str()).strong().color(ACCENT));
+            ui.separator();
+            egui::ScrollArea::both()
+                .id_salt("tool_lines")
+                .max_height(150.0)
+                .show(ui, |ui| {
+                    for line in &p.lines {
+                        ui.label(egui::RichText::new(line.as_str()).monospace());
+                    }
+                });
+            ui.separator();
+            ui.label(Msg::ToolListUnits.tr(lang));
+            let unit_name = |u: Unit| match u {
+                Unit::Mm => Msg::UnitsMm.tr(lang),
+                Unit::Mil => "mil",
+                Unit::Inch => Msg::UnitsInch.tr(lang),
+            };
+            egui::ComboBox::from_id_salt("tool_units")
+                .selected_text(unit_name(units))
+                .show_ui(ui, |ui| {
+                    for u in [Unit::Mm, Unit::Mil, Unit::Inch] {
+                        ui.selectable_value(&mut units, u, unit_name(u));
+                    }
+                });
+            for (label, column) in [
+                (Msg::ToolColumn, &mut tool),
+                (Msg::DiameterColumn, &mut diameter),
+            ] {
+                ui.label(label.tr(lang));
+                ui.add(egui::DragValue::new(column).range(1..=drill_tools::MAX_COLUMN));
+            }
+            ui.separator();
+            match &p.read {
+                Ok(tools) => {
+                    let count = tools.len().to_string();
+                    ui.colored_label(OK, fill(Msg::ToolListPreview.tr(lang), &[count.as_str()]));
+                    egui::ScrollArea::vertical()
+                        .id_salt("tool_read")
+                        .max_height(150.0)
+                        .show(ui, |ui| {
+                            for (tool, mm) in tools {
+                                ui.label(
+                                    egui::RichText::new(format!("T{tool}  {mm:.3} mm")).monospace(),
+                                );
+                            }
+                        });
+                }
+                Err(why) => {
+                    ui.colored_label(DANGER, why.as_str());
+                }
+            }
+            ui.add_space(8.0);
+            ui.horizontal(|ui| {
+                load = ui
+                    .add_enabled(
+                        p.read.is_ok(),
+                        egui::Button::new(Msg::LoadToolList.tr(lang)),
+                    )
+                    .clicked();
+                cancel = ui.button(Msg::Cancel.tr(lang)).clicked();
+            });
+        });
+        self.win.set_preview_columns(units, tool, diameter);
+        if load {
+            if self.win.confirm_drill_tools() {
+                self.fit_pending = true;
+            }
+        } else if cancel || answer.should_close() {
+            self.win.cancel_drill_tools();
+        }
+    }
+
     fn dialog_window(&mut self, ctx: &egui::Context) {
         let Some(mut dialog) = self.dialog.take() else {
             return;
@@ -805,7 +890,7 @@ impl App {
                 if self.win.run_job(dialog.job, &path) {
                     if matches!(
                         dialog.job,
-                        Job::OpenLayer | Job::OpenDrills | Job::OpenDrillTools | Job::OpenOutline
+                        Job::OpenLayer | Job::OpenDrills | Job::OpenOutline
                     ) {
                         self.fit_pending = true;
                     }
@@ -924,6 +1009,7 @@ impl eframe::App for App {
         self.side_panel(ui);
         self.canvas(ui);
         self.dialog_window(&ctx);
+        self.tool_preview_window(&ctx);
         self.confirm_window(&ctx);
         self.changed_window(&ctx);
         self.format_window(&ctx);

@@ -9,7 +9,10 @@
 use eh3d_bungard_formats::hpgl as plotter;
 use eh3d_isocam::config::Settings;
 use eh3d_isocam::drill::read_drills;
+use eh3d_isocam::lang::Lang;
 use eh3d_isocam::toolpath::{trace, Kind};
+use eh3d_isocam::transform::Axis;
+use eh3d_isocam::window::Window;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -276,4 +279,154 @@ fn a_board_moved_off_the_table_is_refused_with_the_machine_limits() {
     let (ok, _, err) = run(&args);
     assert!(!ok && err.contains("outside the table"), "{err}");
     let _ = std::fs::remove_dir_all(&d);
+}
+
+/// Two round pads of 2 mm at (10, 5) and (30, 5).
+const PADS: &str =
+    "%FSLAX24Y24*%\n%MOMM*%\n%ADD10C,2.0*%\nD10*\nX100000Y50000D03*\nX300000Y50000D03*\nM02*\n";
+
+/// The files of one board in a folder: the copper, a drill file with a hole on the first pad and one beyond the second, and an outline from (0, 0) to (50, 20).
+fn one_board(tag: &str, first_x: f64) -> (PathBuf, String, String, String) {
+    let d = dir(tag);
+    let (copper, drills, outline) = (d.join("c.gtl"), d.join("h.drl"), d.join("o.gko"));
+    std::fs::write(&copper, PADS).unwrap();
+    std::fs::write(
+        &drills,
+        format!("M48\nMETRIC\nT1C0.8\n%\nT1\nX{first_x:.1}Y5.0\nX40.0Y5.0\nM30\n"),
+    )
+    .unwrap();
+    std::fs::write(&outline, "%FSLAX24Y24*%\n%MOMM*%\n%ADD10C,0.1*%\nD10*\nG01*\nX0Y0D02*\nX500000Y0D01*\nX500000Y200000D01*\nX0Y200000D01*\nX0Y0D01*\nM02*\n").unwrap();
+    let s = |p: &Path| p.to_str().unwrap().to_string();
+    let (c, h, o) = (s(&copper), s(&drills), s(&outline));
+    (d, c, h, o)
+}
+
+/// The holes of a drill file, from left to right.
+fn holes_x(text: &str) -> Vec<f64> {
+    let read = read_drills(text).unwrap();
+    let mut x: Vec<f64> = read.holes.iter().map(|h| h.x_mm).collect();
+    x.sort_by(f64::total_cmp);
+    x
+}
+
+/// The middle of the cut of a program, in X and in Y.
+fn middle(program: &str) -> (f64, f64) {
+    let b = cut_box(program);
+    ((b.0 + b.2) / 2.0, (b.1 + b.3) / 2.0)
+}
+
+#[test]
+fn with_an_outline_isolate_drills_and_route_use_its_box() {
+    let (d, copper, drills, outline) = one_board("outline_box", 10.0);
+    let turn = ["--mirror", "vertical", "--outline", outline.as_str()];
+    let iso = write(&d.join("i.nc"), &turn, &["isolate", &copper]);
+    let holes = write(&d.join("h.ncd"), &turn, &["drills", &drills]);
+    let cut = d.join("r.plt");
+    let (b, _) = route_plot(
+        Path::new(&outline),
+        &cut,
+        &["--mirror", "vertical", "--hpgl-shift-negative", "no"],
+    );
+    // turned about x = 25: the pads at 10 and 30 go to 40 and 20, and so do the holes on them
+    assert!(close(middle(&iso).0, 30.0), "{:?}", middle(&iso));
+    let h = holes_x(&holes);
+    assert!(close(h[0], 10.0) && close(h[1], 40.0), "{h:?}");
+    assert!(close((b.0 + b.2) / 2.0, 25.0), "{b:?}");
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+#[test]
+fn with_no_outline_every_command_uses_the_union_of_the_layers_named() {
+    let (d, copper, drills, _) = one_board("union_box", 10.0);
+    // the union runs from 9 (the pad) to 40.4 (the hole): it is turned about 24.7, not about the copper (20) or the holes (25)
+    let iso = write(
+        &d.join("i.nc"),
+        &["--mirror", "vertical", "--drills", &drills],
+        &["isolate", &copper],
+    );
+    let holes = write(
+        &d.join("h.ncd"),
+        &["--mirror", "vertical", "--with-layer", &copper],
+        &["drills", &drills],
+    );
+    assert!(
+        close(middle(&iso).0, 2.0 * 24.7 - 20.0),
+        "{:?}",
+        middle(&iso)
+    );
+    let h = holes_x(&holes);
+    assert!(
+        close(h[0], 49.4 - 40.0) && close(h[1], 49.4 - 10.0),
+        "{h:?}"
+    );
+    // the drill file alone has only its own box to turn about
+    let alone = write(
+        &d.join("a.ncd"),
+        &["--mirror", "vertical"],
+        &["drills", &drills],
+    );
+    assert!(close(holes_x(&alone)[0], 10.0), "{:?}", holes_x(&alone));
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+#[test]
+fn with_no_outline_the_plots_of_one_board_keep_one_origin() {
+    // a hole left of zero, outside the copper: both plots are moved by it
+    let (d, copper, drills, _) = one_board("union_origin", -5.0);
+    let iso = write(
+        &d.join("i.plt"),
+        &["--drills", &drills],
+        &["isolate", &copper],
+    );
+    let holes = write(
+        &d.join("h.plt"),
+        &["--with-layer", &copper],
+        &["drills", &drills],
+    );
+    // the union starts at -5.4 and the margin is 1 mm: everything moves 6.4 mm
+    let b = plotter::parse(&iso).bounds_mm().unwrap();
+    assert!(close((b.0 + b.2) / 2.0, 26.4), "{b:?}");
+    let flat: String = holes.split_whitespace().collect();
+    assert!(flat.contains("56,") && flat.contains("1856,"), "{holes}");
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+#[test]
+fn the_window_and_the_command_line_place_a_board_alike() {
+    for with_outline in [true, false] {
+        let (d, copper, drills, outline) = one_board(&format!("alike_{with_outline}"), 10.0);
+        let mut w = Window::new(Lang::En);
+        assert!(w.open(Path::new(&copper)), "{:?}", w.status);
+        assert!(w.open_drills(Path::new(&drills)), "{:?}", w.status);
+        if with_outline {
+            assert!(w.open_outline(Path::new(&outline)), "{:?}", w.status);
+        }
+        w.set_mirror(Some(Axis::Vertical));
+        let (paths, holes) = (d.join("w.nc"), d.join("w.ncd"));
+        assert!(w.export(&paths), "{:?}", w.status);
+        assert!(w.export_drills(&holes), "{:?}", w.status);
+
+        let mut iso = vec!["--mirror", "vertical", "--drills", drills.as_str()];
+        let mut drill = vec!["--mirror", "vertical", "--with-layer", copper.as_str()];
+        if with_outline {
+            iso.extend(["--outline", outline.as_str()]);
+            drill.extend(["--outline", outline.as_str()]);
+        }
+        let c_paths = write(&d.join("c.nc"), &iso, &["isolate", &copper]);
+        let c_holes = write(&d.join("c.ncd"), &drill, &["drills", &drills]);
+        let w_paths = std::fs::read_to_string(&paths).unwrap();
+        let (a, b) = (cut_box(&w_paths), cut_box(&c_paths));
+        assert!(
+            same(a.0, b.0) && same(a.1, b.1) && same(a.2, b.2) && same(a.3, b.3),
+            "{a:?} {b:?}"
+        );
+        assert_eq!(std::fs::read_to_string(&holes).unwrap(), c_holes);
+        if with_outline {
+            let (wr, cr) = (d.join("wr.ncd"), d.join("cr.ncd"));
+            assert!(w.export_route(&wr), "{:?}", w.status);
+            let c_route = write(&cr, &["--mirror", "vertical"], &["route", &outline]);
+            assert_eq!(std::fs::read_to_string(&wr).unwrap(), c_route);
+        }
+        let _ = std::fs::remove_dir_all(&d);
+    }
 }

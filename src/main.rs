@@ -9,8 +9,8 @@
 
 use eh3d_gerberviewer::scene::SceneOptions;
 use eh3d_isocam::board::{
-    centre_of, drills_job, finish_plot, gcode_program, isolation_plot, mark_rows, openings_job,
-    plot_options, plot_outside_table, route_job,
+    centre_of, drills_job, finish_plot, gcode_program, isolation_plot, lay_board, mark_rows,
+    openings_job, plot_options, plot_outside_table, route_job,
 };
 use eh3d_isocam::clearing::{fill_rings, Rings, Style as RuboutStyle};
 use eh3d_isocam::config::Settings;
@@ -35,7 +35,7 @@ use eh3d_isocam::problems::{problem_zones, thin_for_tolerance_in};
 use eh3d_isocam::server;
 use eh3d_isocam::simulate;
 use eh3d_isocam::tolerance::{close_pieces_scoped, ToleranceScope};
-use eh3d_isocam::transform::{lay_out, Board};
+use eh3d_isocam::transform::Board;
 use eh3d_isocam::units::{parse_length, Unit};
 use eh3d_parser_gcode::emit::{header_with_units, sha256_hex, Header};
 use eh3d_parser_gerber::{
@@ -70,6 +70,9 @@ const HELP: &str = "eh3d-isocam: isolation milling of copper from a Gerber layer
   eh3d-isocam gui [LAYER.gtl] --shot OUT.png [--size WxH] [--theme forge|dark|light] [--wait N] [--lang CODE] [--replace]   a picture of the window (a build with --features gui)
 
 --to-server keeps the file that isolate, drills, route, mask or rubout-area writes (and the report of simulate) on the EH3D server as an artifact, with the command and the main values it was made with; it needs server_address and server_token and is refused before any work when they are missing.
+One box places every output of a board (turning, turning over, panel, scale and the origin of the plots), for drills, route and isolate alike: the box of the outline (--outline FILE, or
+the outline that route is given); with no outline, the union of the layers that are named (the layer, --drills, --mask-layer and --with-layer FILE, once for each), so name the same ones
+in every command of a board.
 Every option is a setting of the configuration file: --config FILE reads one, and --fine-tool-mm 0.15 is fine_tool_mm = 0.15 (the old --tool, --passes, --stepover, --res,
 --depth, --feed, --plunge, --safe and --rpm still work). A length may carry its unit (--fine-tool-mm 8mil, --depth-mm 0.002in); a bare number is in --input-units (mm, mil or
 inch). --output-units inch writes G20 and inches, --report-units changes what the screen shows. Also --outline FILE and --drills FILE name the outline and the holes that go
@@ -111,6 +114,8 @@ struct Cli {
     outline: Option<String>,
     drills: Option<String>,
     mask_layer: Option<String>,
+    /// The other layers of the same board (`--with-layer FILE`, once for each): they count in the box of a board with no outline.
+    with_layers: Vec<String>,
     apertures: Option<String>,
     /// A file whose closed paths are filled with lines (`--contour FILE`).
     contour: Option<String>,
@@ -157,6 +162,7 @@ fn parse_cli(args: Vec<String>) -> Result<Cli, String> {
         outline: None,
         drills: None,
         mask_layer: None,
+        with_layers: Vec::new(),
         apertures: None,
         contour: None,
         net: None,
@@ -194,6 +200,10 @@ fn parse_cli(args: Vec<String>) -> Result<Cli, String> {
             "--align" => cli.align = true,
             "--config" | "--input-units" => {
                 it.next();
+            }
+            "--with-layer" => {
+                let v = it.next().ok_or_else(|| format!("{a} needs a file"))?;
+                cli.with_layers.push(v);
             }
             "--outline" | "--drills" | "--mask-layer" | "--apertures" | "--contour" => {
                 let v = it.next().ok_or_else(|| format!("{a} needs a file"))?;
@@ -477,7 +487,12 @@ fn load_board(
         }
         board.outline = outline.closed;
     }
-    lay_out(&board, &cli.settings.layout())
+    // the other layers that are named count in the box of a board with no outline
+    let mut others = Vec::new();
+    for l in cli.mask_layer.iter().chain(&cli.with_layers) {
+        others.push(scene_of(cli, &read_layer(cli, l)?).bounds());
+    }
+    lay_board(board, &others, &cli.settings)
 }
 
 /// Everything of the files that a verification could not look at: what the readers lost or doubted and the copper that is not drawn as its file says.
@@ -588,6 +603,7 @@ fn write_text(cli: &Cli, out_index: usize, out: &str, text: String) -> Result<()
         .filter(|(i, _)| *i != out_index)
         .map(|(_, p)| p)
         .chain(extras.into_iter().flatten())
+        .chain(cli.with_layers.iter())
         .chain(cli.read_files.iter())
         .chain(named.into_iter().filter(|p| !p.is_empty()))
         .any(|p| same(p));
@@ -871,6 +887,8 @@ fn project(mut args: Vec<String>) -> Result<(), String> {
             // every program is made before one is kept, so a refusal leaves the project as it was
             let mut made = Vec::new();
             for layer in chosen {
+                // the other copper layers of the job count in the box, so that every program of it shares one
+                let others: Vec<_> = layers.iter().filter(|l| l.rel != layer.rel).collect();
                 let name = eh3dfile::result_name(&layers, &layer, if plt { "plt" } else { "nc" });
                 let dir = eh3dfile::scratch_dir()?;
                 let input = dir.join(layer.file_name());
@@ -884,6 +902,15 @@ fn project(mut args: Vec<String>) -> Result<(), String> {
                             output.to_string_lossy().into_owned(),
                         ];
                         line.extend(args.iter().cloned());
+                        for (i, other) in others.iter().enumerate() {
+                            let folder = dir.join(format!("with{i}"));
+                            let path = folder.join(other.file_name());
+                            fs::create_dir_all(&folder)
+                                .and_then(|()| fs::write(&path, &other.bytes))
+                                .map_err(|e| format!("{}: {e}", path.display()))?;
+                            line.push("--with-layer".to_string());
+                            line.push(path.to_string_lossy().into_owned());
+                        }
                         run(line)
                     })
                     .and_then(|()| {

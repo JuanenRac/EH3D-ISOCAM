@@ -9,6 +9,7 @@
 use eh3d_gerberviewer::eh3dfile::{self as suite, SOURCE_BRANCH};
 use eh3d_isocam::eh3dfile::{self, KIT};
 use eh3d_isocam::lang::Lang;
+use eh3d_isocam::toolpath::{trace, Kind};
 use eh3d_isocam::window::{Status, Window};
 use eh3d_project::{BranchUpdate, NewProject, OpenOptions, Project, SaveOptions, Writer};
 use std::path::{Path, PathBuf};
@@ -481,4 +482,44 @@ fn a_program_made_while_another_program_saved_the_project_is_not_kept_over_it() 
     let seen = eh3dfile::mark_of(&path).unwrap();
     keep(&seen).unwrap();
     keep(&seen).unwrap();
+}
+
+#[test]
+fn the_programs_of_the_layers_of_a_job_with_no_outline_share_one_box() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = project(dir.path());
+    // the top layer has a pad at (5, 5), the bottom one two pads on y = 0: together they run from y = -1 to y = 6
+    write_job(&path, OTHER);
+    let out = run(&path, &["isolate", "--scale-y", "2"]);
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let middle_y = |program: &str| {
+        let t = trace(program);
+        let y: Vec<f64> = t
+            .strokes
+            .iter()
+            .filter(|s| s.kind == Kind::Cut)
+            .flat_map(|s| s.points.iter().map(|p| p.1))
+            .collect();
+        let low = y.iter().copied().fold(f64::MAX, f64::min);
+        let high = y.iter().copied().fold(f64::MIN, f64::max);
+        (low + high) / 2.0
+    };
+    let kept = suite::read_result(&KIT, &path, "iso-bottom.nc").unwrap();
+    let cli = middle_y(&String::from_utf8(kept).unwrap());
+    // scaled about y = 2.5, the pads on y = 0 go to y = -2.5
+    assert!((cli + 2.5).abs() < 0.05, "{cli}");
+
+    let mut w = Window::new(Lang::En);
+    assert!(w.open_dropped(&path), "{:?}", w.status);
+    assert!(w.choose_job_layer(1));
+    let field = w.fields.iter().position(|f| f.key == "scale_y").unwrap();
+    w.set_field(field, "2".into());
+    let out = dir.path().join("w.nc");
+    assert!(w.export(&out), "{:?}", w.status);
+    let window = middle_y(&std::fs::read_to_string(&out).unwrap());
+    assert!((window - cli).abs() < 0.005, "{window} {cli}");
 }
