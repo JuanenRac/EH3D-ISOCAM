@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- The workflows build against the EH3D-CORE-LIBS whose file readers limit what a small hostile file can make them do.
+
 - **One box places every output of a board:** `isolate`, `drills` and `route`, in the window and on the command line, now turn, turn over, repeat, scale and set the origin of the plots from the same box: the one of the outline when there is one, else the union of everything loaded (the copper, the holes with their size, the mask layer and, for a project, the other copper layers of the job). Before, a board with no outline could be placed by its copper in one output and by its holes in another, and they did not match on the machine. With no outline, give the other files of the board to each command: `--drills`, and the new `--with-layer FILE` (once for each). Programs of a job with no outline that was turned over, turned, scaled or repeated may now come out in another place than before. Checked on made-up files; nothing has been tried on a machine.
 
 - **A plot that the offset has made positive is no longer moved:** the shift of `hpgl_shift_negative` was worked out from the board as it was read, so a board placed with `offset_x_mm` and `offset_y_mm` (or a scale or reference points) was moved a second time and no longer matched its drill file; it is now worked out from the place the work goes. A plot that is still moved (a board nearer to zero than `hpgl_margin_mm`) is said on the error output, with how far.
