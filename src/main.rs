@@ -646,7 +646,7 @@ fn is_dxf(path: &str) -> bool {
 }
 
 /// Says that a plot has been moved off the coordinates of a drill file of the same design, which is never moved.
-fn note_plot_shift(cli: &Cli, s: &Settings, whole: &Bounds) {
+fn note_plot_shift(cli: &Cli, s: &Settings, whole: &eh3d_gerberviewer::scene::Bounds) {
     if let Some((x, y)) = eh3d_isocam::board::plot_shift(s, whole) {
         eprintln!(
             "note: the plot is moved by {} in X and {} in Y so that no coordinate is negative, and a drill file is not; to share one origin, move the job further from zero with offset_x_mm and offset_y_mm, or set hpgl_shift_negative = no",
