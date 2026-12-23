@@ -10,6 +10,8 @@ All notable changes to this project are documented here.
 
 - **The list of the drills is chosen in the window:** the drill group has a file picker and a Clear button for the list, in the eight languages. The drill file that is open, or the one that was refused, is read again with the chosen list; a list that cannot be read is refused and the one before it stays. The window reads the list with the default columns and units (tool in column 1, diameter in column 2, millimetres). Tried without a screen; no person has looked at the window.
 
+- **The lock file lists the shared libraries the workflows build against:** `Cargo.lock` now has the versions of EH3D-CORE-LIBS v0.2.0 and EH3D-GERBERVIEWER v0.1.7, so that `cargo build --locked` (`build-test.sh`, `build-test.bat`) works with them.
+
 ## [0.2.8] - Current reader limits and checksum list
 
 - This release is built against EH3D-COMMON v0.5.0 and EH3D-CORE-LIBS v0.2.0.

@@ -751,7 +751,7 @@ version = "0.0.1"
 
 [[package]]
 name = "eh3d-cam"
-version = "0.1.9"
+version = "0.2.0"
 dependencies = [
  "eh3d-geometry",
  "eh3d-raster",
@@ -792,7 +792,7 @@ dependencies = [
 
 [[package]]
 name = "eh3d-geometry"
-version = "0.1.9"
+version = "0.2.0"
 dependencies = [
  "eh3d-parser-excellon",
  "eh3d-parser-gerber",
@@ -800,9 +800,11 @@ dependencies = [
 
 [[package]]
 name = "eh3d-gerberviewer"
-version = "0.1.5"
+version = "0.1.7"
 dependencies = [
  "eh3d-geometry",
+ "eh3d-gui-kit",
+ "eh3d-i18n",
  "eh3d-parser-common",
  "eh3d-parser-excellon",
  "eh3d-parser-gerber",
@@ -847,32 +849,32 @@ dependencies = [
 
 [[package]]
 name = "eh3d-parser-common"
-version = "0.1.9"
+version = "0.2.0"
 
 [[package]]
 name = "eh3d-parser-excellon"
-version = "0.1.9"
+version = "0.2.0"
 dependencies = [
  "eh3d-parser-common",
 ]
 
 [[package]]
 name = "eh3d-parser-gcode"
-version = "0.1.9"
+version = "0.2.0"
 dependencies = [
  "eh3d-parser-common",
 ]
 
 [[package]]
 name = "eh3d-parser-gerber"
-version = "0.1.9"
+version = "0.2.0"
 dependencies = [
  "eh3d-parser-common",
 ]
 
 [[package]]
 name = "eh3d-parser-hpgl"
-version = "0.1.9"
+version = "0.2.0"
 dependencies = [
  "eh3d-parser-common",
 ]
@@ -898,7 +900,7 @@ dependencies = [
 
 [[package]]
 name = "eh3d-raster"
-version = "0.1.9"
+version = "0.2.0"
 
 [[package]]
 name = "eh3d-safepath"
