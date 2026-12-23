@@ -158,7 +158,7 @@ pub struct Settings {
     pub hpgl_isocam_style: bool,
     /// Move a plot so that no coordinate is negative (the usual way); off keeps the coordinates of the board, negative ones included, so that a plot and a drill file share one origin.
     pub hpgl_shift_negative: bool,
-    /// With `hpgl_shift_negative`, the plot is moved by the box of the board minus this margin, the same for every plot of a job, so that the isolation and the holes stay aligned; the margin covers the reach of the tool outside the board.
+    /// With `hpgl_shift_negative`, a board nearer to zero than this margin (or below it), after the offset, moves the plot: it is moved by the box of the board minus this margin, the same for every plot of a job, so that the isolation and the holes stay aligned; the margin covers the reach of the tool outside the board.
     pub hpgl_margin_mm: f64,
     /// Units of a plot file to the millimetre (40 by default, the resolution of the Bungard routing programs); a board must stay within 32767 units.
     pub hpgl_units_per_mm: f64,

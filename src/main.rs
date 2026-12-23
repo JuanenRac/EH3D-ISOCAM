@@ -645,6 +645,17 @@ fn is_dxf(path: &str) -> bool {
     path.to_ascii_lowercase().ends_with(".dxf")
 }
 
+/// Says that a plot has been moved off the coordinates of a drill file of the same design, which is never moved.
+fn note_plot_shift(cli: &Cli, s: &Settings, whole: &Bounds) {
+    if let Some((x, y)) = eh3d_isocam::board::plot_shift(s, whole) {
+        eprintln!(
+            "note: the plot is moved by {} in X and {} in Y so that no coordinate is negative, and a drill file is not; to share one origin, move the job further from zero with offset_x_mm and offset_y_mm, or set hpgl_shift_negative = no",
+            len(cli, x),
+            len(cli, y)
+        );
+    }
+}
+
 fn is_plot(path: &str) -> bool {
     path.to_ascii_lowercase().ends_with(".plt")
 }
@@ -1084,7 +1095,9 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
                         return Err(format!("{why}; --force writes it anyway"));
                     }
                 }
-                isolation_plot(&passes, s, &whole, &board.outline)?
+                let plot = isolation_plot(&passes, s, &whole, &board.outline)?;
+                note_plot_shift(&cli, s, &whole);
+                plot
             } else if is_dxf(out) {
                 dxf_within_table(&cli, &passes)?;
                 dxf::write_with_arcs(&passes, s.arc_fit_tolerance_mm)?
@@ -1455,6 +1468,9 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
                 }
             }
             write_text(&cli, 1, out, job.text)?;
+            if is_plot(out) {
+                note_plot_shift(&cli, s, &whole);
+            }
             if s.drill_order != eh3d_isocam::drill::DrillOrder::File {
                 eprintln!(
                     "note: with drill_order = {} the drill travels {} over the holes instead of {} in the order of the file",
@@ -1476,6 +1492,9 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
             // a cut round an outline that was not read whole would go through the board or leave part of it
             refuse_unchecked(&cli2)?;
             let r = route_job(&board.outline, &whole, s, is_plot(out))?;
+            if is_plot(out) {
+                note_plot_shift(&cli, s, &whole);
+            }
             if let Some(why) = &r.outside_table {
                 if cli.force {
                     eprintln!("warning: {why}");

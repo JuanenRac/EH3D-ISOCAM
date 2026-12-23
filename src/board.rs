@@ -231,11 +231,38 @@ pub fn move_passes(
     Ok((moved, fit))
 }
 
-/// The smallest X and Y of a job for the plots: the box of the board less the margin, the same for the isolation and for the holes of one board.
+/// The smallest X and Y of a job for the plots: the box of the board where the work goes (scale, reference points and offset applied) less the margin, the same for the
+/// isolation and for the holes of one board. The box of the board as it was read would move a plot whose coordinates the offset has already made positive.
 pub fn plot_origin(s: &Settings, whole: &Bounds) -> Option<(f64, f64)> {
+    let finite = [whole.min_x, whole.min_y, whole.max_x, whole.max_y]
+        .iter()
+        .all(|v| v.is_finite());
+    if !finite {
+        return None;
+    }
+    // a transformation that cannot be made is refused where the work itself is moved
+    let (t, _) = s.transform(centre_of(whole)).ok()?;
+    let corners = [
+        (whole.min_x, whole.min_y),
+        (whole.max_x, whole.min_y),
+        (whole.min_x, whole.max_y),
+        (whole.max_x, whole.max_y),
+    ]
+    .map(|p| t.apply(p));
+    let min_x = corners.iter().map(|p| p.0).fold(f64::INFINITY, f64::min);
+    let min_y = corners.iter().map(|p| p.1).fold(f64::INFINITY, f64::min);
     let m = s.hpgl_margin_mm;
-    (whole.min_x.is_finite() && whole.min_y.is_finite())
-        .then_some((whole.min_x - m, whole.min_y - m))
+    Some((min_x - m, min_y - m))
+}
+
+/// How far the plots of a job are moved so that no coordinate is negative, in mm; `None` when they stay where the drill file has them.
+pub fn plot_shift(s: &Settings, whole: &Bounds) -> Option<(f64, f64)> {
+    if !s.hpgl_shift_negative {
+        return None;
+    }
+    let (x, y) = plot_origin(s, whole)?;
+    let (dx, dy) = ((-x).max(0.0), (-y).max(0.0));
+    (dx > 0.0 || dy > 0.0).then_some((dx, dy))
 }
 
 /// How a plot is written, from the settings.
