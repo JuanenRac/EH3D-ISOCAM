@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- The workflows build against the newest released versions of the sibling libraries of the suite.
+
 ### Fixed
 
 - **A word more than a command takes is a wrong use (fix, changes behaviour):** `isolate`, `check`, `info`, `preview`, `drc`, `report`, `simulate`, `silk`, `mask`, `drills`, `route`, `rubout-area`, `config`, `server` and `gui` ignored a surplus argument (or, for `gui`, ended with 1). They now say which one it is, do nothing and end with 2.
