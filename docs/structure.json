@@ -15,7 +15,7 @@
   ],
   "tagline": {
     "en": "Two levels: the folders, and the files that carry the logic.",
-    "es": "Dos niveles: las carpetas y los ficheros que llevan la lógica.",
+    "es": "Dos niveles: las carpetas y los archivos que llevan la lógica.",
     "de": "Zwei Ebenen: die Ordner und die Dateien, die die Logik tragen.",
     "fr": "Deux niveaux : les dossiers et les fichiers qui portent la logique.",
     "it": "Due livelli: le cartelle e i file che portano la logica.",
@@ -72,7 +72,7 @@
           "name": "config.rs",
           "desc": {
             "en": "every tunable value, from one settings file",
-            "es": "todos los valores ajustables, desde un fichero de ajustes",
+            "es": "todos los valores ajustables, desde un archivo de ajustes",
             "de": "alle einstellbaren Werte aus einer Einstellungsdatei",
             "fr": "toutes les valeurs réglables, depuis un fichier de réglages",
             "it": "tutti i valori regolabili, da un file di impostazioni",
@@ -176,7 +176,7 @@
           "name": "filetype.rs",
           "desc": {
             "en": "what kind of file an input is",
-            "es": "de qué tipo es un fichero de entrada",
+            "es": "de qué tipo es un archivo de entrada",
             "de": "welche Art Datei eine Eingabe ist",
             "fr": "de quel type est un fichier d'entrée",
             "it": "di che tipo è un file di ingresso",
@@ -215,7 +215,7 @@
           "name": "heightmap.rs",
           "desc": {
             "en": "the height map of the table, read from the file of EH3D-AUTOLEVEL",
-            "es": "el mapa de alturas de la mesa, leído del fichero de EH3D-AUTOLEVEL",
+            "es": "el mapa de alturas de la mesa, leído del archivo de EH3D-AUTOLEVEL",
             "de": "die Höhenkarte des Tisches, gelesen aus der Datei von EH3D-AUTOLEVEL",
             "fr": "la carte des hauteurs de la table, lue dans le fichier d'EH3D-AUTOLEVEL",
             "it": "la mappa delle altezze del piano, letta dal file di EH3D-AUTOLEVEL",
@@ -228,7 +228,7 @@
           "name": "hpgl.rs",
           "desc": {
             "en": "the paths as an HP-GL plot file",
-            "es": "los recorridos como fichero de trazado HP-GL",
+            "es": "los recorridos como archivo de trazado HP-GL",
             "de": "die Bahnen als HP-GL-Plotdatei",
             "fr": "les trajets en fichier de tracé HP-GL",
             "it": "i percorsi come file di tracciamento HP-GL",
@@ -417,7 +417,7 @@
           "name": "fuzz.rs",
           "desc": {
             "en": "fuzz tests with a fixed seed: damaged files, cuts and odd numbers",
-            "es": "pruebas con semilla fija: ficheros dañados, cortes y números raros",
+            "es": "pruebas con semilla fija: archivos dañados, cortes y números raros",
             "de": "Tests mit festem Startwert: beschädigte Dateien, Abschnitte und seltsame Zahlen",
             "fr": "tests à graine fixe : fichiers abîmés, coupures et nombres étranges",
             "it": "test con seme fisso: file danneggiati, tagli e numeri strani",
@@ -456,7 +456,7 @@
           "name": "cli_reading.rs",
           "desc": {
             "en": "tests of reading files: the size limit, text that is not UTF-8, notices by code",
-            "es": "pruebas de lectura de ficheros: el límite de tamaño, texto que no es UTF-8, avisos por código",
+            "es": "pruebas de lectura de archivos: el límite de tamaño, texto que no es UTF-8, avisos por código",
             "de": "Tests zum Lesen von Dateien: Größenlimit, Text ohne UTF-8, Meldungen nach Code",
             "fr": "tests de lecture des fichiers : la limite de taille, le texte non UTF-8, les avis par code",
             "it": "test di lettura dei file: il limite di dimensione, testo non UTF-8, avvisi per codice",
@@ -560,7 +560,7 @@
           "name": "excellon_format.rs",
           "desc": {
             "en": "tests of the 2.4 format of the coordinates of a drill file",
-            "es": "tests del formato 2.4 de las coordenadas de un fichero de taladros",
+            "es": "tests del formato 2.4 de las coordenadas de un archivo de taladros",
             "de": "Tests des Formats 2.4 der Koordinaten einer Bohrdatei",
             "fr": "tests du format 2.4 des coordonnées d'un fichier de perçage",
             "it": "test del formato 2.4 delle coordinate di un file di foratura",
@@ -573,7 +573,7 @@
           "name": "files.rs",
           "desc": {
             "en": "tests of the drill and outline files",
-            "es": "pruebas de los ficheros de taladros y contorno",
+            "es": "pruebas de los archivos de taladros y contorno",
             "de": "Tests der Bohr- und Konturdateien",
             "fr": "tests des fichiers de perçage et de contour",
             "it": "test dei file di foratura e contorno",
@@ -625,7 +625,7 @@
           "name": "kinds.rs",
           "desc": {
             "en": "tolerance for pads, contour fills, file kinds, pens, DXF",
-            "es": "tolerancia para pads, rellenos, tipos de fichero, plumas, DXF",
+            "es": "tolerancia para pads, rellenos, tipos de archivo, plumas, DXF",
             "de": "Toleranz für Pads, Konturfüllung, Dateiarten, Stifte, DXF",
             "fr": "tolérance pastilles, remplissages, types de fichier, plumes, DXF",
             "it": "tolleranza per pad, riempimenti, tipi di file, penne, DXF",
@@ -768,7 +768,7 @@
           "name": "formats.rs",
           "desc": {
             "en": "tests of the files it writes and reads: G-code, HP-GL, DXF and drill files",
-            "es": "pruebas de los ficheros que escribe y lee: G-code, HP-GL, DXF y de taladros",
+            "es": "pruebas de los archivos que escribe y lee: G-code, HP-GL, DXF y de taladros",
             "de": "Tests der Dateien, die es schreibt und liest: G-Code, HP-GL, DXF und Bohrdateien",
             "fr": "tests des fichiers qu'il écrit et lit : G-code, HP-GL, DXF et de perçage",
             "it": "test dei file che scrive e legge: G-code, HP-GL, DXF e di foratura",
@@ -797,7 +797,7 @@
             "es": "pruebas de capas Gerber de estilo antiguo: ambas formas de escribir dan los mismos caminos",
             "de": "Tests von Gerber-Lagen im alten Stil: beide Schreibweisen ergeben dieselben Pfade",
             "fr": "tests des couches Gerber à l'ancienne : les deux façons d'écrire donnent les mêmes chemins",
-            "it": "test degli strati Gerber di vecchio stile: i due modi di scrivere danno gli stessi percorsi",
+            "it": "test dei livelli Gerber di vecchio stile: i due modi di scrivere danno gli stessi percorsi",
             "ja": "旧形式の Gerber 層のテスト：どちらの書き方でも同じパスになる",
             "zh": "旧式 Gerber 层的测试：两种写法得到相同的路径",
             "pt": "testes de camadas Gerber de estilo antigo: as duas formas de escrever dão os mesmos caminhos"
@@ -811,7 +811,7 @@
             "de": "Tests mit einem Zwilling der Maschine: eine Bewegung vom Tisch herunter hält sie an",
             "fr": "tests avec un jumeau de la machine : un mouvement hors de la table l'arrête",
             "it": "test con un gemello della macchina: un movimento fuori dal piano la ferma",
-            "ja": "マシンのツインを使うテスト：テーブル外への移動で停止する",
+            "ja": "機械のツインを使うテスト：テーブル外への移動で停止する",
             "zh": "用机器孪生体的测试：移出工作台的动作会使其停止",
             "pt": "testes com um gémeo da máquina: um movimento para fora da mesa pára-a"
           }
@@ -820,7 +820,7 @@
           "name": "more.rs",
           "desc": {
             "en": "more tests: how the kind of a file is told from its text, at the limits",
-            "es": "más pruebas: cómo se reconoce el tipo de un fichero por su texto, en los límites",
+            "es": "más pruebas: cómo se reconoce el tipo de un archivo por su texto, en los límites",
             "de": "weitere Tests: wie die Dateiart am Text erkannt wird, an den Grenzen",
             "fr": "autres tests : comment le type d'un fichier se reconnaît à son texte, aux limites",
             "it": "altri test: come si riconosce il tipo di un file dal suo testo, ai limiti",
@@ -859,7 +859,7 @@
           "name": "private_corpus.rs",
           "desc": {
             "en": "tests of the readers against a private collection of sample files",
-            "es": "pruebas de los lectores con una colección privada de ficheros de muestra",
+            "es": "pruebas de los lectores con una colección privada de archivos de muestra",
             "de": "Tests der Leser mit einer privaten Sammlung von Beispieldateien",
             "fr": "tests des lecteurs sur une collection privée de fichiers d'exemple",
             "it": "test dei lettori su una raccolta privata di file di esempio",
