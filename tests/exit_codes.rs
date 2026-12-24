@@ -23,6 +23,28 @@ fn code(args: &[&str]) -> (i32, String) {
 
 #[test]
 fn a_run_that_goes_well_ends_with_0() {
+    // a value that does not make sense on the command line is a wrong use, whatever the words of its message
+    for args in [
+        &["info", "examples/sample.gtl", "--fine-tool-mm", "abc"][..],
+        &["info", "examples/sample.gtl", "--input-units", "km"],
+        &["info", "examples/sample.gtl", "--max-bytes", "x"],
+        &["info", "examples/sample.gtl", "--drill-format", "zz"],
+        &["server", "bogus"],
+    ] {
+        let (c, e) = code(args);
+        assert_eq!(c, 2, "{args:?}: {e}");
+    }
+    let (c, e) = code(&["info", "examples/sample.gtl", "--config", "there_is_no.cfg"]);
+    assert_eq!(c, 1, "{e}");
+    // the help of a command is asked for with --help or -h after it, and that is not a wrong use
+    for flag in ["--help", "-h"] {
+        let help = std::process::Command::new(env!("CARGO_BIN_EXE_eh3d-isocam"))
+            .args(["isolate", flag])
+            .output()
+            .expect("the program runs");
+        assert_eq!(help.status.code(), Some(0), "isolate {flag}");
+        assert!(!help.stdout.is_empty(), "isolate {flag}");
+    }
     assert_eq!(code(&["help"]).0, 0);
     assert_eq!(code(&["info", "examples/sample.gtl"]).0, 0);
 }

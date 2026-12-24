@@ -75,7 +75,8 @@ the outline that route is given); with no outline, the union of the layers that 
 in every command of a board.
 Every option is a setting of the configuration file: --config FILE reads one, and --fine-tool-mm 0.15 is fine_tool_mm = 0.15 (the old --tool, --passes, --stepover, --res,
 --depth, --feed, --plunge, --safe and --rpm still work). A length may carry its unit (--fine-tool-mm 8mil, --depth-mm 0.002in); a bare number is in --input-units (mm, mil or
-inch). --output-units inch writes G20 and inches, --report-units changes what the screen shows. Also --outline FILE and --drills FILE name the outline and the holes that go
+inch). --output-units inch writes G20 and inches, --report-units changes what the screen shows. --units mm|inch gives the units of a drill file that does not say them, and --fiducials-csv FILE reads the pairs of marks of --fiducial from a table (design x, design y, measured x, measured y).
+Also --outline FILE and --drills FILE name the outline and the holes that go
 with the layer, --align adds the holes that hold the board when it is turned over, and --force writes although the tool does not fit between pieces of copper.
 An old-style Gerber layer (no format statement) needs --apertures FILE, the list of its apertures (one D code and its size per line), and the format it is written in
 (--gerber-format 2.3, --gerber-zeros leading|trailing, --gerber-units inch|mm, --aperture-units mil|mm|inch, --aperture-size-column 1).
@@ -153,6 +154,15 @@ fn lengths(v: &str, unit: Unit, n: usize, what: &str) -> Result<Vec<f64>, String
         .collect()
 }
 
+/// Marks what `parse_cli` could not read from a file: that is a failure of the work, not a wrong use.
+const FROM_A_FILE: char = '\u{1}';
+/// Marks what was refused on the command line itself (an option, a value or a setting that does not make sense): `main` ends it with 2.
+const WRONG_LINE: char = '\u{2}';
+
+fn from_a_file(message: String) -> String {
+    format!("{FROM_A_FILE}{message}")
+}
+
 fn parse_cli(args: Vec<String>) -> Result<Cli, String> {
     let mut cli = Cli {
         positional: Vec::new(),
@@ -180,7 +190,7 @@ fn parse_cli(args: Vec<String>) -> Result<Cli, String> {
         let file = args
             .get(i + 1)
             .ok_or_else(|| "--config needs a file".to_string())?;
-        let text = read_settings_file(file)?;
+        let text = read_settings_file(file).map_err(from_a_file)?;
         cli.settings = Settings::parse(&text).map_err(|e| format!("{file}: {e}"))?;
         cli.max_bytes = (cli.settings.max_input_mb * 1_048_576.0) as usize;
         cli.read_files.push(file.clone());
@@ -233,11 +243,11 @@ fn parse_cli(args: Vec<String>) -> Result<Cli, String> {
             "--fiducials-csv" => {
                 // the pairs of marks, one row each: design x, design y, measured x, measured y (a header row and lines that start with # are left out)
                 let file = it.next().ok_or_else(|| format!("{a} needs a file"))?;
-                let text = read(&cli, &file)?;
+                let text = read(&cli, &file).map_err(from_a_file)?;
                 for line in mark_rows(&text) {
                     cli.settings
                         .set("fiducial", line)
-                        .map_err(|e| format!("{file}: {e}"))?;
+                        .map_err(|e| from_a_file(format!("{file}: {e}")))?;
                 }
                 cli.read_files.push(file);
             }
@@ -936,7 +946,7 @@ fn project(mut args: Vec<String>) -> Result<(), String> {
 }
 
 fn run(mut args: Vec<String>) -> Result<(), String> {
-    if args.is_empty() || matches!(args[0].as_str(), "help" | "--help" | "-h") {
+    if args.is_empty() || args[0] == "help" || args.iter().any(|a| a == "--help" || a == "-h") {
         println!("{HELP}");
         return Ok(());
     }
@@ -948,7 +958,10 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
     if cmd == "project" {
         return project(args);
     }
-    let mut cli = parse_cli(args)?;
+    let mut cli = parse_cli(args).map_err(|e| match e.strip_prefix(FROM_A_FILE) {
+        Some(read) => read.to_string(),
+        None => format!("{WRONG_LINE}{e}"),
+    })?;
     cli.command = cmd.clone();
     // a file that is to be kept on the server needs the server to be there before any work is done
     if cli.to_server {
@@ -1593,7 +1606,7 @@ fn window_request(args: &[String]) -> Option<Option<String>> {
     match args {
         [] => Some(None),
         [a] if a == "gui" => Some(None),
-        [a, f] if a == "gui" => Some(Some(f.clone())),
+        [a, f] if a == "gui" && !f.starts_with('-') => Some(Some(f.clone())),
         [f] if !f.starts_with('-')
             && std::path::Path::new(f).extension().is_some()
             && std::path::Path::new(f).is_file() =>
@@ -1661,21 +1674,26 @@ fn main() -> ExitCode {
     match run(args) {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
-            eprintln!("error: {}", eh3d_isocam::drill::explain(&e, language()));
-            ExitCode::from(exit_code(&e))
+            let (code, e) = match e.strip_prefix(WRONG_LINE) {
+                Some(refused) => (2, refused),
+                None => (exit_code(&e), e.as_str()),
+            };
+            eprintln!("error: {}", eh3d_isocam::drill::explain(e, language()));
+            ExitCode::from(code)
         }
     }
 }
 
 /// The exit code of the convention of the suite for a run that ended badly: 2 when the command line was used wrongly (an unknown command, option or setting, or something it needs that is missing) and 1 when a verification was not passed (`check`, `drc`, `report` and `simulate` with a finding or with a part that could not be checked) or the work itself failed.
 fn exit_code(message: &str) -> u8 {
-    const USAGE: [&str; 6] = [
+    const USAGE: [&str; 7] = [
         "unknown command",
         "unknown option",
         "unknown setting",
         " needs ",
         "(usage:",
         "(see help)",
+        ": unknown (use:",
     ];
     if !message.starts_with("verification not passed") && USAGE.iter().any(|m| message.contains(m))
     {
