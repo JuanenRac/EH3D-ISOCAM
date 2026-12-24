@@ -599,7 +599,7 @@ impl Msg {
             ],
             Msg::AllFiles => [
                 "All files",
-                "Todos los ficheros",
+                "Todos los archivos",
                 "Alle Dateien",
                 "Tous les fichiers",
                 "Tutti i file",
@@ -629,7 +629,7 @@ impl Msg {
             ],
             Msg::FileName => [
                 "File name",
-                "Nombre del fichero",
+                "Nombre del archivo",
                 "Dateiname",
                 "Nom du fichier",
                 "Nome del file",
@@ -739,7 +739,7 @@ impl Msg {
             ],
             Msg::SameFile => [
                 "The output file is the layer itself; choose another name",
-                "El fichero de salida es la propia capa; elija otro nombre",
+                "El archivo de salida es la propia capa; elija otro nombre",
                 "Die Ausgabedatei ist die Ebene selbst; einen anderen Namen wählen",
                 "Le fichier de sortie est la couche elle-même ; choisissez un autre nom",
                 "Il file di uscita è il livello stesso; scegli un altro nome",
@@ -879,7 +879,7 @@ impl Msg {
             ],
             Msg::TitleDrills => [
                 "Open a drill file (Excellon)",
-                "Abrir un fichero de taladros (Excellon)",
+                "Abrir un archivo de taladros (Excellon)",
                 "Bohrdatei öffnen (Excellon)",
                 "Ouvrir un fichier de perçage (Excellon)",
                 "Apri un file di foratura (Excellon)",
@@ -919,7 +919,7 @@ impl Msg {
             ],
             Msg::TitleExportDrills => [
                 "Export the drills (.ncd or .drl drill file, .plt HP-GL)",
-                "Exportar los taladros (.ncd o .drl fichero de taladros, .plt HP-GL)",
+                "Exportar los taladros (.ncd o .drl archivo de taladros, .plt HP-GL)",
                 "Bohrungen exportieren (.ncd oder .drl Bohrdatei, .plt HP-GL)",
                 "Exporter les perçages (.ncd ou .drl fichier de perçage, .plt HP-GL)",
                 "Esporta le forature (.ncd o .drl file di foratura, .plt HP-GL)",
@@ -929,7 +929,7 @@ impl Msg {
             ],
             Msg::TitleExportRoute => [
                 "Export the cut round the board (.ncd routing file, .plt HP-GL)",
-                "Exportar el corte alrededor de la placa (.ncd fichero de fresado, .plt HP-GL)",
+                "Exportar el corte alrededor de la placa (.ncd archivo de fresado, .plt HP-GL)",
                 "Ausschnitt um die Platine exportieren (.ncd Fräsdatei, .plt HP-GL)",
                 "Exporter la découpe autour de la carte (.ncd fichier de fraisage, .plt HP-GL)",
                 "Esporta il taglio attorno alla scheda (.ncd file di fresatura, .plt HP-GL)",
@@ -1119,7 +1119,7 @@ impl Msg {
             ],
             Msg::AddAlignment => [
                 "Add the alignment holes to the drill file",
-                "Añadir los agujeros de alineación al fichero de taladros",
+                "Añadir los agujeros de alineación al archivo de taladros",
                 "Passbohrungen zur Bohrdatei hinzufügen",
                 "Ajouter les trous d'alignement au fichier de perçage",
                 "Aggiungi i fori di allineamento al file di foratura",
@@ -1139,7 +1139,7 @@ impl Msg {
             ],
             Msg::DrillUnits => [
                 "Units of the drill file",
-                "Unidades del fichero de taladros",
+                "Unidades del archivo de taladros",
                 "Einheiten der Bohrdatei",
                 "Unités du fichier de perçage",
                 "Unità del file di foratura",
@@ -1149,7 +1149,7 @@ impl Msg {
             ],
             Msg::UnitsAuto => [
                 "From the file",
-                "Las del fichero",
+                "Las del archivo",
                 "Aus der Datei",
                 "Celles du fichier",
                 "Quelle del file",
@@ -1179,7 +1179,7 @@ impl Msg {
             ],
             Msg::DrillFormatKept => [
                 "The choice lasts while the window is open; drill_format = NAME keeps it in a configuration file",
-                "La elección dura mientras la ventana esté abierta; drill_format = NOMBRE la guarda en un fichero de configuración",
+                "La elección dura mientras la ventana esté abierta; drill_format = NOMBRE la guarda en un archivo de configuración",
                 "Die Wahl gilt, solange das Fenster offen ist; drill_format = NAME hält sie in einer Konfigurationsdatei fest",
                 "Le choix dure tant que la fenêtre est ouverte ; drill_format = NOM le garde dans un fichier de configuration",
                 "La scelta vale finché la finestra è aperta; drill_format = NOME la conserva in un file di configurazione",
@@ -1259,7 +1259,7 @@ impl Msg {
             ],
             Msg::ToolListConflict => [
                 "tool {0} is {1} mm in the drill file and {2} mm in the drill tool list",
-                "la herramienta {0} es de {1} mm en el fichero de taladros y de {2} mm en la lista de brocas",
+                "la herramienta {0} es de {1} mm en el archivo de taladros y de {2} mm en la lista de brocas",
                 "Werkzeug {0} hat in der Bohrdatei {1} mm und in der Bohrerliste {2} mm",
                 "l'outil {0} fait {1} mm dans le fichier de perçage et {2} mm dans la liste des forets",
                 "l'utensile {0} è di {1} mm nel file di foratura e di {2} mm nell'elenco delle punte",
@@ -1269,7 +1269,7 @@ impl Msg {
             ],
             Msg::ToolListRenumbered => [
                 "the drill file has a tool number above 255: a drill tool list cannot be applied to it",
-                "el fichero de taladros tiene un número de herramienta mayor que 255: no se le puede aplicar una lista de brocas",
+                "el archivo de taladros tiene un número de herramienta mayor que 255: no se le puede aplicar una lista de brocas",
                 "die Bohrdatei hat eine Werkzeugnummer über 255: eine Bohrerliste kann nicht angewendet werden",
                 "le fichier de perçage a un numéro d'outil supérieur à 255 : une liste de forets ne peut pas lui être appliquée",
                 "il file di foratura ha un numero di utensile maggiore di 255: non è possibile applicare un elenco di punte",
@@ -1469,7 +1469,7 @@ impl Msg {
             ],
             Msg::NeedDrills => [
                 "Open a drill file first",
-                "Abra primero un fichero de taladros",
+                "Abra primero un archivo de taladros",
                 "Zuerst eine Bohrdatei öffnen",
                 "Ouvrez d'abord un fichier de perçage",
                 "Apri prima un file di foratura",
@@ -1524,7 +1524,7 @@ impl Msg {
                 "Machine",
                 "Macchina",
                 "機械",
-                "机床",
+                "机器",
                 "Máquina",
             ],
             Msg::RapidSpeed => [
@@ -1544,7 +1544,7 @@ impl Msg {
                 "Table de la machine (none, ccd-mtc, ccd2-mtc)",
                 "Piano della macchina (none, ccd-mtc, ccd2-mtc)",
                 "機械のテーブル (none, ccd-mtc, ccd2-mtc)",
-                "机床工作台（none、ccd-mtc、ccd2-mtc）",
+                "机器工作台（none、ccd-mtc、ccd2-mtc）",
                 "Mesa da máquina (none, ccd-mtc, ccd2-mtc)",
             ],
             Msg::MachineX => [
@@ -2009,7 +2009,7 @@ impl Msg {
             ],
             Msg::VerdictInconclusive => [
                 "Inconclusive: part of the files could not be checked, so this is not a pass",
-                "No concluyente: una parte de los ficheros no se pudo comprobar, así que esto no es un aprobado",
+                "No concluyente: una parte de los archivos no se pudo comprobar, así que esto no es un aprobado",
                 "Nicht schlüssig: ein Teil der Dateien konnte nicht geprüft werden, daher ist die Prüfung nicht bestanden",
                 "Non concluant : une partie des fichiers n'a pas pu être vérifiée, ce n'est donc pas une réussite",
                 "Non conclusivo: una parte dei file non è stata controllata, quindi la verifica non è superata",
@@ -2019,7 +2019,7 @@ impl Msg {
             ],
             Msg::UncheckedRefused => [
                 "Part of the files could not be read whole, so the paths could be wrong ({0}); --force writes anyway",
-                "Una parte de los ficheros no se pudo leer entera, así que las trayectorias podrían ser erróneas ({0}); --force escribe de todos modos",
+                "Una parte de los archivos no se pudo leer entera, así que las trayectorias podrían ser erróneas ({0}); --force escribe de todos modos",
                 "Ein Teil der Dateien konnte nicht vollständig gelesen werden, die Bahnen könnten falsch sein ({0}); --force schreibt trotzdem",
                 "Une partie des fichiers n'a pas pu être lue en entier, les trajets pourraient être faux ({0}) ; --force écrit quand même",
                 "Una parte dei file non è stata letta per intero, quindi i percorsi potrebbero essere sbagliati ({0}); --force scrive comunque",
@@ -2029,7 +2029,7 @@ impl Msg {
             ],
             Msg::UncheckedBlocked => [
                 "Part of the files could not be read whole, so the paths could be wrong ({0}); tick the box to write anyway",
-                "Una parte de los ficheros no se pudo leer entera, así que las trayectorias podrían ser erróneas ({0}); marque la casilla para escribir de todos modos",
+                "Una parte de los archivos no se pudo leer entera, así que las trayectorias podrían ser erróneas ({0}); marque la casilla para escribir de todos modos",
                 "Ein Teil der Dateien konnte nicht vollständig gelesen werden, die Bahnen könnten falsch sein ({0}); zum Schreiben trotzdem das Kästchen anhaken",
                 "Une partie des fichiers n'a pas pu être lue en entier, les trajets pourraient être faux ({0}) ; cochez la case pour écrire quand même",
                 "Una parte dei file non è stata letta per intero, quindi i percorsi potrebbero essere sbagliati ({0}); spunta la casella per scrivere comunque",
@@ -2039,7 +2039,7 @@ impl Msg {
             ],
             Msg::NoteOutlineFlashes => [
                 "{0} stamped shapes of the outline file are not part of the cut",
-                "{0} formas estampadas del fichero de contorno no forman parte del corte",
+                "{0} formas estampadas del archivo de contorno no forman parte del corte",
                 "{0} gestempelte Formen der Konturdatei gehören nicht zum Schnitt",
                 "{0} formes estampées du fichier de contour ne font pas partie de la découpe",
                 "{0} forme stampate del file di contorno non fanno parte del taglio",

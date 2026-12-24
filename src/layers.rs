@@ -32,7 +32,7 @@ const MAX_OUTLINE_MM: f64 = 1.0e6;
 fn image_note(lang: Lang) -> &'static str {
     [
         "the image parameters of the file (OF, SF, MI, IR, AS) are not applied with compose_layers = no",
-        "los parámetros de imagen del fichero (OF, SF, MI, IR, AS) no se aplican con compose_layers = no",
+        "los parámetros de imagen del archivo (OF, SF, MI, IR, AS) no se aplican con compose_layers = no",
         "die Bildparameter der Datei (OF, SF, MI, IR, AS) werden mit compose_layers = no nicht angewendet",
         "les paramètres d'image du fichier (OF, SF, MI, IR, AS) ne sont pas appliqués avec compose_layers = no",
         "i parametri di immagine del file (OF, SF, MI, IR, AS) non sono applicati con compose_layers = no",

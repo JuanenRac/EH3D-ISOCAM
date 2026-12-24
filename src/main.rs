@@ -310,7 +310,7 @@ fn too_large(size: usize, limit: usize) -> String {
     };
     let (s, l) = (human(size), human(limit));
     match language() {
-        "es" => format!("el fichero supera el límite ({s} frente a {l}); suba max_input_mb en el fichero de configuración (o --max-bytes) si es correcto"),
+        "es" => format!("el archivo supera el límite ({s} frente a {l}); suba max_input_mb en el archivo de configuración (o --max-bytes) si es correcto"),
         "de" => format!("die Datei überschreitet die Grenze ({s} gegenüber {l}); max_input_mb in der Konfigurationsdatei (oder --max-bytes) erhöhen, wenn das richtig ist"),
         "fr" => format!("le fichier dépasse la limite ({s} contre {l}) ; augmentez max_input_mb dans le fichier de configuration (ou --max-bytes) si c'est voulu"),
         "it" => format!("il file supera il limite ({s} contro {l}); aumentare max_input_mb nel file di configurazione (o --max-bytes) se è corretto"),
