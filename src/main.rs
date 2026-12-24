@@ -952,6 +952,14 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
     }
     let cmd = args.remove(0);
     if cmd == "gui" {
+        // the window takes one layer at most: anything more, or an option of no window, is a wrong use
+        if let Some(extra) = args
+            .iter()
+            .find(|a| a.starts_with('-'))
+            .or_else(|| args.get(1))
+        {
+            return Err(format!("{extra}: unexpected argument (see help)"));
+        }
         // a build with the window never gets here (main opens it): this one is only a command line
         return Err("this build has no window: build it with --features gui".into());
     }
@@ -963,6 +971,18 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
         None => format!("{WRONG_LINE}{e}"),
     })?;
     cli.command = cmd.clone();
+    // the words a command takes: one more is a wrong use, never left out in silence (`kind` takes any number of files)
+    let words = match cmd.as_str() {
+        "config" => 0,
+        "server" | "check" | "info" | "simulate" | "report" | "drc" => 1,
+        "isolate" | "preview" | "rubout-area" | "silk" | "mask" | "drills" | "route" => 2,
+        _ => usize::MAX,
+    };
+    if let Some(extra) = cli.positional.get(words) {
+        return Err(format!(
+            "{WRONG_LINE}{extra}: unexpected argument (see help)"
+        ));
+    }
     // a file that is to be kept on the server needs the server to be there before any work is done
     if cli.to_server {
         server::require(&cli.settings.server)?;

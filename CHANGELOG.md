@@ -6,6 +6,7 @@ All notable changes to this project are documented here.
 
 ### Fixed
 
+- **A word more than a command takes is a wrong use (fix, changes behaviour):** `isolate`, `check`, `info`, `preview`, `drc`, `report`, `simulate`, `silk`, `mask`, `drills`, `route`, `rubout-area`, `config`, `server` and `gui` ignored a surplus argument (or, for `gui`, ended with 1). They now say which one it is, do nothing and end with 2.
 - **The help names `--units` and `--fiducials-csv`,** which the program already took.
 - **A value or a setting that does not make sense on the command line ends with 2 (fix, changes exit codes).** `--fine-tool-mm abc`, `--input-units km`, `--max-bytes x`, `--drill-format zz` or `server bogus` ended with 1, the code of a failure of the work; a file that cannot be read still ends with 1.
 - **`--help` and `-h` after a command show the help and end with 0 (fix).** They were refused as a wrong use (exit code 2), although the convention of the suite says that `--help` ends with 0.

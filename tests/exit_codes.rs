@@ -59,6 +59,30 @@ fn an_unknown_command_or_setting_ends_with_2() {
 
 #[test]
 fn what_a_command_needs_and_is_missing_ends_with_2() {
+    // a word more than a command takes is a wrong use too, and nothing is done
+    let out = format!("{}/surplus.nc", env!("CARGO_TARGET_TMPDIR"));
+    let _ = std::fs::remove_file(&out);
+    let layer = "examples/sample.gtl";
+    for args in [
+        &["config", "extra"][..],
+        &["info", layer, "extra"],
+        &["check", layer, "extra"],
+        &["drc", layer, "extra"],
+        &["report", layer, "extra"],
+        &["simulate", "program.nc", "extra"],
+        &["isolate", layer, &out, "extra"],
+        &["server", "status", "extra"],
+        &["gui", layer, "extra"],
+        &["gui", "--nonsense"],
+    ] {
+        let (c, e) = code(args);
+        assert_eq!(
+            (c, e.contains("unexpected argument")),
+            (2, true),
+            "{args:?}: {e}"
+        );
+    }
+    assert!(!std::path::Path::new(&out).exists(), "nothing is written");
     let (c, e) = code(&["info", "--feed"]);
     assert_eq!(c, 2, "{e}");
     let (c, e) = code(&["kind"]);
