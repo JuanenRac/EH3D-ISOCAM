@@ -10,7 +10,7 @@ use std::path::PathBuf;
 use std::process::Command;
 
 const BOARD: &str = "%FSLAX24Y24*%\n%MOMM*%\n%ADD10C,1.0*%\nD10*\nX50000Y50000D03*\nM02*\n";
-const NO_UNITS: &str = "%FSLAX24Y24*%\n%ADD10C,1.0*%\nD10*\nX50000Y50000D03*\nM02*\n";
+const NO_END: &str = "%FSLAX24Y24*%\n%MOMM*%\n%ADD10C,1.0*%\nD10*\nX50000Y50000D03*\n";
 
 fn folder(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("eh3d_isocam_{name}_{}", std::process::id()));
@@ -73,13 +73,13 @@ fn a_file_over_the_limit_is_refused() {
 fn a_notice_is_hidden_by_its_code_and_a_misspelt_code_is_an_error() {
     let dir = folder("hide");
     let file = dir.join("n.gtl");
-    fs::write(&file, NO_UNITS).unwrap();
+    fs::write(&file, NO_END).unwrap();
     let f = file.to_str().unwrap();
     let (ok, _, err) = run(&["info", f]);
     assert!(ok, "{err}");
-    assert!(err.contains("[units-missing]"), "{err}");
-    let (_, _, err) = run(&["info", f, "--hide", "units-missing"]);
-    assert!(!err.contains("units-missing"), "{err}");
+    assert!(err.contains("[end-missing]"), "{err}");
+    let (_, _, err) = run(&["info", f, "--hide", "end-missing"]);
+    assert!(!err.contains("end-missing"), "{err}");
     let (ok, _, err) = run(&["info", f, "--hide", "units-mising"]);
     assert!(!ok && err.contains("not a code"), "{err}");
     let _ = fs::remove_dir_all(&dir);
