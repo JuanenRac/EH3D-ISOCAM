@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+**No macOS binaries in this release:** GitHub does not assign macOS machines at present. They come back when it does.
+
 ### Changed
 
 - **The tests of the notices of the reader use a layer with no end command (`end-missing`)** instead of one with no unit: the shared Gerber reader now rejects a layer that declares no unit.
