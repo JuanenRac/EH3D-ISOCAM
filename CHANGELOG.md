@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.3.1] - Built against the current shared libraries
+
 **No macOS binaries in this release:** GitHub does not assign macOS machines at present. They come back when it does.
 
 ### Changed
