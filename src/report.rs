@@ -12,6 +12,7 @@ use crate::config::Settings;
 use crate::crib::{self, CribTool};
 use crate::isolate::Pass;
 use crate::lang::{fill, Lang, Msg};
+use crate::rules;
 use crate::simulate;
 use crate::tolerance::close_pieces_scoped;
 use crate::transform::Board;
@@ -210,6 +211,25 @@ pub struct Checks {
 impl Checks {
     pub fn total(&self) -> usize {
         self.gaps + self.problem_zones + self.rules
+    }
+
+    /// Adds what the rules of the edge and of the solder mask find (see `crate::rules`); with none of them asked, nothing changes.
+    pub fn add_design_rules(
+        &mut self,
+        board: &Board,
+        files: Option<rules::MaskFiles>,
+        s: &Settings,
+    ) -> Result<(), String> {
+        let found = rules::check(&board.scene, &board.outline, files, s)?;
+        self.rules += found.findings.len();
+        self.details
+            .extend(found.findings.iter().map(rules::Finding::describe));
+        for part in found.not_checked {
+            if !self.not_checked.contains(&part) {
+                self.not_checked.push(part);
+            }
+        }
+        Ok(())
     }
 
     /// The summary in a language.

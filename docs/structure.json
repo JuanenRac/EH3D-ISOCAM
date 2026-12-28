@@ -329,6 +329,19 @@
           }
         },
         {
+          "name": "rules.rs",
+          "desc": {
+            "en": "the rules of the board edge and of the solder mask",
+            "es": "las reglas del borde de la placa y de la máscara de soldadura",
+            "de": "die Regeln für Platinenrand und Lötstoppmaske",
+            "fr": "les règles du bord de la carte et du vernis épargne",
+            "it": "le regole del bordo della scheda e della solder mask",
+            "ja": "基板端とソルダーマスクのルール",
+            "zh": "板边与阻焊规则",
+            "pt": "as regras da borda da placa e da máscara de soldadura"
+          }
+        },
+        {
           "name": "silk.rs",
           "desc": {
             "en": "the silkscreen layer engraved: strokes joined, regions cut round the edge",
@@ -606,6 +619,19 @@
             "ja": "ジョブ前レポートと工具庫照合のテスト",
             "zh": "作业前报告与刀库核对测试",
             "pt": "testes do relatório antes do trabalho e da verificação do armazém"
+          }
+        },
+        {
+          "name": "design_rules.rs",
+          "desc": {
+            "en": "tests of those rules, the JSON crib and the buttons of the window",
+            "es": "pruebas de esas reglas, del almacén en JSON y de los botones de la ventana",
+            "de": "Tests dieser Regeln, des JSON-Lagers und der Schaltflächen des Fensters",
+            "fr": "tests de ces règles, du magasin en JSON et des boutons de la fenêtre",
+            "it": "test di queste regole, del magazzino in JSON e dei pulsanti della finestra",
+            "ja": "これらのルール、JSON の工具庫、ウィンドウのボタンのテスト",
+            "zh": "这些规则、JSON 刀具库和窗口按钮的测试",
+            "pt": "testes dessas regras, do armazém em JSON e dos botões da janela"
           }
         },
         {

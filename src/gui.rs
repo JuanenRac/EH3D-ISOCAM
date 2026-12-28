@@ -150,6 +150,18 @@ impl App {
                     self.win.simulate();
                 }
                 if ui
+                    .add_enabled(has_layer, egui::Button::new(Msg::RunChecks.tr(lang)))
+                    .clicked()
+                {
+                    self.win.run_checks();
+                }
+                if ui
+                    .add_enabled(has_layer, egui::Button::new(Msg::RunReport.tr(lang)))
+                    .clicked()
+                {
+                    self.win.run_report();
+                }
+                if ui
                     .add_enabled(has_work, egui::Button::new(Msg::Fit.tr(lang)))
                     .clicked()
                 {
@@ -462,6 +474,34 @@ impl App {
             });
         if !open || close {
             self.win.dry_run = None;
+        }
+    }
+
+    /// The window with what the checks or the report said.
+    fn told_window(&mut self, ctx: &egui::Context) {
+        let Some((title, text)) = &self.win.told else {
+            return;
+        };
+        let lang = self.win.lang;
+        let mut open = true;
+        let mut close = false;
+        egui::Window::new(title.tr(lang))
+            .id(egui::Id::unique("told"))
+            .open(&mut open)
+            .collapsible(false)
+            .default_size([620.0, 320.0])
+            .show(ctx, |ui| {
+                egui::ScrollArea::vertical()
+                    .max_height(360.0)
+                    .show(ui, |ui| {
+                        ui.label(egui::RichText::new(text.as_str()).monospace());
+                    });
+                if ui.button(Msg::Close.tr(lang)).clicked() {
+                    close = true;
+                }
+            });
+        if !open || close {
+            self.win.told = None;
         }
     }
 
@@ -1014,6 +1054,7 @@ impl eframe::App for App {
         self.changed_window(&ctx);
         self.format_window(&ctx);
         self.dry_run_window(&ctx);
+        self.told_window(&ctx);
         self.shot_tick(&ctx);
     }
 }

@@ -33,6 +33,7 @@ pub mod layers;
 pub mod machine;
 pub mod preview;
 pub mod report;
+pub mod rules;
 pub mod server;
 pub mod silk;
 pub mod simulate;

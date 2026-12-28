@@ -82,6 +82,12 @@ pub struct Settings {
     pub rule_min_clearance_mm: f64,
     pub rule_annular_ring_mm: f64,
     pub rule_holes_on_copper: bool,
+    /// The least distance, in mm, from the copper to the edge of the board (the outline); 0 does not check it.
+    pub rule_edge_clearance_mm: f64,
+    /// How far, in mm, the solder mask layer must open beyond every pad; 0 does not check it.
+    pub rule_mask_margin_mm: f64,
+    /// The least mask, in mm, between two openings of the solder mask layer; 0 does not check it.
+    pub rule_mask_web_mm: f64,
     /// The unit of a length with no unit written (a file and the command line); a length may carry `mm`, `mil` or `in`.
     pub input_units: Unit,
     /// The unit of the G-code: mm or inch.
@@ -309,6 +315,9 @@ impl Default for Settings {
             rule_min_clearance_mm: 0.2,
             rule_annular_ring_mm: 0.15,
             rule_holes_on_copper: false,
+            rule_edge_clearance_mm: 0.0,
+            rule_mask_margin_mm: 0.0,
+            rule_mask_web_mm: 0.0,
             input_units: Unit::Mm,
             output_units: Unit::Mm,
             report_units: Unit::Mm,
@@ -535,6 +544,9 @@ impl Settings {
             "rule_min_clearance_mm" => self.rule_min_clearance_mm = num(key, v)?,
             "rule_annular_ring_mm" => self.rule_annular_ring_mm = num(key, v)?,
             "rule_holes_on_copper" => self.rule_holes_on_copper = flag(key, v)?,
+            "rule_edge_clearance_mm" => self.rule_edge_clearance_mm = num(key, v)?,
+            "rule_mask_margin_mm" => self.rule_mask_margin_mm = num(key, v)?,
+            "rule_mask_web_mm" => self.rule_mask_web_mm = num(key, v)?,
             "input_units" => self.input_units = Unit::parse(v)?,
             "gerber_format" => {
                 let (i, d) = Format::parse_digits(v).map_err(|e| format!("{key}: {e}"))?;
@@ -900,6 +912,10 @@ inconclusive_exit_zero = {}
             self.rubout_style.name(),
             self.rubout_ring_order.name(),
             b(self.inconclusive_exit_zero)
+        ));
+        extra.push_str(&format!(
+            "rule_edge_clearance_mm = {}\nrule_mask_margin_mm = {}\nrule_mask_web_mm = {}\n",
+            self.rule_edge_clearance_mm, self.rule_mask_margin_mm, self.rule_mask_web_mm
         ));
         extra.push_str(&format!(
             "hpgl_arc_fit_tolerance_mm = {}\nvoronoi = {}\nvoronoi_max_gap_mm = {}\n",
@@ -1270,6 +1286,16 @@ inconclusive_exit_zero = {}
             return Err("a panel has at most 100 boards".into());
         }
         range("mask_margin_mm", self.mask_margin_mm, -1.0, 1.0)?;
+        range(
+            "rule_edge_clearance_mm",
+            self.rule_edge_clearance_mm,
+            0.0,
+            5.0,
+        )?;
+        range("rule_mask_margin_mm", self.rule_mask_margin_mm, 0.0, 1.0)?;
+        if self.rule_mask_web_mm != 0.0 {
+            range("rule_mask_web_mm", self.rule_mask_web_mm, 0.02, 5.0)?;
+        }
         range("hpgl_margin_mm", self.hpgl_margin_mm, 0.0, 50.0)?;
         range("hpgl_units_per_mm", self.hpgl_units_per_mm, 10.0, 1000.0)?;
         range("spindle_wait_s", self.spindle_wait_s, 0.0, 60.0)?;

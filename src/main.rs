@@ -7,7 +7,7 @@
 // Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
 #![forbid(unsafe_code)]
 
-use eh3d_gerberviewer::scene::SceneOptions;
+use eh3d_gerberviewer::scene::{Scene, SceneOptions};
 use eh3d_isocam::board::{
     centre_of, drills_job, finish_plot, gcode_program, isolation_plot, lay_board, mark_rows,
     openings_job, plot_options, plot_outside_table, route_job,
@@ -32,6 +32,7 @@ use eh3d_isocam::optimize::optimize_passes;
 use eh3d_isocam::order::{arrange, directions, travel_mm, Cut, Strategy};
 use eh3d_isocam::preview;
 use eh3d_isocam::problems::{problem_zones, thin_for_tolerance_in};
+use eh3d_isocam::rules;
 use eh3d_isocam::server;
 use eh3d_isocam::simulate;
 use eh3d_isocam::tolerance::{close_pieces_scoped, ToleranceScope};
@@ -838,6 +839,20 @@ fn build_passes(
     Ok((passes, unfixed))
 }
 
+/// The pads of the copper layer and the solder mask layer as their files have them, read only when a rule of the mask is asked for and a mask layer is named.
+fn mask_files(cli: &Cli, layer: &str) -> Result<(Option<Scene>, Option<Scene>), String> {
+    let s = &cli.settings;
+    if s.rule_mask_margin_mm <= 0.0 && s.rule_mask_web_mm <= 0.0 {
+        return Ok((None, None));
+    }
+    let Some(mask) = &cli.mask_layer else {
+        return Ok((None, None));
+    };
+    let pads = pads_scene(&read_layer(cli, layer)?, &scene_options(cli), &s.compose()).scene;
+    let mask = scene_of(cli, &read_layer(cli, mask)?);
+    Ok((Some(pads), Some(mask)))
+}
+
 /// The tools of the crib that the settings name, put into the settings (see `crib::apply`); the table is only read when a tool is chosen.
 fn apply_crib(cli: &mut Cli) -> Result<(), String> {
     let s = &cli.settings;
@@ -846,7 +861,7 @@ fn apply_crib(cli: &mut Cli) -> Result<(), String> {
     }
     let file = s.crib_file.clone();
     let text = read(cli, &file)?;
-    let tools = crib::parse_csv(&text).map_err(|e| format!("{file}: {e}"))?;
+    let tools = crib::parse(&text).map_err(|e| format!("{file}: {e}"))?;
     for note in crib::apply(&mut cli.settings, &tools).map_err(|e| format!("{file}: {e}"))? {
         eprintln!("note: {note}");
     }
@@ -1423,12 +1438,18 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
                 None
             } else {
                 let text = read(&cli, &s.crib_file)?;
-                Some(crib::parse_csv(&text).map_err(|e| format!("{}: {e}", s.crib_file))?)
+                Some(crib::parse(&text).map_err(|e| format!("{}: {e}", s.crib_file))?)
             };
             let lang = eh3d_isocam::lang::Lang::from_env();
             let mut r = eh3d_isocam::report::job_report(&passes, s, unfixed, tools.as_deref())?;
             let mut c = eh3d_isocam::report::checks(&board, s)?;
             c.not_checked = not_checked(&cli, &board);
+            let (pads, mask) = mask_files(&cli, layer)?;
+            let files = pads.as_ref().map(|pads| rules::MaskFiles {
+                pads,
+                mask: mask.as_ref(),
+            });
+            c.add_design_rules(&board, files, s)?;
             r.not_checked = c.not_checked.len();
             print!("{}", r.text(lang, &|mm| len(&cli, mm)));
             println!("{}", c.text(lang));
@@ -1495,8 +1516,19 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
             for v in &found {
                 println!("{}", v.describe());
             }
-            let parts = not_checked(&cli, &board);
-            if found.is_empty() && parts.is_empty() {
+            let (pads, mask) = mask_files(&cli, layer)?;
+            let files = pads.as_ref().map(|pads| rules::MaskFiles {
+                pads,
+                mask: mask.as_ref(),
+            });
+            let design = rules::check(&board.scene, &board.outline, files, s)?;
+            for v in &design.findings {
+                println!("{}", v.describe());
+            }
+            let mut parts = not_checked(&cli, &board);
+            parts.extend(design.not_checked);
+            let count = found.len() + design.findings.len();
+            if count == 0 && parts.is_empty() {
                 println!("the layer meets the rules");
             } else if !parts.is_empty() {
                 println!(
@@ -1505,10 +1537,10 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
                 );
                 say_not_checked(&parts);
             }
-            if found.is_empty() {
+            if count == 0 {
                 inconclusive(&cli, &parts)
             } else {
-                Err(format!("verification not passed: {} findings", found.len()))
+                Err(format!("verification not passed: {count} findings"))
             }
         }
         "drills" => {

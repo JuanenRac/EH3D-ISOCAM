@@ -23,7 +23,7 @@ GPL-3.0-or-later - see LICENSE
 
 ---
 
-**Vérification d'honnêteté - ce qui fonctionne aujourd'hui :** une bibliothèque Rust et un programme en ligne de commande (`eh3d-isocam`) avec 670 tests qui s'exécutent sur un ordinateur : trace les trajets d'une ou de plusieurs fraises autour du cuivre d'une couche Gerber, retire le cuivre restant, choisit le sens, les points de départ et l'ordre des coupes, lit et écrit des fichiers de perçage et des contours de carte, dispose la carte pour les deux faces et pour un panneau, vérifie les règles de conception et écrit du G-code ou du HP-GL. Il a une fenêtre (compilée avec `--features gui`) qui ouvre une couche, un fichier de perçage, un contour, une couche de masque et une table de points de référence, retourne la carte et la répète sur un panneau, dessine le cuivre, les perçages, le contour et les trajets et écrit les mêmes fichiers que la ligne de commande, mais qui n'a pas encore été vue sur un écran ; il n'a pas été essayé sur une machine et n'a pas été vérifié sur une collection de fichiers réels.
+**Vérification d'honnêteté - ce qui fonctionne aujourd'hui :** une bibliothèque Rust et un programme en ligne de commande (`eh3d-isocam`) avec 677 tests qui s'exécutent sur un ordinateur : trace les trajets d'une ou de plusieurs fraises autour du cuivre d'une couche Gerber, retire le cuivre restant, choisit le sens, les points de départ et l'ordre des coupes, lit et écrit des fichiers de perçage et des contours de carte, dispose la carte pour les deux faces et pour un panneau, vérifie les règles de conception et écrit du G-code ou du HP-GL. Il a une fenêtre (compilée avec `--features gui`) qui ouvre une couche, un fichier de perçage, un contour, une couche de masque et une table de points de référence, retourne la carte et la répète sur un panneau, dessine le cuivre, les perçages, le contour et les trajets et écrit les mêmes fichiers que la ligne de commande, mais qui n'a pas encore été vue sur un écran ; il n'a pas été essayé sur une machine et n'a pas été vérifié sur une collection de fichiers réels.
 
 ---
 
@@ -36,7 +36,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | Version | `0.3.1` |
 | Maturité | Échafaudage |
-| Tests | 670 |
+| Tests | 677 |
 | Pile technique | Rust |
 | Sur du matériel réel | Non essayé : rien ici n'a fonctionné sur une machine |
 
@@ -54,7 +54,7 @@ Chaque ligne est une partie de ce dépôt et le feu dit où elle en est aujourd'
 | Fichiers et disposition | 🟡 | lit et écrit des fichiers de perçage et des contours de carte, dispose la carte pour les deux faces et pour un panneau, ajoute des trous d'alignement et vérifie les règles de conception avec l'endroit de chaque constat ; testé sur un ordinateur, pas avec des fichiers écrits par d'autres programmes ni sur une machine. |
 | Isolation forcée, correction, masque | 🟡 | trajets forcés dans les espaces où l'outil ne passe pas, trajets allégés, échelle et correction par points de référence, ouvertures du masque de soudure, unités et aperçu des passes ; testé sur un ordinateur avec des couches générées et des entrées abîmées, jamais avec de vraies cartes ni sur une machine, et la correction n'a pas été comparée à de vraies mesures d'une caméra. |
 | Ligne de commande | 🟡 | `eh3d-isocam` exécute les mêmes fonctions que la bibliothèque et affiche le résultat ; chaque erreur revient sous forme de message et de code de sortie non nul. |
-| Tests | 🟡 | 670 tests passent (`cargo test`), avec des cas normaux, des cas limites et des entrées abîmées. Elles incluent une simulation à graine fixe de une machine Bungard avec la course de sa table, avec pannes injectées et reprise. |
+| Tests | 🟡 | 677 tests passent (`cargo test`), avec des cas normaux, des cas limites et des entrées abîmées. Elles incluent une simulation à graine fixe de une machine Bungard avec la course de sa table, avec pannes injectées et reprise. |
 | Sécurité | 🟡 | Rust sûr et simple (`forbid(unsafe_code)`) : rien ne panique sur les fichiers reçus et une mauvaise valeur est une erreur avec sa raison ; pas de revue indépendante. |
 | Fenêtre | 🟠 | Écrite (egui, `--features gui`) : ouvrir ou déposer une couche, zoom et déplacement, modifier les principaux paramètres, exporter ; sa logique est testée et le programme d'une version la dessine dans une image (`--shot`), mais personne ne l'a encore utilisée sur un écran. |
 | Matériel réel | 🔴 | Non essayé : rien ici n'a été exécuté sur une machine. |
@@ -108,6 +108,7 @@ Chaque ligne est une partie de ce dépôt et le feu dit où elle en est aujourd'
 * **Une stratégie de Voronoï** (`src/voronoi.rs`) : `voronoi = yes` (no par défaut) pose un seul parcours au milieu de l'espace entre deux pièces de cuivre, chaque point aussi loin de l'une que de l'autre, au lieu d'un parcours autour de chaque pièce. Un parcours n'est posé que là où l'espace n'est pas plus large que `voronoi_max_gap_mm` (1 par défaut ; de 0.05 à 20) et là où l'outil passe ; les endroits où il ne passe pas sont listés avec leurs coordonnées et rien n'y est posé. C'est une passe de tronçons ouverts faite avec l'outil le plus fin, elle ne peut pas être active avec `forced_isolation`, et les deux réglages sont des paramètres de la fenêtre.
 * **La sérigraphie gravée** (`src/silk.rs`) : `eh3d-isocam silk COUCHE.gto SORTIE.nc` relie les traits qui se touchent par les extrémités, coupe une région le long de son bord et les grave à `silk_depth_mm` avec un outil de `silk_tool_mm` ; il avertit que la ligne est aussi large que l'outil et qu'elle est coupée dans la carte, signale les traits d'une autre largeur (`silk_width_tolerance_mm`) et compte les pastilles estampées qu'il laisse de côté. Il écrit du G-code ou un dessin DXF, jamais un tracé de traceur.
 * **Le rapport avant le travail** (`src/report.rs`) : `eh3d-isocam report COUCHE.gtl` donne les passes, les parcours, la longueur de la coupe, les outils dans l'ordre où ils servent, les arcs, la durée et les constats de l'essai à blanc, confronte chaque outil à la table CSV du magasin d'outils (`crib_file` : une fraise par son diamètre, une fraise en V ou un graveur par la largeur qu'il coupe à la profondeur du travail) et ajoute les vérifications de la couche (endroits où l'outil ne passe pas, zones à problème, règles de conception). Il se termine par 1, le code de sortie d'une vérification non réussie, quand il y a quelque chose à regarder. La fenêtre fait le même rapport et les mêmes vérifications sans écran (`Window::report_text`, `Window::checks_text`) ; les boutons qui les appellent ne sont pas encore écrits.
+* **Règles du bord et du vernis épargne, coupées par défaut** (`src/rules.rs`) : `drc` et `report` signalent aussi le cuivre à moins de `rule_edge_clearance_mm` du contour, les pastilles que la couche de vernis (`--mask-layer`) n'ouvre pas de `rule_mask_margin_mm` tout autour et les ouvertures séparées par moins de `rule_mask_web_mm` de vernis ; 0, la valeur par défaut, ne vérifie pas, et une règle sans fichier pour la faire est dite non vérifiée. La fenêtre a un bouton pour les vérifications et un autre pour le rapport, et montre ce qu'ils disent ; le magasin peut aussi être lu dans le fichier JSON du programme d'outils.
 * **Où va le travail sur la table** (`src/config.rs`) : `offset_x_mm` et `offset_y_mm` (0 par défaut, de -10000 à 10000) déplacent toutes les sorties de la même quantité, après l'échelle et les points de référence : les trajets du cuivre, les trous d'un fichier de perçage et la coupe autour de la carte, de sorte qu'un travail peut être placé n'importe où sur la table de la machine ; les limites de la machine (`machine_profile`) refusent toujours un programme que le décalage fait sortir de la table.
 * **Un seul rectangle pour toutes les sorties d'une carte** (`src/board.rs`) : rotation, retournement, flan, échelle, trous d'alignement et origine des tracés sont calculés à partir du même rectangle par `isolate`, `drills` et `route`, dans la fenêtre comme en ligne de commande : celui du contour quand il y en a un, sinon la réunion de tout ce qui est chargé (le cuivre, les trous avec leur taille, la couche de masque et, dans un projet, les autres couches de cuivre du travail). Sans contour, donnez à chaque commande les autres fichiers de la carte (`--drills`, `--with-layer FICHIER`, une fois pour chacun). Vérifié par des tests sur des fichiers inventés ; rien n'a été essayé sur une machine.
 
@@ -219,7 +220,7 @@ Pour prendre une capture de la fenêtre sans l'ouvrir à la main, lancez-la avec
 
 ## 🧪 Tests
 
-La suite compte 670 tests (`cargo test`, exécutés sous Windows et Linux dans le CI). Ils vérifient les cas normaux, les cas limites et les entrées abîmées : fichiers vides, bruit et fichiers coupés ne font jamais paniquer. Le CI exécute aussi `cargo fmt --check`, `cargo clippy` avec les avertissements comme erreurs et `python -I tools/ci_validate.py`.
+La suite compte 677 tests (`cargo test`, exécutés sous Windows et Linux dans le CI). Ils vérifient les cas normaux, les cas limites et les entrées abîmées : fichiers vides, bruit et fichiers coupés ne font jamais paniquer. Le CI exécute aussi `cargo fmt --check`, `cargo clippy` avec les avertissements comme erreurs et `python -I tools/ci_validate.py`.
 
 ## 🏗️ Compilation et publication
 
@@ -264,6 +265,7 @@ EH3D-ISOCAM/
 │   ├── main.rs                                  la ligne de commande
 │   ├── preview.rs                               les passes dessinées en SVG ou en texte
 │   ├── report.rs                                le rapport avant le travail, les outils face au magasin et les vérifications
+│   ├── rules.rs                                 les règles du bord de la carte et du vernis épargne
 │   ├── silk.rs                                  la sérigraphie gravée : traits reliés, régions coupées le long du bord
 │   ├── simulate.rs                              la passe à blanc d'un programme G-code : durée, parcours, coupe la plus profonde et trouvailles en huit langues
 │   ├── toolpath.rs                              le parcours de l'outil d'un programme pour l'image : rapide, plongée et coupe par profondeur
@@ -286,6 +288,7 @@ EH3D-ISOCAM/
 │   ├── files.rs                                 tests des fichiers de perçage et de contour
 │   ├── isocam.rs                                tests de la bibliothèque et de la ligne de commande
 │   ├── job_report.rs                            tests du rapport avant le travail et de la vérification du magasin
+│   ├── design_rules.rs                          tests de ces règles, du magasin en JSON et des boutons de la fenêtre
 │   ├── job_safety.rs                            tests des limites de la machine et de la passe à blanc
 │   ├── kinds.rs                                 tolérance pastilles, remplissages, types de fichier, plumes, DXF
 │   ├── layout.rs                                tests du double face, des panneaux, des règles et de la ligne de commande
@@ -339,19 +342,19 @@ EH3D-ISOCAM/
 
 **Limites connues aujourd'hui**
 
-* La fenêtre n'a pas été vue sur un écran ; elle utilise les réglages par défaut en dehors des paramètres qu'elle montre, et ne couvre pas les commandes `check`, `drc`, `info`, `preview` et `rubout-area` : elles restent en ligne de commande.
+* La fenêtre n'a pas été vue sur un écran ; elle utilise les réglages par défaut en dehors des paramètres qu'elle montre, et ne couvre pas les commandes `info`, `preview` et `rubout-area` : elles restent en ligne de commande.
 * Il n'a été essayé ni sur une machine ni avec une collection de fichiers réels, et n'a eu aucune revue indépendante.
 * Les trajets sont exacts à une demi-cellule près, pas à la courbe elle-même ; la stratégie de Voronoï n'a été essayée que sur des pistes synthétiques, un trajet forcé laisse un outil plus large que l'espace toucher le cuivre des deux côtés, la correction par points de référence déplace les trajets mais garde la taille du décalage de l'outil, l'échelle se fait par rapport au centre de la carte, il n'y a pas de couche de sérigraphie, et aucune carte n'a été fraisée avec ces trajets.
 * Le masque de soudure suit les pastilles telles qu'elles sont dessinées (chaque flash, formes d'une macro ou d'une ouverture de bloc comprises) ; les pistes restent couvertes et une marge négative ne rétrécit pas une région.
 * Le retrait du cuivre restant se fait par anneaux d'un outil plus large à distance du cuivre : les endroits plus étroits que cet outil gardent leur cuivre, et il ne suit pas le bord de la carte.
 * Les tronçons omis pour un outil plus fin sont décidés sur une grille avec deux cellules de marge ; on préfère couper un tronçon deux fois que le laisser non coupé.
 * Les fichiers de perçage sont écrits en millièmes de pouce entiers (convention des programmes Bungard) : un diamètre `T1C0.8` sans unité est lu en millimètres à partir de 0,2 et en pouces en dessous ; les fichiers avec des rainures ou des trajets de détourage les laissent de côté avec une note. Les fichiers écrits n'ont été relus que par les lecteurs de cette suite, pas par d'autres programmes ni machines.
-* Les règles de conception n'arrondissent pas les angles d'une pastille carrée et ne vérifient ni le cuivre par rapport au bord de la carte ni le vernis épargne ; le contrôle des anneaux prend la pastille telle que dessinée dans la couche Gerber.
-* Les outils du magasin sont lus dans son tableau CSV, pas dans son fichier JSON, et la fenêtre n'utilise pas le magasin ; la largeur d'une fraise en V est calculée à partir de son angle, de la profondeur et d'un méplat fixé à la main, elle n'est pas mesurée.
+* Les règles de conception n'arrondissent pas les angles d'une pastille carrée ; les règles du bord et du vernis sont coupées tant qu'aucun chiffre n'est donné, celles du vernis comparent les deux fichiers Gerber (leurs lieux sont ceux des fichiers), et le contrôle des anneaux prend la pastille telle que dessinée dans la couche Gerber.
+* Les outils du magasin sont lus dans son tableau CSV ou son fichier JSON, et la fenêtre n'utilise le magasin que dans son rapport ; la largeur d'une fraise en V est calculée à partir de son angle, de la profondeur et d'un méplat fixé à la main, elle n'est pas mesurée.
 
 **Ensuite**
 
-* Voir la fenêtre sur un écran et y apporter les vérifications de la ligne de commande (`check`, `drc`, l'aperçu).
+* Voir la fenêtre sur un écran et y apporter l'aperçu de la ligne de commande.
 * Comparer la stratégie de Voronoï et la correction par points de référence à des cartes fraisées et à des mesures d'une caméra.
 * Couches de sérigraphie.
 * Comparer les trajets avec des cartes réellement fraisées et l'essayer avec des fichiers réels et avec les autres programmes de la suite.

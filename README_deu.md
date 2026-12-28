@@ -23,7 +23,7 @@ GPL-3.0-or-later - see LICENSE
 
 ---
 
-**Ehrlichkeitscheck - was heute wirklich läuft:** eine Rust-Bibliothek und ein Kommandozeilenprogramm (`eh3d-isocam`) mit 670 Tests, die auf einem Computer laufen: zeichnet die Bahnen eines oder mehrerer Fräswerkzeuge um das Kupfer einer Gerber-Lage, räumt das Restkupfer ab, wählt Richtung, Startpunkte und Reihenfolge der Schnitte, liest und schreibt Bohrdateien und Platinenkonturen, richtet eine Platine für beide Seiten und für einen Nutzen aus, prüft die Entwurfsregeln und schreibt G-Code oder HP-GL. Es hat ein Fenster (Build mit `--features gui`), das eine Ebene, eine Bohrdatei, einen Umriss, eine Maskenebene und eine Tabelle von Referenzpunkten öffnet, die Platine wendet und auf einem Nutzen wiederholt, das Kupfer, die Bohrungen, den Umriss und die Bahnen zeichnet und dieselben Dateien schreibt wie die Kommandozeile, das aber noch auf keinem Bildschirm angesehen wurde; es wurde auf keiner Maschine erprobt und nicht an einer Sammlung echter Dateien geprüft.
+**Ehrlichkeitscheck - was heute wirklich läuft:** eine Rust-Bibliothek und ein Kommandozeilenprogramm (`eh3d-isocam`) mit 677 Tests, die auf einem Computer laufen: zeichnet die Bahnen eines oder mehrerer Fräswerkzeuge um das Kupfer einer Gerber-Lage, räumt das Restkupfer ab, wählt Richtung, Startpunkte und Reihenfolge der Schnitte, liest und schreibt Bohrdateien und Platinenkonturen, richtet eine Platine für beide Seiten und für einen Nutzen aus, prüft die Entwurfsregeln und schreibt G-Code oder HP-GL. Es hat ein Fenster (Build mit `--features gui`), das eine Ebene, eine Bohrdatei, einen Umriss, eine Maskenebene und eine Tabelle von Referenzpunkten öffnet, die Platine wendet und auf einem Nutzen wiederholt, das Kupfer, die Bohrungen, den Umriss und die Bahnen zeichnet und dieselben Dateien schreibt wie die Kommandozeile, das aber noch auf keinem Bildschirm angesehen wurde; es wurde auf keiner Maschine erprobt und nicht an einer Sammlung echter Dateien geprüft.
 
 ---
 
@@ -36,7 +36,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | Version | `0.3.1` |
 | Reifegrad | Gerüst |
-| Tests | 670 |
+| Tests | 677 |
 | Technologie-Stack | Rust |
 | Auf echter Hardware | Nicht erprobt: nichts davon lief an einer Maschine |
 
@@ -54,7 +54,7 @@ Jede Zeile ist ein Teil dieses Repositorys, und die Ampel sagt, wie weit er heut
 | Dateien und Anordnung | 🟡 | liest und schreibt Bohrdateien und Platinenkonturen, richtet eine Platine für beide Seiten und für einen Nutzen aus, setzt Passlöcher und prüft die Entwurfsregeln mit dem Ort jedes Befunds; auf einem Computer getestet, nicht mit Dateien anderer Programme und nicht auf einer Maschine. |
 | Erzwungene Isolation, Korrektur, Maske | 🟡 | erzwungene Pfade durch Lücken, in die das Werkzeug nicht passt, leichtere Bahnen, Skalierung und Korrektur mit Referenzpunkten, die Öffnungen der Lötstoppmaske, Einheiten und die Vorschau der Durchgänge; auf einem Computer mit erzeugten Lagen und beschädigten Eingaben getestet, nie mit echten Platinen und nie auf einer Maschine, und die Korrektur wurde nicht mit echten Kameramessungen verglichen. |
 | Kommandozeile | 🟡 | `eh3d-isocam` führt dieselben Funktionen wie die Bibliothek aus und gibt das Ergebnis aus; jeder Fehler kommt als Meldung mit einem Exit-Code ungleich null zurück. |
-| Tests | 🟡 | 670 Tests bestehen (`cargo test`), mit Normalfällen, Grenzfällen und beschädigten Eingaben. Dazu gehört eine Simulation mit festem Seed für eine Bungard-Maschine mit dem Verfahrweg ihres Tisches, mit eingespeisten Fehlern und Wiederherstellung. |
+| Tests | 🟡 | 677 Tests bestehen (`cargo test`), mit Normalfällen, Grenzfällen und beschädigten Eingaben. Dazu gehört eine Simulation mit festem Seed für eine Bungard-Maschine mit dem Verfahrweg ihres Tisches, mit eingespeisten Fehlern und Wiederherstellung. |
 | Sicherheit | 🟡 | Reines sicheres Rust (`forbid(unsafe_code)`): nichts gerät bei den übergebenen Dateien in Panik und ein schlechter Wert ist ein Fehler mit Begründung; keine unabhängige Prüfung. |
 | Fenster | 🟠 | Geschrieben (egui, `--features gui`): Ebene öffnen oder hineinziehen, Zoom und Verschieben, die wichtigsten Parameter ändern, exportieren; die Logik ist getestet und das Programm einer Version zeichnet es in ein Bild (`--shot`), aber noch niemand hat es auf einem Bildschirm benutzt. |
 | Echte Hardware | 🔴 | Nicht erprobt: nichts davon wurde an einer Maschine ausgeführt. |
@@ -108,6 +108,7 @@ Jede Zeile ist ein Teil dieses Repositorys, und die Ampel sagt, wie weit er heut
 * **Eine Voronoi-Strategie** (`src/voronoi.rs`): `voronoi = yes` (standardmäßig no) legt einen Pfad in die Mitte der Lücke zwischen zwei Kupferstücken, jeder Punkt gleich weit vom einen wie vom anderen, statt eines Pfads um jedes Stück. Ein Pfad wird nur gelegt, wo die Lücke nicht breiter als `voronoi_max_gap_mm` ist (standardmäßig 1; 0.05 bis 20) und wo das Werkzeug passt; die Stellen, an denen es nicht passt, werden mit ihren Koordinaten aufgelistet, und dort wird nichts gelegt. Es ist ein Durchgang offener Abschnitte mit dem feinsten Werkzeug, er kann nicht zusammen mit `forced_isolation` aktiv sein, und beide Einstellungen sind Parameter des Fensters.
 * **Der Bestückungsdruck graviert** (`src/silk.rs`): `eh3d-isocam silk EBENE.gto AUS.nc` verbindet Striche, die sich an den Enden berühren, schneidet eine Fläche entlang ihres Rands und graviert beides mit `silk_depth_mm` und einem Werkzeug von `silk_tool_mm`; es warnt, dass die Linie so breit wie das Werkzeug ist und in die Platine geschnitten wird, nennt Striche anderer Breite (`silk_width_tolerance_mm`) und zählt die gestempelten Pads, die es auslässt. Es schreibt G-Code oder eine DXF-Zeichnung, nie einen Plot.
 * **Der Bericht vor dem Auftrag** (`src/report.rs`): `eh3d-isocam report EBENE.gtl` nennt die Durchgänge, die Pfade, die Länge des Schnitts, die Werkzeuge in der Reihenfolge ihres Einsatzes, die Bögen, die Zeit und die Befunde des Probelaufs, hält jedes Werkzeug gegen die CSV-Tabelle des Werkzeugmagazins (`crib_file`: ein Fräser nach seinem Durchmesser, ein V-Fräser oder Gravierstichel nach der Breite, die er in der Tiefe des Auftrags schneidet) und fügt die Prüfungen der Ebene hinzu (Stellen ohne Platz für das Werkzeug, Problemzonen, Entwurfsregeln). Er endet mit 1, dem Exitcode einer nicht bestandenen Prüfung, wenn es etwas anzusehen gibt. Das Fenster erstellt denselben Bericht und dieselben Prüfungen ohne Bildschirm (`Window::report_text`, `Window::checks_text`); die Schaltflächen dafür sind noch nicht geschrieben.
+* **Regeln für Rand und Lötstoppmaske, ab Werk aus** (`src/rules.rs`): `drc` und `report` nennen auch Kupfer näher als `rule_edge_clearance_mm` am Umriss, Pads, die die Maskenlage (`--mask-layer`) nicht rundum um `rule_mask_margin_mm` öffnet, und Öffnungen mit weniger als `rule_mask_web_mm` Maske dazwischen; 0, die Vorgabe, prüft nicht, und eine Regel ohne die nötige Datei wird als nicht geprüft genannt. Das Fenster hat eine Schaltfläche für die Prüfungen und eine für den Bericht und zeigt, was sie sagen; das Werkzeuglager kann auch aus der JSON-Datei des Lagerprogramms gelesen werden.
 * **Wo die Arbeit auf dem Tisch liegt** (`src/config.rs`): `offset_x_mm` und `offset_y_mm` (standardmäßig 0, von -10000 bis 10000) verschieben jede Ausgabe um denselben Betrag, nach dem Maßstab und den Referenzpunkten: die Bahnen des Kupfers, die Löcher einer Bohrdatei und den Schnitt um die Platine, sodass ein Auftrag an beliebiger Stelle des Maschinentischs liegen kann; die Grenzen der Maschine (`machine_profile`) weisen weiterhin ein Programm zurück, das der Versatz vom Tisch schiebt.
 * **Ein gemeinsames Rechteck für alle Ausgaben einer Platine** (`src/board.rs`): Drehen, Wenden, Nutzen, Skalierung, Passlöcher und der Ursprung der Plotdateien werden bei `isolate`, `drills` und `route` aus demselben Rechteck berechnet, im Fenster wie auf der Befehlszeile: aus dem Rechteck der Kontur, wenn es eine gibt, sonst aus der Vereinigung von allem Geladenen (Kupfer, Bohrungen mit ihrer Größe, Maskenlage und in einem Projekt die übrigen Kupferlagen des Auftrags). Ohne Kontur geben Sie jedem Befehl die anderen Dateien der Platine an (`--drills`, `--with-layer DATEI`, je einmal). Mit Tests an erfundenen Dateien geprüft; an keiner Maschine erprobt.
 
@@ -219,7 +220,7 @@ Um ein Bild des Fensters aufzunehmen, ohne es von Hand zu öffnen, starten Sie e
 
 ## 🧪 Tests
 
-Die Suite hat 670 Tests (`cargo test`, in der CI unter Windows und Linux). Sie prüfen Normalfälle, Grenzfälle und beschädigte Eingaben: leere Dateien, Datenmüll und abgeschnittene Dateien lösen nie eine Panik aus. Die CI führt außerdem `cargo fmt --check`, `cargo clippy` mit Warnungen als Fehlern und `python -I tools/ci_validate.py` aus.
+Die Suite hat 677 Tests (`cargo test`, in der CI unter Windows und Linux). Sie prüfen Normalfälle, Grenzfälle und beschädigte Eingaben: leere Dateien, Datenmüll und abgeschnittene Dateien lösen nie eine Panik aus. Die CI führt außerdem `cargo fmt --check`, `cargo clippy` mit Warnungen als Fehlern und `python -I tools/ci_validate.py` aus.
 
 ## 🏗️ Build und Veröffentlichung
 
@@ -264,6 +265,7 @@ EH3D-ISOCAM/
 │   ├── main.rs                                  die Kommandozeile
 │   ├── preview.rs                               die Durchgänge als SVG oder Text
 │   ├── report.rs                                der Bericht vor dem Auftrag, Werkzeuge gegen das Magazin und die Prüfungen
+│   ├── rules.rs                                 die Regeln für Platinenrand und Lötstoppmaske
 │   ├── silk.rs                                  der Bestückungsdruck graviert: Striche verbunden, Flächen am Rand geschnitten
 │   ├── simulate.rs                              der Trockenlauf eines G-Code-Programms: Zeit, Fahrbereich, tiefster Schnitt und Befunde in acht Sprachen
 │   ├── toolpath.rs                              der Werkzeugweg eines Programms für das Bild: Eilgang, Eintauchen und Schnitt nach Tiefe
@@ -286,6 +288,7 @@ EH3D-ISOCAM/
 │   ├── files.rs                                 Tests der Bohr- und Konturdateien
 │   ├── isocam.rs                                Tests von Bibliothek und Kommandozeile
 │   ├── job_report.rs                            Tests des Berichts vor dem Auftrag und der Magazinprüfung
+│   ├── design_rules.rs                          Tests dieser Regeln, des JSON-Lagers und der Schaltflächen des Fensters
 │   ├── job_safety.rs                            Tests der Maschinengrenzen und des Trockenlaufs
 │   ├── kinds.rs                                 Toleranz für Pads, Konturfüllung, Dateiarten, Stifte, DXF
 │   ├── layout.rs                                Tests zu beiden Seiten, Nutzen, Regeln und der Kommandozeile
@@ -339,19 +342,19 @@ EH3D-ISOCAM/
 
 **Bekannte Grenzen heute**
 
-* Das Fenster wurde auf keinem Bildschirm angesehen; es verwendet außer den gezeigten Parametern die Standardeinstellungen und deckt die Befehle `check`, `drc`, `info`, `preview` und `rubout-area` nicht ab: die bleiben in der Kommandozeile.
+* Das Fenster wurde auf keinem Bildschirm angesehen; es verwendet außer den gezeigten Parametern die Standardeinstellungen und deckt die Befehle `info`, `preview` und `rubout-area` nicht ab: die bleiben in der Kommandozeile.
 * Es wurde weder auf einer Maschine noch mit einer Sammlung echter Dateien erprobt und hatte keine unabhängige Prüfung.
 * Die Bahnen sind auf eine halbe Zelle genau, nicht auf die Kurve selbst; die Voronoi-Strategie wurde nur mit synthetischen Leiterbahnen getestet, ein erzwungener Pfad lässt ein Werkzeug, das breiter als die Lücke ist, das Kupfer auf beiden Seiten berühren, die Korrektur mit Referenzpunkten verschiebt die Bahnen, behält aber die Größe des Werkzeugabstands, die Skalierung geht von der Mitte der Platine aus, es gibt keine Bestückungsdruck-Lage, und mit diesen Bahnen wurde keine Platine gefräst.
 * Die Lötstoppmaske folgt den Pads wie gezeichnet (jeder Blitz, einschließlich der Formen eines Makros oder einer Block-Blende); Leiterbahnen bleiben bedeckt, und ein negativer Rand verkleinert keine Fläche.
 * Das Abräumen des Restkupfers sind Ringe eines breiteren Werkzeugs im Abstand vom Kupfer: Stellen, die schmaler als dieses Werkzeug sind, behalten ihr Kupfer, und es folgt nicht dem Rand der Platine.
 * Die für ein schmaleres Werkzeug ausgelassenen Stücke werden auf einem Raster mit zwei Zellen Spielraum entschieden; lieber wird ein Stück doppelt geschnitten als ungeschnitten gelassen.
 * Bohrdateien werden in ganzen Mil geschrieben (Konvention der Bungard-Programme): ein Durchmesser `T1C0.8` ohne Einheit wird ab 0,2 als Millimeter und darunter als Zoll gelesen; Dateien mit Langlöchern oder gefrästen Bahnen lassen diese mit einem Hinweis weg. Die geschriebenen Dateien wurden nur von den Lesern dieser Suite zurückgelesen, nicht von anderen Programmen oder Maschinen.
-* Die Entwurfsregeln runden die Ecken eines eckigen Pads nicht ab und prüfen das Kupfer weder gegen den Platinenrand noch gegen die Lötstoppmaske; die Prüfung der Ringe nimmt das Pad, wie es in der Gerber-Lage gezeichnet ist.
-* Die Werkzeuge des Lagers werden aus seiner CSV-Tabelle gelesen, nicht aus seiner JSON-Datei, und das Fenster nutzt das Lager nicht; die Breite eines V-Fräsers wird aus Winkel, Tiefe und einer von Hand gesetzten Spitzenbreite berechnet, nicht gemessen.
+* Die Entwurfsregeln runden die Ecken eines eckigen Pads nicht ab; die Regeln für Rand und Maske sind aus, bis eine Zahl gesetzt ist, die Maskenregeln vergleichen die beiden Gerber-Dateien (ihre Orte sind die der Dateien), und die Prüfung der Ringe nimmt das Pad, wie es in der Gerber-Lage gezeichnet ist.
+* Die Werkzeuge des Lagers werden aus seiner CSV-Tabelle oder seiner JSON-Datei gelesen, und das Fenster nutzt das Lager nur in seinem Bericht; die Breite eines V-Fräsers wird aus Winkel, Tiefe und einer von Hand gesetzten Spitzenbreite berechnet, nicht gemessen.
 
 **Als Nächstes**
 
-* Das Fenster auf einem Bildschirm ansehen und die Prüfungen der Kommandozeile darin abdecken (`check`, `drc`, die Vorschau).
+* Das Fenster auf einem Bildschirm ansehen und die Vorschau der Kommandozeile darin abdecken.
 * Die Voronoi-Strategie und die Korrektur mit Referenzpunkten mit gefrästen Platinen und mit Kameramessungen vergleichen.
 * Bestückungsdruck-Lagen.
 * Die Bahnen mit wirklich gefrästen Platinen vergleichen und mit echten Dateien und den anderen Programmen der Suite erproben.

@@ -843,6 +843,7 @@ dependencies = [
  "eh3d-raster",
  "eh3d-serverclient",
  "png 0.17.16",
+ "serde_json",
  "tempfile",
  "winresource",
 ]
