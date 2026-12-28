@@ -108,6 +108,7 @@ Each line is one part of this repository and the light says how far it is today.
 * **A Voronoi strategy** (`src/voronoi.rs`): `voronoi = yes` (no by default) lays one path along the middle of the gap between two pieces of copper, every point as far from the one as from the other, instead of a path round each piece. A path is laid only where the gap is no wider than `voronoi_max_gap_mm` (1 by default; 0.05 to 20) and where the tool fits; the places where it does not fit are listed with their coordinates and nothing is laid there. It is one pass of open runs made with the finest tool, it cannot be on together with `forced_isolation`, and both settings are parameters of the window.
 * **The silkscreen engraved** (`src/silk.rs`): `eh3d-isocam silk LAYER.gto OUT.nc` joins the strokes that touch end to end, cuts a region round its edge and engraves them at `silk_depth_mm` with a tool of `silk_tool_mm`; it warns that the line is as wide as the tool and is cut into the board, tells the strokes of another width (`silk_width_tolerance_mm`) and counts the stamped pads it leaves out. It writes G-code or a DXF drawing, never a plot.
 * **The report before the job** (`src/report.rs`): `eh3d-isocam report LAYER.gtl` tells the passes, the paths, the length of the cut, the tools in the order they are used, the arcs, the time and the findings of the dry run, sets every tool against the CSV table of the tool crib (`crib_file`: an end mill by its diameter, a V-bit or an engraver by the width it cuts at the depth of the job) and adds the checks of the layer (places where the tool does not fit, problem zones, design rules). It ends with 1, the exit code of a verification that is not passed, when there is anything to look at. The window makes the same report and checks without a screen (`Window::report_text`, `Window::checks_text`); the buttons that call them are not written yet.
+* **Rules of the edge and of the solder mask, off by default** (`src/rules.rs`): `drc` and `report` also say the copper closer than `rule_edge_clearance_mm` to the outline, the pads that the mask layer (`--mask-layer`) does not open by `rule_mask_margin_mm` all round, and the openings with less than `rule_mask_web_mm` of mask between them; 0, the default, does not check, and a rule with no file to be made with is said as not checked. The window has a button for the checks and another for the report, and shows what they say; the crib may also be read from the JSON file of the crib program.
 * **Where the work goes on the table** (`src/config.rs`): `offset_x_mm` and `offset_y_mm` (0 by default, from -10000 to 10000) move every output by the same amount, after the scale and the reference points: the paths of the copper, the holes of a drill file and the cut round the board, so that a job can be placed anywhere on the table of the machine; the limits of the machine (`machine_profile`) still refuse a program that the offset takes off the table.
 * **One box for every output of a board** (`src/board.rs`): turning, turning over, the panel, the scale, the alignment holes and the origin of the plots are all worked out from the same box for `isolate`, `drills` and `route`, in the window and on the command line: the box of the outline when there is one, else the union of everything loaded (the copper, the holes with their size, the mask layer and, in a project, the other copper layers of the job). With no outline, give the other files of the board to each command (`--drills`, `--with-layer FILE`, once for each). Checked by tests on made-up files; nothing has been tried on a machine.
 
@@ -264,6 +265,7 @@ EH3D-ISOCAM/
 │   ├── main.rs                                  the command line
 │   ├── preview.rs                               the passes drawn as SVG or text
 │   ├── report.rs                                the report before a job, the tools against the crib and the checks
+│   ├── rules.rs                                 the rules of the board edge and of the solder mask
 │   ├── silk.rs                                  the silkscreen layer engraved: strokes joined, regions cut round the edge
 │   ├── simulate.rs                              the dry run of a G-code program: time, box, deepest cut and findings in eight languages
 │   ├── toolpath.rs                              the path of the tool of a program for the picture: rapid, plunge and cut by depth
@@ -286,6 +288,7 @@ EH3D-ISOCAM/
 │   ├── files.rs                                 tests of the drill and outline files
 │   ├── isocam.rs                                tests of the library and the command line
 │   ├── job_report.rs                            tests of the report before the job and of the crib check
+│   ├── design_rules.rs                          tests of those rules, the JSON crib and the buttons of the window
 │   ├── job_safety.rs                            tests of the machine limits and of the dry run
 │   ├── kinds.rs                                 tolerance for pads, contour fills, file kinds, pens, DXF
 │   ├── layout.rs                                tests of both sides, panels, rules and the command line
@@ -339,19 +342,19 @@ EH3D-ISOCAM/
 
 **Known limits today**
 
-* The window has not been looked at on a screen; it uses the default settings besides the parameters it shows, and it does not cover the commands `check`, `drc`, `info`, `preview` and `rubout-area`: those stay on the command line.
+* The window has not been looked at on a screen; it uses the default settings besides the parameters it shows, and it does not cover the commands `info`, `preview` and `rubout-area`: those stay on the command line.
 * It has not been tried on a machine nor with a collection of real files, and it has had no independent review.
 * The paths are exact to half a cell, not to the curve itself; the Voronoi strategy has been tried on synthetic tracks only, a forced path lets a tool wider than the gap touch the copper on both sides, the correction from reference points moves the paths but keeps the size of the tool offset, the scale is about the centre of the board, there is no silkscreen layer, and no board has been milled with these paths.
 * The solder mask follows the pads as drawn (every flash, the shapes of a macro or a block aperture included); tracks are left covered, and a negative margin does not shrink a region.
 * The removal of the leftover copper is rings of one wider tool at a distance from the copper: places narrower than that tool keep their copper, and it does not follow the edge of the board.
 * The stretches left out for a narrower tool are decided on a grid with two cells of margin; it prefers cutting a stretch twice to leaving it uncut.
 * Drill files are written in whole mils (the convention of the Bungard programs): a diameter `T1C0.8` with no unit is read as millimetres from 0.2 up and as inches below it; files with slots or routed paths have those left out, with a note. The files written have only been read back by the readers of this suite, not by other programs or machines.
-* The design rules do not round off the corners of a square pad and do not check the copper against the board edge or the solder mask; the check of the rings takes the pad as drawn in the Gerber layer.
-* The tools of the crib are read from its CSV table, not from its JSON file, and the window does not use the crib; the width of a V-bit is worked out from its angle, the depth and a flat set by hand, it is not measured.
+* The design rules do not round off the corners of a square pad; the rules of the edge and of the mask are off until a figure is set, the mask ones compare the two Gerber files (their places are those of the files), and the check of the rings takes the pad as drawn in the Gerber layer.
+* The tools of the crib are read from its CSV table or its JSON file, and the window uses the crib only in its report; the width of a V-bit is worked out from its angle, the depth and a flat set by hand, it is not measured.
 
 **Next**
 
-* Look at the window on a screen and bring the checks of the command line into it (`check`, `drc`, the preview).
+* Look at the window on a screen and bring the preview of the command line into it.
 * Compare the Voronoi strategy and the correction from reference points with milled boards and with measurements of a camera.
 * Silkscreen layers.
 * Compare the paths with boards that were really milled and try it with real files and with the other programs of the suite.

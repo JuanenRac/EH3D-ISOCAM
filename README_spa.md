@@ -108,6 +108,7 @@ Cada línea es una parte de este repositorio y la luz dice hasta dónde llega ho
 * **Una estrategia Voronoi** (`src/voronoi.rs`): `voronoi = yes` (no por defecto) traza un solo recorrido por el medio del hueco entre dos piezas de cobre, cada punto tan lejos de la una como de la otra, en lugar de un recorrido alrededor de cada pieza. Solo se traza donde el hueco no es más ancho que `voronoi_max_gap_mm` (1 por defecto; de 0.05 a 20) y donde cabe la herramienta; los sitios donde no cabe se listan con sus coordenadas y no se traza nada allí. Es una pasada de tramos abiertos hecha con la herramienta más fina, no puede estar activa junto con `forced_isolation`, y ambos ajustes son parámetros de la ventana.
 * **El serigrafiado grabado** (`src/silk.rs`): `eh3d-isocam silk CAPA.gto SALIDA.nc` une los trazos que se tocan por los extremos, corta una región por su borde y los graba a `silk_depth_mm` con una herramienta de `silk_tool_mm`; avisa de que la línea es tan ancha como la herramienta y queda cortada en la placa, dice qué trazos tienen otro ancho (`silk_width_tolerance_mm`) y cuenta las almohadillas estampadas que deja fuera. Escribe G-code o un dibujo DXF, nunca un trazado de plotter.
 * **El informe antes del trabajo** (`src/report.rs`): `eh3d-isocam report CAPA.gtl` dice las pasadas, las trayectorias, lo que mide el corte, las herramientas en el orden en que se usan, los arcos, el tiempo y los avisos de la prueba en seco, compara cada herramienta con la tabla CSV del almacén de herramientas (`crib_file`: una fresa por su diámetro, una punta en V o un grabador por el ancho que corta a la profundidad del trabajo) y añade las comprobaciones de la capa (sitios donde la herramienta no cabe, zonas problemáticas, reglas de diseño). Termina con 1, el código de salida de una verificación no superada, cuando hay algo que mirar. La ventana hace el mismo informe y las mismas comprobaciones sin pantalla (`Window::report_text`, `Window::checks_text`); los botones que las llaman aún no están escritos.
+* **Reglas de borde y de máscara de soldadura, apagadas de serie** (`src/rules.rs`): `drc` y `report` dicen además el cobre a menos de `rule_edge_clearance_mm` del contorno, los pads que la capa de máscara (`--mask-layer`) no abre `rule_mask_margin_mm` en todo su borde y las aperturas con menos de `rule_mask_web_mm` de máscara entre ellas; 0, el valor de serie, no comprueba, y una regla sin archivo con que hacerse se dice como no comprobada. La ventana tiene un botón para las comprobaciones y otro para el informe, y muestra lo que dicen; el almacén se puede leer también del archivo JSON del programa de herramientas.
 * **Dónde va el trabajo en la mesa** (`src/config.rs`): `offset_x_mm` y `offset_y_mm` (0 por defecto, de -10000 a 10000) desplazan todas las salidas la misma cantidad, después de la escala y de los puntos de referencia: las trayectorias del cobre, los taladros de un archivo de taladros y el corte alrededor de la placa, de modo que un trabajo puede colocarse en cualquier lugar de la mesa de la máquina; los límites de la máquina (`machine_profile`) siguen rechazando un programa que el desplazamiento saque de la mesa.
 * **Una sola caja para todas las salidas de una placa** (`src/board.rs`): el giro, el volteo, el panel, la escala, los agujeros de alineación y el origen de los archivos de plóter salen de la misma caja en `isolate`, `drills` y `route`, en la ventana y en la línea de comandos: la caja del contorno cuando lo hay y, si no, la unión de todo lo cargado (el cobre, los agujeros con su tamaño, la capa de máscara y, en un proyecto, las demás capas de cobre del trabajo). Sin contorno, dé a cada orden los demás archivos de la placa (`--drills`, `--with-layer ARCHIVO`, una vez por cada uno). Comprobado con pruebas sobre archivos inventados; no se ha probado en ninguna máquina.
 
@@ -264,6 +265,7 @@ EH3D-ISOCAM/
 │   ├── main.rs                                  la línea de comandos
 │   ├── preview.rs                               las pasadas dibujadas en SVG o texto
 │   ├── report.rs                                el informe antes del trabajo, las herramientas frente al almacén y las comprobaciones
+│   ├── rules.rs                                 las reglas del borde de la placa y de la máscara de soldadura
 │   ├── silk.rs                                  el serigrafiado grabado: trazos unidos, regiones cortadas por el borde
 │   ├── simulate.rs                              la pasada en seco de un programa de G-code: tiempo, recorrido, corte más profundo y hallazgos en ocho idiomas
 │   ├── toolpath.rs                              el recorrido de la herramienta de un programa para la imagen: rápido, bajada y corte por profundidad
@@ -286,6 +288,7 @@ EH3D-ISOCAM/
 │   ├── files.rs                                 pruebas de los archivos de taladros y contorno
 │   ├── isocam.rs                                pruebas de la biblioteca y la línea de comandos
 │   ├── job_report.rs                            pruebas del informe antes del trabajo y de la comprobación del almacén
+│   ├── design_rules.rs                          pruebas de esas reglas, del almacén en JSON y de los botones de la ventana
 │   ├── job_safety.rs                            tests de los límites de la máquina y de la pasada en seco
 │   ├── kinds.rs                                 tolerancia para pads, rellenos, tipos de archivo, plumas, DXF
 │   ├── layout.rs                                pruebas de doble cara, paneles, reglas y la línea de comandos
@@ -339,19 +342,19 @@ EH3D-ISOCAM/
 
 **Límites conocidos hoy**
 
-* La ventana no se ha visto en una pantalla; usa los ajustes por defecto además de los parámetros que muestra y no cubre los comandos `check`, `drc`, `info`, `preview` y `rubout-area`: eso sigue en la línea de comandos.
+* La ventana no se ha visto en una pantalla; usa los ajustes por defecto además de los parámetros que muestra y no cubre los comandos `info`, `preview` y `rubout-area`: eso sigue en la línea de comandos.
 * No se ha probado en una máquina ni con una colección de archivos reales, y no ha tenido revisión independiente.
 * Las trayectorias son exactas a media celda, no a la curva misma; la estrategia Voronoi solo se ha probado con pistas sintéticas, un camino forzado deja que una herramienta más ancha que el hueco toque el cobre por los dos lados, la corrección con puntos de referencia mueve las trayectorias pero conserva el tamaño del desfase de la herramienta, la escala es respecto al centro de la placa, no hay capa de serigrafía y no se ha fresado ninguna placa con estas trayectorias.
 * La máscara de soldadura sigue los pads tal como están dibujados (cada destello, incluidas las formas de una macro o de una apertura de bloque); las pistas quedan cubiertas y un margen negativo no encoge una región.
 * La retirada del cobre sobrante son anillos de una herramienta más ancha a cierta distancia del cobre: los sitios más estrechos que esa herramienta conservan su cobre, y no sigue el borde de la placa.
 * Los tramos omitidos para una herramienta más fina se deciden en una rejilla con dos celdas de margen; prefiere cortar un tramo dos veces a dejarlo sin cortar.
 * Los archivos de taladros se escriben en milésimas de pulgada enteras (la convención de los programas Bungard): un diámetro `T1C0.8` sin unidad se lee como milímetros desde 0,2 y como pulgadas por debajo; los archivos con ranuras o trayectorias de fresado las dejan fuera, con una nota. Los archivos escritos solo los han releído los lectores de esta suite, no otros programas ni máquinas.
-* Las reglas de diseño no redondean las esquinas de un pad cuadrado y no comprueban el cobre frente al borde de la placa ni a la máscara de soldadura; la comprobación de los anillos toma el pad tal como está dibujado en la capa Gerber.
-* Las herramientas del almacén se leen de su tabla CSV, no de su archivo JSON, y la ventana no usa el almacén; el ancho de una fresa en V se calcula a partir de su ángulo, la profundidad y una punta plana fijada a mano, no se mide.
+* Las reglas de diseño no redondean las esquinas de un pad cuadrado; las reglas de borde y de máscara están apagadas hasta que se les da una cifra, las de máscara comparan los dos archivos Gerber (sus lugares son los de los archivos) y la comprobación de los anillos toma el pad tal como está dibujado en la capa Gerber.
+* Las herramientas del almacén se leen de su tabla CSV o de su archivo JSON, y la ventana usa el almacén solo en su informe; el ancho de una fresa en V se calcula a partir de su ángulo, la profundidad y una punta plana fijada a mano, no se mide.
 
 **Siguiente**
 
-* Ver la ventana en una pantalla y llevar a ella las comprobaciones de la línea de comandos (`check`, `drc`, la vista previa).
+* Ver la ventana en una pantalla y llevar a ella la vista previa de la línea de comandos.
 * Comparar la estrategia Voronoi y la corrección con puntos de referencia con placas fresadas y con mediciones de una cámara.
 * Capas de serigrafía.
 * Comparar las trayectorias con placas fresadas de verdad y probarlo con archivos reales y con los demás programas de la suite.

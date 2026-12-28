@@ -294,6 +294,12 @@ pub fn default_fields(s: &Settings) -> Vec<Field> {
             s.outline_min_cutout_mm.to_string(),
         ),
         f(
+            Section::Outline,
+            "rule_edge_clearance_mm",
+            Msg::RuleEdge,
+            s.rule_edge_clearance_mm.to_string(),
+        ),
+        f(
             Section::Layout,
             "rotate_quarters",
             Msg::Quarters,
@@ -334,6 +340,18 @@ pub fn default_fields(s: &Settings) -> Vec<Field> {
             "mask_margin_mm",
             Msg::MaskMargin,
             s.mask_margin_mm.to_string(),
+        ),
+        f(
+            Section::Mask,
+            "rule_mask_margin_mm",
+            Msg::RuleMaskMargin,
+            s.rule_mask_margin_mm.to_string(),
+        ),
+        f(
+            Section::Mask,
+            "rule_mask_web_mm",
+            Msg::RuleMaskWeb,
+            s.rule_mask_web_mm.to_string(),
         ),
         f(
             Section::Machine,
@@ -707,6 +725,8 @@ pub struct Window {
     pub outline: Option<OutlineFile>,
     /// A solder mask layer, when the openings are to follow it instead of the pads of the copper.
     pub mask: Option<Layer>,
+    /// What the checks or the report said, to be shown until it is closed.
+    pub told: Option<(Msg, String)>,
     /// The rows of the table of reference points, as the settings read them.
     pub marks: Vec<String>,
     /// The file the reference points came from.
@@ -771,6 +791,7 @@ impl Window {
             drills: None,
             outline: None,
             mask: None,
+            told: None,
             marks: Vec::new(),
             marks_file: None,
             mirror: None,
@@ -2075,6 +2096,11 @@ impl Window {
         let found = self.lay_all(&settings).and_then(|(board, _)| {
             let mut c = crate::report::checks(&board, &settings)?;
             c.not_checked = self.not_checked(&board);
+            let files = self.layer.as_ref().map(|l| crate::rules::MaskFiles {
+                pads: &l.pads,
+                mask: self.mask.as_ref().map(|m| &m.scene),
+            });
+            c.add_design_rules(&board, files, &settings)?;
             Ok(c)
         });
         match found {
@@ -2091,6 +2117,40 @@ impl Window {
                 None
             }
         }
+    }
+
+    /// The button of the checks: keeps what `checks_text` says, to be shown.
+    pub fn run_checks(&mut self) -> bool {
+        self.told = self.checks_text().map(|text| (Msg::RunChecks, text));
+        self.told.is_some()
+    }
+
+    /// The button of the report: the report of the job, with its tools set against the crib file of the settings when there is one, and the checks, as the command `report` does.
+    pub fn run_report(&mut self) -> bool {
+        self.told = None;
+        let file = self.base.crib_file.clone();
+        let crib = if file.is_empty() {
+            None
+        } else {
+            match board::read_text(Path::new(&file), &self.base)
+                .and_then(|text| crate::crib::parse(&text).map_err(|e| format!("{file}: {e}")))
+            {
+                Ok(tools) => Some(tools),
+                Err(why) => {
+                    self.status = Status::Failed(why);
+                    return false;
+                }
+            }
+        };
+        let Some(mut text) = self.report_text(crib.as_deref()) else {
+            return false;
+        };
+        let Some(checks) = self.checks_text() else {
+            return false;
+        };
+        text.push_str(&checks);
+        self.told = Some((Msg::RunReport, text));
+        true
     }
 
     /// Writes the holes of the drill file as the command line does: turned, repeated on a panel and corrected as the parameters say, with the holes that hold the board when that is

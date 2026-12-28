@@ -108,6 +108,7 @@ Ogni riga è una parte di questo repository e il semaforo dice a che punto è og
 * **Una strategia Voronoi** (`src/voronoi.rs`): `voronoi = yes` (no per impostazione predefinita) traccia un solo percorso al centro dello spazio tra due pezzi di rame, ogni punto tanto lontano dall'uno quanto dall'altro, invece di un percorso attorno a ogni pezzo. Il percorso è tracciato solo dove lo spazio non è più largo di `voronoi_max_gap_mm` (1 per impostazione predefinita; da 0.05 a 20) e dove lo strumento ci sta; i punti in cui non ci sta sono elencati con le loro coordinate e lì non si traccia nulla. È una passata di tratti aperti fatta con lo strumento più fine, non può essere attiva insieme a `forced_isolation`, ed entrambe le impostazioni sono parametri della finestra.
 * **La serigrafia incisa** (`src/silk.rs`): `eh3d-isocam silk LIVELLO.gto USCITA.nc` unisce i tratti che si toccano alle estremità, taglia una regione lungo il suo bordo e li incide a `silk_depth_mm` con un utensile di `silk_tool_mm`; avvisa che la linea è larga quanto l'utensile ed è tagliata nella scheda, segnala i tratti di altra larghezza (`silk_width_tolerance_mm`) e conta i pad stampati che lascia fuori. Scrive G-code o un disegno DXF, mai un plot.
 * **Il rapporto prima del lavoro** (`src/report.rs`): `eh3d-isocam report LIVELLO.gtl` dice le passate, i percorsi, la lunghezza del taglio, gli utensili nell'ordine in cui servono, gli archi, il tempo e le segnalazioni della prova a secco, confronta ogni utensile con la tabella CSV del magazzino utensili (`crib_file`: una fresa dal suo diametro, una punta a V o un incisore dalla larghezza che taglia alla profondità del lavoro) e aggiunge i controlli del livello (punti in cui l'utensile non passa, zone problematiche, regole di progetto). Termina con 1, il codice di uscita di una verifica non superata, quando c'è qualcosa da guardare. La finestra fa lo stesso rapporto e gli stessi controlli senza schermo (`Window::report_text`, `Window::checks_text`); i pulsanti che li richiamano non sono ancora scritti.
+* **Regole del bordo e della solder mask, spente in origine** (`src/rules.rs`): `drc` e `report` segnalano anche il rame a meno di `rule_edge_clearance_mm` dal contorno, i pad che il livello della maschera (`--mask-layer`) non apre di `rule_mask_margin_mm` tutto intorno e le aperture con meno di `rule_mask_web_mm` di maschera tra loro; 0, il valore predefinito, non controlla, e una regola senza il file per farla è detta non controllata. La finestra ha un pulsante per i controlli e uno per il rapporto e mostra ciò che dicono; il magazzino si può leggere anche dal file JSON del programma utensili.
 * **Dove va il lavoro sul piano** (`src/config.rs`): `offset_x_mm` e `offset_y_mm` (0 per impostazione predefinita, da -10000 a 10000) spostano ogni uscita della stessa quantità, dopo la scala e i punti di riferimento: i percorsi del rame, i fori di un file di foratura e il taglio attorno alla scheda, così un lavoro può essere collocato ovunque sul piano della macchina; i limiti della macchina (`machine_profile`) rifiutano ancora un programma che lo spostamento porta fuori dal piano.
 * **Un solo riquadro per tutte le uscite di una scheda** (`src/board.rs`): rotazione, ribaltamento, pannello, scala, fori di allineamento e origine dei file per plotter si calcolano dallo stesso riquadro in `isolate`, `drills` e `route`, nella finestra e da riga di comando: quello del contorno quando c'è, altrimenti l'unione di tutto ciò che è caricato (il rame, i fori con la loro dimensione, il livello della maschera e, in un progetto, gli altri livelli di rame del lavoro). Senza contorno, date a ogni comando gli altri file della scheda (`--drills`, `--with-layer FILE`, una volta per ciascuno). Verificato con prove su file inventati; non è stato provato su nessuna macchina.
 
@@ -264,6 +265,7 @@ EH3D-ISOCAM/
 │   ├── main.rs                                  la riga di comando
 │   ├── preview.rs                               le passate disegnate in SVG o testo
 │   ├── report.rs                                il rapporto prima del lavoro, gli utensili contro il magazzino e i controlli
+│   ├── rules.rs                                 le regole del bordo della scheda e della solder mask
 │   ├── silk.rs                                  la serigrafia incisa: tratti uniti, regioni tagliate lungo il bordo
 │   ├── simulate.rs                              la prova a vuoto di un programma G-code: tempo, percorso, taglio più profondo e rilievi in otto lingue
 │   ├── toolpath.rs                              il percorso dell'utensile di un programma per l'immagine: rapido, discesa e taglio per profondità
@@ -286,6 +288,7 @@ EH3D-ISOCAM/
 │   ├── files.rs                                 test dei file di foratura e contorno
 │   ├── isocam.rs                                test della libreria e della riga di comando
 │   ├── job_report.rs                            test del rapporto prima del lavoro e del controllo del magazzino
+│   ├── design_rules.rs                          test di queste regole, del magazzino in JSON e dei pulsanti della finestra
 │   ├── job_safety.rs                            test dei limiti della macchina e della prova a vuoto
 │   ├── kinds.rs                                 tolleranza per pad, riempimenti, tipi di file, penne, DXF
 │   ├── layout.rs                                test di doppia faccia, pannelli, regole e riga di comando
@@ -339,19 +342,19 @@ EH3D-ISOCAM/
 
 **Limiti noti oggi**
 
-* La finestra non è stata vista su uno schermo; usa le impostazioni predefinite oltre ai parametri che mostra e non copre i comandi `check`, `drc`, `info`, `preview` e `rubout-area`: restano nella riga di comando.
+* La finestra non è stata vista su uno schermo; usa le impostazioni predefinite oltre ai parametri che mostra e non copre i comandi `info`, `preview` e `rubout-area`: restano nella riga di comando.
 * Non è stato provato né su una macchina né con una raccolta di file reali, e non ha avuto alcuna revisione indipendente.
 * I percorsi sono esatti a mezza cella, non alla curva stessa; la strategia Voronoi è stata provata solo su piste sintetiche, un percorso forzato lascia che un utensile più largo dello spazio tocchi il rame da entrambi i lati, la correzione con punti di riferimento sposta i percorsi ma mantiene la dimensione dello scostamento dell'utensile, la scala è rispetto al centro della scheda, non c'è un livello di serigrafia e nessuna scheda è stata fresata con questi percorsi.
 * La maschera di saldatura segue i pad come disegnati (ogni flash, comprese le forme di una macro o di un'apertura a blocco); le piste restano coperte e un margine negativo non rimpicciolisce una regione.
 * La rimozione del rame residuo avviene con anelli di un utensile più largo a distanza dal rame: i punti più stretti di quell'utensile conservano il loro rame, e non segue il bordo della scheda.
 * I tratti omessi per un utensile più fine sono decisi su una griglia con due celle di margine; si preferisce tagliare un tratto due volte che lasciarlo non tagliato.
 * I file di foratura sono scritti in millesimi di pollice interi (convenzione dei programmi Bungard): un diametro `T1C0.8` senza unità è letto come millimetri da 0,2 in su e come pollici al di sotto; i file con asole o percorsi di fresatura li lasciano fuori con una nota. I file scritti sono stati riletti solo dai lettori di questa suite, non da altri programmi o macchine.
-* Le regole di progetto non arrotondano gli angoli di un pad quadrato e non controllano il rame rispetto al bordo della scheda né alla solder mask; il controllo degli anelli prende il pad come disegnato nel livello Gerber.
-* Gli utensili del magazzino si leggono dalla sua tabella CSV, non dal file JSON, e la finestra non usa il magazzino; la larghezza di una fresa a V si calcola dall'angolo, dalla profondità e da una punta piana impostata a mano, non si misura.
+* Le regole di progetto non arrotondano gli angoli di un pad quadrato; le regole del bordo e della maschera sono spente finché non si dà una cifra, quelle della maschera confrontano i due file Gerber (i loro punti sono quelli dei file) e il controllo degli anelli prende il pad come disegnato nel livello Gerber.
+* Gli utensili del magazzino si leggono dalla sua tabella CSV o dal file JSON, e la finestra usa il magazzino solo nel rapporto; la larghezza di una fresa a V si calcola dall'angolo, dalla profondità e da una punta piana impostata a mano, non si misura.
 
 **Prossimi passi**
 
-* Vedere la finestra su uno schermo e portarvi i controlli della riga di comando (`check`, `drc`, l'anteprima).
+* Vedere la finestra su uno schermo e portarvi l'anteprima della riga di comando.
 * Confrontare la strategia Voronoi e la correzione con punti di riferimento con schede fresate e con misure di una telecamera.
 * Livelli di serigrafia.
 * Confrontare i percorsi con schede realmente fresate e provarlo con file reali e con gli altri programmi della suite.

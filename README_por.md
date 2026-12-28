@@ -108,6 +108,7 @@ Cada linha é uma parte deste repositório e a luz diz até onde chega hoje. É 
 * **Uma estratégia Voronoi** (`src/voronoi.rs`): `voronoi = yes` (no por omissão) traça um único percurso a meio do espaço entre duas peças de cobre, cada ponto tão longe de uma como da outra, em vez de um percurso à volta de cada peça. O percurso só é traçado onde o espaço não é mais largo do que `voronoi_max_gap_mm` (1 por omissão; de 0.05 a 20) e onde a ferramenta cabe; os sítios onde não cabe são listados com as suas coordenadas e não se traça nada aí. É uma passagem de troços abertos feita com a ferramenta mais fina, não pode estar ativa juntamente com `forced_isolation`, e ambas as definições são parâmetros da janela.
 * **A serigrafia gravada** (`src/silk.rs`): `eh3d-isocam silk CAMADA.gto SAIDA.nc` junta os traços que se tocam pelas pontas, corta uma região ao longo do seu bordo e grava-os a `silk_depth_mm` com uma ferramenta de `silk_tool_mm`; avisa que a linha é tão larga como a ferramenta e fica cortada na placa, diz que traços têm outra largura (`silk_width_tolerance_mm`) e conta as pastilhas carimbadas que deixa de fora. Escreve G-code ou um desenho DXF, nunca um traçado de plotter.
 * **O relatório antes do trabalho** (`src/report.rs`): `eh3d-isocam report CAMADA.gtl` diz as passagens, os trajetos, o comprimento do corte, as ferramentas pela ordem em que são usadas, os arcos, o tempo e os avisos do ensaio em seco, confronta cada ferramenta com a tabela CSV do armazém de ferramentas (`crib_file`: uma fresa pelo seu diâmetro, uma ponta em V ou um gravador pela largura que corta à profundidade do trabalho) e junta as verificações da camada (sítios onde a ferramenta não cabe, zonas problemáticas, regras de projeto). Termina com 1, o código de saída de uma verificação não superada, quando há algo a ver. A janela faz o mesmo relatório e as mesmas verificações sem ecrã (`Window::report_text`, `Window::checks_text`); os botões que as chamam ainda não estão escritos.
+* **Regras da borda e da máscara de soldadura, desligadas de origem** (`src/rules.rs`): o `drc` e o `report` dizem também o cobre a menos de `rule_edge_clearance_mm` do contorno, as pastilhas que a camada de máscara (`--mask-layer`) não abre `rule_mask_margin_mm` a toda a volta e as aberturas com menos de `rule_mask_web_mm` de máscara entre elas; 0, o valor por defeito, não verifica, e uma regra sem ficheiro para a fazer é dita como não verificada. A janela tem um botão para as verificações e outro para o relatório, e mostra o que dizem; o armazém também pode ser lido do ficheiro JSON do programa de ferramentas.
 * **Onde vai o trabalho na mesa** (`src/config.rs`): `offset_x_mm` e `offset_y_mm` (0 por omissão, de -10000 a 10000) deslocam todas as saídas da mesma quantidade, depois da escala e dos pontos de referência: os trajetos do cobre, os furos de um ficheiro de furação e o corte em redor da placa, de modo que um trabalho pode ser colocado em qualquer ponto da mesa da máquina; os limites da máquina (`machine_profile`) continuam a recusar um programa que o deslocamento tire da mesa.
 * **Uma só caixa para todas as saídas de uma placa** (`src/board.rs`): a rotação, a viragem, o painel, a escala, os furos de alinhamento e a origem dos ficheiros de plotter saem da mesma caixa em `isolate`, `drills` e `route`, na janela e na linha de comandos: a caixa do contorno quando existe e, se não, a união de tudo o que está carregado (o cobre, os furos com o seu tamanho, a camada da máscara e, num projeto, as outras camadas de cobre do trabalho). Sem contorno, dê a cada comando os outros ficheiros da placa (`--drills`, `--with-layer FICHEIRO`, uma vez por cada). Verificado com testes sobre ficheiros inventados; nada foi experimentado numa máquina.
 
@@ -264,6 +265,7 @@ EH3D-ISOCAM/
 │   ├── main.rs                                  a linha de comandos
 │   ├── preview.rs                               as passagens desenhadas em SVG ou texto
 │   ├── report.rs                                o relatório antes do trabalho, as ferramentas contra o armazém e as verificações
+│   ├── rules.rs                                 as regras da borda da placa e da máscara de soldadura
 │   ├── silk.rs                                  a serigrafia gravada: traços juntos, regiões cortadas ao longo do bordo
 │   ├── simulate.rs                              a passagem em seco de um programa G-code: tempo, percurso, corte mais fundo e achados em oito línguas
 │   ├── toolpath.rs                              o percurso da ferramenta de um programa para a imagem: rápido, descida e corte por profundidade
@@ -286,6 +288,7 @@ EH3D-ISOCAM/
 │   ├── files.rs                                 testes dos ficheiros de furação e contorno
 │   ├── isocam.rs                                testes da biblioteca e da linha de comandos
 │   ├── job_report.rs                            testes do relatório antes do trabalho e da verificação do armazém
+│   ├── design_rules.rs                          testes dessas regras, do armazém em JSON e dos botões da janela
 │   ├── job_safety.rs                            testes dos limites da máquina e da passagem em seco
 │   ├── kinds.rs                                 tolerância para pads, preenchimentos, tipos de ficheiro, canetas, DXF
 │   ├── layout.rs                                testes de dupla face, painéis, regras e linha de comandos
@@ -339,19 +342,19 @@ EH3D-ISOCAM/
 
 **Limites conhecidos hoje**
 
-* A janela não foi vista num ecrã; usa as definições por defeito além dos parâmetros que mostra e não cobre os comandos `check`, `drc`, `info`, `preview` e `rubout-area`: esses ficam na linha de comandos.
+* A janela não foi vista num ecrã; usa as definições por defeito além dos parâmetros que mostra e não cobre os comandos `info`, `preview` e `rubout-area`: esses ficam na linha de comandos.
 * Não foi experimentado numa máquina nem com uma coleção de ficheiros reais, e não teve revisão independente.
 * Os percursos são exatos a meia célula, não à própria curva; a estratégia Voronoi só foi experimentada com pistas sintéticas, um percurso forçado deixa uma ferramenta mais larga do que o espaço tocar no cobre dos dois lados, a correção com pontos de referência move os percursos mas mantém o tamanho do desvio da ferramenta, a escala é em relação ao centro da placa, não há camada de serigrafia e nenhuma placa foi fresada com estes percursos.
 * A máscara de soldadura segue os pads tal como estão desenhados (cada flash, incluindo as formas de uma macro ou de uma abertura de bloco); as pistas ficam cobertas e uma margem negativa não encolhe uma região.
 * A retirada do cobre restante faz-se com anéis de uma ferramenta mais larga a uma distância do cobre: os sítios mais estreitos do que essa ferramenta mantêm o seu cobre, e não segue a borda da placa.
 * Os troços omitidos para uma ferramenta mais fina são decididos numa grelha com duas células de margem; prefere-se cortar um troço duas vezes a deixá-lo por cortar.
 * Os ficheiros de furação são escritos em milésimos de polegada inteiros (convenção dos programas Bungard): um diâmetro `T1C0.8` sem unidade é lido como milímetros a partir de 0,2 e como polegadas abaixo disso; os ficheiros com ranhuras ou percursos de fresagem deixam-nos de fora com uma nota. Os ficheiros escritos só foram relidos pelos leitores desta suite, não por outros programas nem máquinas.
-* As regras de projeto não arredondam os cantos de uma pastilha quadrada e não verificam o cobre em relação à borda da placa nem à máscara de soldadura; a verificação dos anéis toma a pastilha como desenhada na camada Gerber.
-* As ferramentas do armazém são lidas da sua tabela CSV, não do ficheiro JSON, e a janela não usa o armazém; a largura de uma fresa em V calcula-se a partir do ângulo, da profundidade e de uma ponta plana definida à mão, não é medida.
+* As regras de projeto não arredondam os cantos de uma pastilha quadrada; as regras da borda e da máscara estão desligadas até se dar um valor, as da máscara comparam os dois ficheiros Gerber (os seus locais são os dos ficheiros) e a verificação dos anéis toma a pastilha como desenhada na camada Gerber.
+* As ferramentas do armazém são lidas da sua tabela CSV ou do ficheiro JSON, e a janela só usa o armazém no relatório; a largura de uma fresa em V calcula-se a partir do ângulo, da profundidade e de uma ponta plana definida à mão, não é medida.
 
 **A seguir**
 
-* Ver a janela num ecrã e levar para ela as verificações da linha de comandos (`check`, `drc`, a pré-visualização).
+* Ver a janela num ecrã e levar para ela a pré-visualização da linha de comandos.
 * Comparar a estratégia Voronoi e a correção com pontos de referência com placas fresadas e com medições de uma câmara.
 * Camadas de serigrafia.
 * Comparar os percursos com placas realmente fresadas e experimentá-lo com ficheiros reais e com os outros programas da suite.

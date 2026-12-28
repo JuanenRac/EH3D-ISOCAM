@@ -4,6 +4,14 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- **Rules against the board edge and the solder mask, off by default:** `rule_edge_clearance_mm` (copper too close to the outline), `rule_mask_margin_mm` (a pad the mask layer does not open by that much all round) and `rule_mask_web_mm` (too little mask between two openings), in `drc`, `report` and the window. A rule whose file is missing is said as not checked. 0 checks nothing, so a job with none of them is checked as before. Tried on made-up shapes only.
+
+- **The tool crib is also read from its JSON file:** `--crib` takes the CSV table or the file the crib program keeps.
+
+- **Buttons for the checks and the report in the window,** which show what `drc`, `check` and `report` say, in the eight languages. The window has not been looked at on a screen.
+
 ## [0.3.1] - Built against the current shared libraries
 
 **No macOS binaries in this release:** GitHub does not assign macOS machines at present. They come back when it does.

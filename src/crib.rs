@@ -3,8 +3,8 @@
 // Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
 // GPL-3.0-or-later - see LICENSE
 // =============================================================================
-//! The tools of the crib of EH3D-TOOL-MANAGER as the source of the tools of a job: the CSV table the crib program exports is read here (no dependency on its crates, only on the
-//! table), a tool is chosen by its number and the width it cuts with becomes the tool of the plan. Plain code: nothing here opens a file.
+//! The tools of the crib of EH3D-TOOL-MANAGER as the source of the tools of a job: the CSV table the crib program exports, or the JSON file it keeps the crib in, is read here (no
+//! dependency on its crates, only on those files), a tool is chosen by its number and the width it cuts with becomes the tool of the plan. Plain code: nothing here opens a file.
 
 use crate::config::Settings;
 
@@ -81,6 +81,103 @@ fn unformula(text: &str) -> String {
         Some(rest) if rest.starts_with(FORMULA_START) => rest.to_string(),
         _ => text.to_string(),
     }
+}
+
+/// The newest format of the crib file that is read (1, or 2 when it also holds sheets of stencil material).
+pub const JSON_SCHEMA_MAX: u64 = 2;
+
+/// Reads the crib in either of its two forms: a text that starts with `{` is the JSON file of the crib program, anything else its CSV table.
+pub fn parse(text: &str) -> Result<Vec<CribTool>, String> {
+    if text
+        .trim_start_matches('\u{feff}')
+        .trim_start()
+        .starts_with('{')
+    {
+        parse_json(text)
+    } else {
+        parse_csv(text)
+    }
+}
+
+/// Reads the JSON file of the crib program (`{"schema_version":1,"tools":[...]}`): of each tool `id`, `name`, `kind`, `diameter_mm` and `tip_angle_deg`, with the same checks
+/// as the table; the other keys and the sheets are left alone.
+pub fn parse_json(text: &str) -> Result<Vec<CribTool>, String> {
+    let doc: serde_json::Value = serde_json::from_str(text.trim_start_matches('\u{feff}'))
+        .map_err(|e| format!("the crib is not JSON: {e}"))?;
+    let schema = doc
+        .get("schema_version")
+        .and_then(serde_json::Value::as_u64)
+        .ok_or("the crib has no schema_version")?;
+    if schema > JSON_SCHEMA_MAX {
+        return Err(format!(
+            "the crib has format {schema}; this program reads up to {JSON_SCHEMA_MAX}"
+        ));
+    }
+    let list = doc
+        .get("tools")
+        .and_then(serde_json::Value::as_array)
+        .ok_or("the crib has no list of tools")?;
+    if list.len() > MAX_TOOLS {
+        return Err(format!(
+            "the crib has {} tools: more than the {MAX_TOOLS} allowed",
+            list.len()
+        ));
+    }
+    let mut tools: Vec<CribTool> = Vec::new();
+    for (i, item) in list.iter().enumerate() {
+        let n = i + 1;
+        let id = item
+            .get("id")
+            .and_then(serde_json::Value::as_u64)
+            .and_then(|v| u32::try_from(v).ok())
+            .filter(|&v| v >= 1)
+            .ok_or_else(|| format!("tool {n}: the id is not a whole number from 1"))?;
+        if tools.iter().any(|t| t.id == id) {
+            return Err(format!("tool {n}: the id {id} is used twice"));
+        }
+        let text_of = |key: &str| {
+            item.get(key)
+                .and_then(serde_json::Value::as_str)
+                .ok_or_else(|| format!("tool {n}: it has no {key}"))
+        };
+        let kind = Kind::parse(text_of("kind")?).map_err(|e| format!("tool {n}: {e}"))?;
+        let diameter_mm = item
+            .get("diameter_mm")
+            .and_then(serde_json::Value::as_f64)
+            .filter(|d| d.is_finite() && *d > 0.0 && *d <= MAX_DIAMETER_MM)
+            .ok_or_else(|| {
+                format!(
+                    "tool {n}: diameter_mm must be a number above 0 and at most {MAX_DIAMETER_MM}"
+                )
+            })?;
+        let tip_angle_deg = match item.get("tip_angle_deg") {
+            None | Some(serde_json::Value::Null) => None,
+            Some(v) => Some(
+                v.as_f64()
+                    .filter(|a| a.is_finite() && (ANGLE_LIMITS.0..=ANGLE_LIMITS.1).contains(a))
+                    .ok_or_else(|| {
+                        format!(
+                            "tool {n}: tip_angle_deg must be a number from {} to {}",
+                            ANGLE_LIMITS.0, ANGLE_LIMITS.1
+                        )
+                    })?,
+            ),
+        };
+        if matches!(kind, Kind::VBit | Kind::Engraver) && tip_angle_deg.is_none() {
+            return Err(format!(
+                "tool {n}: a {} needs its tip_angle_deg",
+                kind.key()
+            ));
+        }
+        tools.push(CribTool {
+            id,
+            name: text_of("name")?.to_string(),
+            kind,
+            diameter_mm,
+            tip_angle_deg,
+        });
+    }
+    Ok(tools)
 }
 
 /// Splits the table in rows of fields, honouring the double quotes. An unclosed quote, or text after a closing quote, is an error.
