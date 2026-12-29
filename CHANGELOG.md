@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Changed
+
+- **Pictures of the README:** taken again with the current window of the program.
+
 ## [0.3.2] - ISOCAM: Gerber study options and new shared base
 
 ### Changed
