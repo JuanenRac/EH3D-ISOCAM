@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Changed
+
+- **The shared libraries are pinned again:** the workflows build against EH3D-CORE-LIBS v0.2.4 and against EH3D-COMMON v0.5.6, and the check of the third-party notices uses the tool of that same version.
+
 ### Added
 
 - **A notice of a new version in the window, off until you turn it on:** once a day at most it asks GitHub for the latest release and checks its signed record, and shows the version and the address of the releases; it downloads and installs nothing and sends nothing about you or your files. Not looked at on a screen.
