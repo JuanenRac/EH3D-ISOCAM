@@ -159,6 +159,8 @@ Como as partes deste repositório se encaixam: quem o usa, o que contém e de qu
 
 A biblioteca é `eh3d_isocam` (`use eh3d_isocam::...`); a linha de comandos é `eh3d-isocam`. Cada comando escreve o resultado na saída padrão e comunica um erro na saída de erros com um código de saída diferente de zero. Nada passa pela rede, a não ser que se peça o modo servidor (ver Configuração). O texto da ajuda (`eh3d-isocam help`) está em inglês:
 
+A única outra ligação é o aviso de nova versão da janela (**Avisar-me de novas versões**, desligado até o ligar): no máximo uma vez por dia pergunta ao GitHub qual é a última release e verifica o seu registo assinado; não transfere nem instala nada e não envia nada sobre si nem sobre os seus ficheiros.
+
 O código de saída segue a convenção da suite: 0 se a execução correu bem, 1 se uma verificação não passou ou o trabalho falhou (por exemplo um ficheiro que não se consegue ler) e 2 se a linha de comandos foi mal utilizada (um comando ou uma opção desconhecidos, ou algo de que um comando precisa e que falta). `check`, `drc`, `report` e `simulate` terminam com 1 quando há um achado e também quando não encontram nada mas não puderam verificar uma parte dos ficheiros (cobre não desenhado, um ficheiro talvez cortado, rasgos deixados fora dos furos, um programa sem movimentos): o resultado é inconclusivo, não é uma aprovação. `inconclusive_exit_zero = yes` no ficheiro de definições (`--inconclusive-exit-zero yes`) termina com 0 uma execução inconclusiva, e a saída continua a dizê-lo.
 
 ```text

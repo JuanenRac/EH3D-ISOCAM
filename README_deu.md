@@ -159,6 +159,8 @@ Wie die Teile dieses Repositorys zusammenpassen: wer es nutzt, was es enthält u
 
 Die Bibliothek ist `eh3d_isocam` (`use eh3d_isocam::...`); die Kommandozeile ist `eh3d-isocam`. Jeder Befehl gibt sein Ergebnis auf der Standardausgabe aus und meldet einen Fehler auf der Fehlerausgabe mit einem Exit-Code ungleich null. Nichts geht über das Netzwerk, außer der Servermodus wird verlangt (siehe Konfiguration). Der Hilfetext (`eh3d-isocam help`) ist englisch:
 
+Die einzige weitere Verbindung ist der Hinweis des Fensters auf neue Versionen (**Über neue Versionen informieren**, aus, bis Sie ihn einschalten): höchstens einmal am Tag fragt er bei GitHub nach der neuesten Veröffentlichung und prüft deren signierten Datensatz; er lädt und installiert nichts und sendet nichts über Sie oder Ihre Dateien.
+
 Der Exitcode folgt der Konvention der Suite: 0, wenn der Lauf gut ging, 1, wenn eine Prüfung nicht bestanden wurde oder die Arbeit scheiterte (zum Beispiel eine Datei, die nicht gelesen werden kann), und 2, wenn die Befehlszeile falsch benutzt wurde (ein unbekannter Befehl oder eine unbekannte Option oder etwas, das ein Befehl braucht und fehlt). `check`, `drc`, `report` und `simulate` enden mit 1 bei einem Befund und auch dann, wenn sie nichts finden, aber einen Teil der Dateien nicht prüfen konnten (nicht gezeichnetes Kupfer, eine möglicherweise abgeschnittene Datei, aus den Bohrungen weggelassene Langlöcher, ein Programm ohne Bewegung): Dieses Ergebnis ist nicht schlüssig, nicht bestanden. `inconclusive_exit_zero = yes` in der Einstellungsdatei (`--inconclusive-exit-zero yes`) beendet einen nicht schlüssigen Lauf mit 0, und die Ausgabe sagt es weiterhin.
 
 ```text
