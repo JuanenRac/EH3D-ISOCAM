@@ -19,6 +19,7 @@ use eframe::egui::{
     self, Color32, FontData, FontDefinitions, FontFamily, Pos2, Rect, Stroke, Vec2,
 };
 use eh3d_project::suitetext::S;
+use eh3d_update_notice::{words, Notifier};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
@@ -67,7 +68,16 @@ struct App {
     shot: Option<ShotState>,
     dialog: Option<Dialog>,
     fit_pending: bool,
+    /// The notice of a new version: only in the window a person runs, never in the picture mode.
+    notice: Option<Notifier>,
 }
+
+/// What the notice of a new version says about this program.
+const THIS_PROGRAM: eh3d_update_notice::App = eh3d_update_notice::App {
+    repository: "EH3D-ISOCAM",
+    program: "eh3d-isocam",
+    version: env!("CARGO_PKG_VERSION"),
+};
 
 impl App {
     fn new(lang: Lang, initial: Option<PathBuf>) -> App {
@@ -81,6 +91,23 @@ impl App {
             shot: None,
             dialog: None,
             fit_pending,
+            notice: None,
+        }
+    }
+
+    /// The line with the new version, when the notice is on and there is one.
+    fn notice_bar(&mut self, ui: &mut egui::Ui) {
+        let Some(notice) = self.notice.as_mut() else {
+            return;
+        };
+        if notice.poll() {
+            ui.ctx()
+                .request_repaint_after(std::time::Duration::from_millis(200));
+        }
+        if let Some(text) = notice.message(self.win.lang) {
+            egui::Panel::bottom("new_version").show(ui, |ui| {
+                ui.add(egui::Label::new(egui::RichText::new(text).color(ACCENT)).selectable(true));
+            });
         }
     }
 
@@ -185,6 +212,18 @@ impl App {
                             }
                         });
                     ui.label(egui::RichText::new(Msg::Language.tr(lang)).color(DIM));
+                    if let Some(notice) = self.notice.as_mut() {
+                        ui.separator();
+                        let mut on = notice.enabled();
+                        if ui
+                            .checkbox(&mut on, words::switch(lang))
+                            .on_hover_text(words::explain(lang))
+                            .changed()
+                        {
+                            // a settings folder that cannot be written keeps the switch for this run only
+                            let _ = notice.set_enabled(on);
+                        }
+                    }
                 });
             });
         });
@@ -1045,6 +1084,7 @@ impl eframe::App for App {
             self.ask(Job::OpenLayer);
         }
         self.top_bar(ui);
+        self.notice_bar(ui);
         self.status_bar(ui);
         self.side_panel(ui);
         self.canvas(ui);
@@ -1165,7 +1205,12 @@ pub fn run(initial: Option<PathBuf>, lang: Lang) -> eframe::Result {
         Box::new(move |cc| {
             install_fonts(&cc.egui_ctx);
             apply_theme(&cc.egui_ctx, ShotTheme::Forge);
-            Ok(Box::new(App::new(lang, initial)))
+            let mut app = App::new(lang, initial);
+            let mut notice = Notifier::new(THIS_PROGRAM);
+            // nothing is asked while the notice is off
+            notice.start();
+            app.notice = Some(notice);
+            Ok(Box::new(app))
         }),
     )
 }

@@ -6,6 +6,8 @@ All notable changes to this project are documented here.
 
 ### Added
 
+- **A notice of a new version in the window, off until you turn it on:** once a day at most it asks GitHub for the latest release and checks its signed record, and shows the version and the address of the releases; it downloads and installs nothing and sends nothing about you or your files. Not looked at on a screen.
+
 - **Rules against the board edge and the solder mask, off by default:** `rule_edge_clearance_mm` (copper too close to the outline), `rule_mask_margin_mm` (a pad the mask layer does not open by that much all round) and `rule_mask_web_mm` (too little mask between two openings), in `drc`, `report` and the window. A rule whose file is missing is said as not checked. 0 checks nothing, so a job with none of them is checked as before. Tried on made-up shapes only.
 
 - **The tool crib is also read from its JSON file:** `--crib` takes the CSV table or the file the crib program keeps.

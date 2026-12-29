@@ -159,6 +159,8 @@ How the parts of this repository fit together: who uses it, what it holds and wh
 
 The library is `eh3d_isocam` (`use eh3d_isocam::...`); the command line is `eh3d-isocam`. Each command prints its result on the standard output and reports an error on the standard error with a non-zero exit code. Nothing goes over the network unless the server mode is asked for (see Configuration). The text of the help (`eh3d-isocam help`) is in English:
 
+The one other connection is the notice of a new version of the window (**Tell me about new versions**, off until you turn it on): at most once a day it asks GitHub for the latest release and checks its signed record; it downloads and installs nothing and sends nothing about you or your files.
+
 The exit code follows the convention of the suite: 0 when the run went well, 1 when a verification was not passed or the work failed (for example a file that cannot be read) and 2 when the command line was used wrongly (an unknown command or option, or something a command needs that is missing). `check`, `drc`, `report` and `simulate` end with 1 for a finding and also when they find nothing but could not look at part of the files (copper that is not drawn, a file that may be cut short, slots left out of the holes, a program with no move): that result is inconclusive, not a pass. `inconclusive_exit_zero = yes` in the settings file (`--inconclusive-exit-zero yes`) ends an inconclusive run with 0, and the output still says it.
 
 ```text
