@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.3.2] - ISOCAM: Gerber study options and new shared base
+
 ### Changed
 
 - **The shared libraries are pinned again:** the workflows build against EH3D-CORE-LIBS v0.2.4 and against EH3D-COMMON v0.5.6, and the check of the third-party notices uses the tool of that same version.
