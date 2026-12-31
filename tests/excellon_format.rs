@@ -435,6 +435,8 @@ fn the_command_line_routes_in_2_4_with_the_option_and_with_a_configuration_file(
         "2",
         "--excellon-format",
         "2.4",
+        "--tab-count",
+        "0",
     ]);
     assert!(ok, "{err}");
     assert!(text.contains("1 paths"), "{text}");
@@ -468,14 +470,26 @@ fn the_command_line_routes_in_2_4_with_the_option_and_with_a_configuration_file(
         "{lo} {hi}"
     );
     let cfg = tmp("excellon_24_route.cfg");
-    std::fs::write(&cfg, "excellon_format = 2.4\nroute_tool_mm = 2\n").unwrap();
+    std::fs::write(
+        &cfg,
+        "excellon_format = 2.4\nroute_tool_mm = 2\ntab_count = 0\n",
+    )
+    .unwrap();
     let out2 = tmp("excellon_24_route2.ncd");
     let (ok, _, err) = run(&["route", &outline, &out2, "--config", &cfg]);
     assert!(ok, "{err}");
     assert_eq!(std::fs::read_to_string(&out2).unwrap(), written);
     // without the option the file is in whole mils as before
     let out3 = tmp("excellon_24_route3.ncd");
-    let (ok, _, err) = run(&["route", &outline, &out3, "--route-tool-mm", "2"]);
+    let (ok, _, err) = run(&[
+        "route",
+        &outline,
+        &out3,
+        "--route-tool-mm",
+        "2",
+        "--tab-count",
+        "0",
+    ]);
     assert!(ok, "{err}");
     let plain = std::fs::read_to_string(&out3).unwrap();
     assert!(

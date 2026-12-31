@@ -208,7 +208,7 @@ const LAYER: &str =
 const OUTLINE: &str = "%FSLAX24Y24*%\n%MOMM*%\n%ADD10C,0.1*%\nD10*\nX0Y0D02*\nX300000Y0D01*\nX300000Y220000D01*\nX0Y220000D01*\nX0Y0D01*\nM02*\n";
 
 #[test]
-fn isolate_puts_the_cut_round_the_outline_first_and_keeps_the_origin() {
+fn isolate_puts_the_cut_round_the_outline_last_and_keeps_the_origin() {
     let dir = env!("CARGO_TARGET_TMPDIR");
     let layer = format!("{dir}/two_sided_layer.gtl");
     let outline = format!("{dir}/two_sided_outline.gbr");
@@ -245,7 +245,7 @@ fn isolate_puts_the_cut_round_the_outline_first_and_keeps_the_origin() {
     assert!(ok, "{err}");
     let plain = std::fs::read_to_string(&out).unwrap();
     assert!(plain.contains("SP1;") && !plain.contains("SP4;"), "{plain}");
-    // with it: the cut first on pen 1, the isolation on pen 4, and the origin of the board
+    // with it: the cut last on pen 1, the isolation on pen 4, and the origin of the board
     let (ok, err) = run(&[
         "--plot-outline",
         "yes",
@@ -260,10 +260,10 @@ fn isolate_puts_the_cut_round_the_outline_first_and_keeps_the_origin() {
     let text = std::fs::read_to_string(&out).unwrap();
     let one = text.find("SP1;").unwrap();
     let four = text.find("SP4;").unwrap();
-    assert!(one < four, "{text}");
+    assert!(four < one, "{text}");
     // the tool of 2 mm runs 1 mm outside the board: x from -1 mm (-40 units)
-    assert!(text[one..four].contains("-40"), "{text}");
-    assert!(!text[four..].contains('-'), "{text}");
+    assert!(text[one..].contains("-40"), "{text}");
+    assert!(!text[four..one].contains('-'), "{text}");
     // the usual way moves everything to positive coordinates
     let (ok, err) = run(&["--plot-outline", "yes"]);
     assert!(ok, "{err}");

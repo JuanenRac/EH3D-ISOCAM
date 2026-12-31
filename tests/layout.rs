@@ -643,7 +643,15 @@ fn the_board_outline_is_routed_to_a_plot_file_and_a_drill_file() {
     std::fs::write(&outline, "%FSLAX24Y24*%\n%MOMM*%\n%ADD10C,0.1*%\nD10*\nG01*\nX0Y0D02*\nX500000Y0D01*\nX500000Y300000D01*\nX0Y300000D01*\nX0Y0D01*\nM02*\n").unwrap();
     for ext in ["plt", "ncd"] {
         let file = tmp(&format!("isocam_route.{ext}"));
-        let (ok, out, err) = run(&["route", &outline, &file, "--route-tool-mm", "2"]);
+        let (ok, out, err) = run(&[
+            "route",
+            &outline,
+            &file,
+            "--route-tool-mm",
+            "2",
+            "--tab-count",
+            "0",
+        ]);
         assert!(ok, "{err}");
         assert!(out.contains("1 paths"), "{out}");
         let text = std::fs::read_to_string(&file).unwrap();

@@ -166,7 +166,7 @@ fn the_cutouts_are_routed_before_the_outside_of_the_board() {
     let text = std::fs::read_to_string(&plot).unwrap();
     // the outside goes beyond 35 mm (1400 units) in X; nothing does before the cutout is done
     let xs: Vec<i64> = text
-        .split(|c: char| c == ';' || c == '\n')
+        .split([';', '\n'])
         .filter_map(|l| l.trim().strip_prefix("PD").or(l.trim().strip_prefix("PA")))
         .filter_map(|l| l.split(',').next()?.trim().parse().ok())
         .collect();

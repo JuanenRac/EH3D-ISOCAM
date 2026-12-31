@@ -1153,7 +1153,9 @@ mod tests {
 
     #[test]
     fn the_cut_round_the_board_is_a_routing_file_or_a_plot() {
-        let s = Settings::default();
+        // one path: no bridge splits it
+        let mut s = Settings::default();
+        s.set("tab_count", "0").unwrap();
         let whole = Bounds {
             min_x: 0.0,
             min_y: 0.0,
