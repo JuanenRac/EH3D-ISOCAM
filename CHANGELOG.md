@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.3.3] - Outputs that would short or break the board are refused
+
+### Before updating
+
+- Paths that would leave two tracks joined, a cut-out narrower than the tool or an outline that does not close are now refused, and the board is held by bridges unless they are turned off. Not tried on a machine.
+
 ### Fixed
 
 - **Voronoi paths that leave pieces joined are not written:** where the paths stop, the copper left on the board still touched both pieces, so two nets could be short-circuited with no word. `isolate` and the window now check that every piece ends up apart and refuse otherwise (`--force` or the box writes anyway).
