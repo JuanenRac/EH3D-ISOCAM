@@ -183,11 +183,14 @@ pub enum Msg {
     NoteOutlineFlashes,
     VerdictInconclusive,
     UncheckedRefused,
+    VoronoiJoined,
+    CutoutTooNarrow,
+    RuboutNotMoved,
     UncheckedBlocked,
 }
 
 impl Msg {
-    pub const ALL: [Msg; 174] = [
+    pub const ALL: [Msg; 177] = [
         Msg::Open,
         Msg::Export,
         Msg::Compute,
@@ -361,6 +364,9 @@ impl Msg {
         Msg::NoteOutlineFlashes,
         Msg::VerdictInconclusive,
         Msg::UncheckedRefused,
+        Msg::VoronoiJoined,
+        Msg::CutoutTooNarrow,
+        Msg::RuboutNotMoved,
         Msg::UncheckedBlocked,
     ];
 
@@ -2076,6 +2082,36 @@ impl Msg {
                 "判定できません：ファイルの一部を確認できなかったため、合格ではありません",
                 "无法定论：文件的一部分未能检查，因此不能算通过",
                 "Inconclusivo: uma parte dos ficheiros não pôde ser verificada, por isso isto não é uma aprovação",
+            ],
+            Msg::VoronoiJoined => [
+                "{0} pieces of copper stay joined by the copper the Voronoi paths leave: the board would be short-circuited; --force or the box writes anyway",
+                "{0} piezas de cobre siguen unidas por el cobre que dejan las trayectorias Voronoi: la placa quedaría en cortocircuito; --force o la casilla escriben de todos modos",
+                "{0} Kupferteile bleiben durch das Kupfer verbunden, das die Voronoi-Bahnen stehen lassen: die Platine wäre kurzgeschlossen; --force oder das Kästchen schreibt trotzdem",
+                "{0} pièces de cuivre restent reliées par le cuivre que laissent les trajets de Voronoï : la carte serait en court-circuit ; --force ou la case écrit quand même",
+                "{0} pezzi di rame restano uniti dal rame lasciato dai percorsi di Voronoi: la scheda sarebbe in cortocircuito; --force o la casella scrive comunque",
+                "ボロノイのパスが残す銅で {0} 個の銅パターンがつながったままです。基板はショートします。--force またはチェックでそれでも書き出します",
+                "有 {0} 块铜仍被 Voronoi 路径留下的铜连在一起：电路板会短路；--force 或勾选框可强制输出",
+                "{0} peças de cobre continuam ligadas pelo cobre que as trajetórias de Voronoi deixam: a placa ficaria em curto-circuito; --force ou a caixa escreve na mesma",
+            ],
+            Msg::CutoutTooNarrow => [
+                "{0} cutouts are narrower than the routing tool and would not be cut (first near {1}); use a thinner tool, or --force or the box",
+                "{0} recortes son más estrechos que la fresa de contorno y no se cortarían (el primero cerca de {1}); use una fresa más fina, o --force o la casilla",
+                "{0} Ausschnitte sind schmaler als der Fräser und würden nicht geschnitten (der erste bei {1}); dünneren Fräser verwenden, oder --force bzw. das Kästchen",
+                "{0} découpes sont plus étroites que la fraise et ne seraient pas coupées (la première près de {1}) ; prenez une fraise plus fine, ou --force ou la case",
+                "{0} asole sono più strette della fresa e non verrebbero tagliate (la prima vicino a {1}); usare una fresa più sottile, oppure --force o la casella",
+                "{0} か所の切り抜きが外形加工工具より狭く、加工されません（最初は {1} 付近）。細い工具を使うか、--force またはチェックを使ってください",
+                "有 {0} 处开槽比外形铣刀窄，不会被切割（第一处在 {1} 附近）；请换更细的刀具，或使用 --force 或勾选框",
+                "{0} recortes são mais estreitos do que a fresa de contorno e não seriam cortados (o primeiro perto de {1}); use uma fresa mais fina, ou --force ou a caixa",
+            ],
+            Msg::RuboutNotMoved => [
+                "rubout-area does not move its lines with offset, scale, reference points, turning, mirroring or a panel: they would clear the wrong place; take those settings off, or --force",
+                "rubout-area no mueve sus líneas con desplazamiento, escala, fiduciales, giro, espejo o panel: vaciaría el sitio equivocado; quite esos ajustes, o --force",
+                "rubout-area verschiebt seine Linien nicht mit Versatz, Maßstab, Passmarken, Drehung, Spiegelung oder Nutzen: es würde an der falschen Stelle räumen; diese Einstellungen entfernen, oder --force",
+                "rubout-area ne déplace pas ses lignes avec décalage, échelle, mires, rotation, miroir ou panneau : il viderait au mauvais endroit ; retirez ces réglages, ou --force",
+                "rubout-area non sposta le sue linee con offset, scala, riferimenti, rotazione, specchio o pannello: svuoterebbe il posto sbagliato; togliere quelle impostazioni, oppure --force",
+                "rubout-area はオフセット、拡大率、基準点、回転、反転、面付けに合わせて線を移動しません。違う場所を削ります。これらの設定を外すか、--force を使ってください",
+                "rubout-area 不会随偏移、缩放、基准点、旋转、镜像或拼板移动线条：会清除错误的位置；请取消这些设置，或使用 --force",
+                "rubout-area não move as suas linhas com deslocamento, escala, pontos de referência, rotação, espelho ou painel: limparia o sítio errado; retire essas definições, ou --force",
             ],
             Msg::UncheckedRefused => [
                 "Part of the files could not be read whole, so the paths could be wrong ({0}); --force writes anyway",

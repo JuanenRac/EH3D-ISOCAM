@@ -138,7 +138,7 @@ fn route_says_what_it_did_to_the_outline_and_refuses_a_cut_off_the_table() {
     let outline = tmp("isocam_shape.gko");
     std::fs::write(&outline, BOARD_WITH_CUTOUT).unwrap();
     let plain = tmp("isocam_shape_plain.ncd");
-    let (ok, out, err) = run(&["route", &outline, &plain]);
+    let (ok, out, err) = run(&["route", &outline, &plain, "--tab-count", "0"]);
     assert!(ok, "{err}");
     assert!(out.contains("2 paths"), "{out}");
     assert!(
@@ -154,6 +154,8 @@ fn route_says_what_it_did_to_the_outline_and_refuses_a_cut_off_the_table() {
         "5",
         "--outline-min-cutout-mm",
         "5",
+        "--tab-count",
+        "0",
     ]);
     assert!(ok, "{err}");
     assert!(out.contains("1 paths"), "{out}");

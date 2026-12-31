@@ -104,13 +104,25 @@ fn declares_whole_mils(text: &str) -> bool {
         .all(|declared| text.lines().any(|l| l.trim() == declared))
 }
 
+/// Whether a line of the header declares inches.
+fn declares_inch(text: &str) -> bool {
+    text.lines()
+        .map(str::trim)
+        .take_while(|l| *l != "%")
+        .any(|l| l == "INCH" || l.starts_with("INCH,"))
+}
+
 /// The holes of a file in whole mils, read with the reader of the Bungard formats.
-fn mils_drills(f: &ncd::DrillFile) -> Result<Drills, String> {
+fn mils_drills(f: &ncd::DrillFile, inch: bool) -> Result<Drills, String> {
+    // a header that says INCH is believed: the guess by size is only for a file that says nothing
     let dia = |t: u8| {
-        f.diameters
-            .iter()
-            .find(|d| d.0 == t)
-            .map_or(0.0, |d| mm_of_inch_or_mm(d.1))
+        f.diameters.iter().find(|d| d.0 == t).map_or(0.0, |d| {
+            if inch {
+                d.1 * 25.4
+            } else {
+                mm_of_inch_or_mm(d.1)
+            }
+        })
     };
     let holes: Vec<Hole> = f
         .holes
@@ -182,7 +194,7 @@ pub(crate) fn read_drills_defining(
     let two_four = format == ExcellonFormat::TwoFour;
     if !two_four && declares_whole_mils(text) {
         if let Ok(mils) = ncd::parse_as(text, None) {
-            return mils_drills(&mils);
+            return mils_drills(&mils, declares_inch(text));
         }
     }
     // the format asked for goes first as a comment, which the reader takes as a default: a format that the file states itself comes later and wins; the line it takes is not counted
@@ -226,7 +238,7 @@ pub(crate) fn read_drills_defining(
             None => return Err(refused()),
             Some(NumberFormat::Mils) => {
                 let mils = ncd::parse_as(text, chosen).map_err(|e| e.to_string())?;
-                return mils_drills(&mils);
+                return mils_drills(&mils, declares_inch(text));
             }
             Some(NumberFormat::Digits {
                 metric,

@@ -14,18 +14,22 @@ rem Builds EH3D-ISOCAM (release).
 cd /d "%~dp0"
 set "TARGET_DIR=target"
 if defined CARGO_TARGET_DIR set "TARGET_DIR=%CARGO_TARGET_DIR%"
+set "RESULT=0"
 where cargo >nul 2>nul
 if errorlevel 1 (
     echo Rust is not installed. Get it from https://rustup.rs
+    set "RESULT=1"
     goto :end
 )
 cargo build --release
 if errorlevel 1 (
     echo.
     echo Build FAILED.
+    set "RESULT=1"
 ) else (
     echo.
     echo Build OK: %TARGET_DIR%\release\eh3d-isocam.exe
 )
 :end
 if not defined NOPAUSE pause
+exit /b %RESULT%

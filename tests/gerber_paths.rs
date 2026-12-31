@@ -72,7 +72,7 @@ fn every_board_of_a_step_and_repeat_is_in_the_outline() {
     assert!(near(b, [0.0, 0.0, 30.0, 5.0]), "{b:?}");
     let outline = file("panel.gko", &panel());
     let out = tmp("panel.ncd");
-    let (ok, said, err) = run(&["route", &outline, &out]);
+    let (ok, said, err) = run(&["route", &outline, &out, "--tab-count", "0"]);
     assert!(ok && said.contains("2 paths"), "{said} {err}");
 }
 

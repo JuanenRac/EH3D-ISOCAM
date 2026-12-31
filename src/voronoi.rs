@@ -39,6 +39,56 @@ pub struct Voronoi {
     pub narrow: Vec<Narrow>,
     /// The length of all the runs, in mm.
     pub length_mm: f64,
+    /// How many pieces of copper are still joined to another by the copper that is left after these paths.
+    pub joined: usize,
+}
+
+/// How many pieces of copper share a part of what is left once the paths are cut with a tool of radius `radius_mm`.
+fn pieces_left_joined(
+    bm: &crate::bitmap::Bitmap,
+    piece: &[u32],
+    paths: &[Vec<(f64, f64)>],
+    radius_mm: f64,
+    res: f64,
+) -> usize {
+    let (w, h) = (bm.w, bm.h);
+    let origin = bm.centre(0.0, 0.0);
+    let step = (
+        bm.centre(1.0, 0.0).0 - origin.0,
+        bm.centre(0.0, 1.0).1 - origin.1,
+    );
+    let mut on_path = vec![false; w * h];
+    for run in paths {
+        for s in run.windows(2) {
+            let (dx, dy) = (s[1].0 - s[0].0, s[1].1 - s[0].1);
+            let n = (dx.hypot(dy) / (res / 2.0)).ceil().max(1.0) as usize;
+            for i in 0..=n {
+                let u = i as f64 / n as f64;
+                let x = ((s[0].0 + dx * u - origin.0) / step.0).round();
+                let y = ((s[0].1 + dy * u - origin.1) / step.1).round();
+                if x >= 0.0 && y >= 0.0 && (x as usize) < w && (y as usize) < h {
+                    on_path[y as usize * w + x as usize] = true;
+                }
+            }
+        }
+    }
+    let near = if on_path.iter().any(|&p| p) {
+        Some(distance_mm(&on_path, w, h, res))
+    } else {
+        None
+    };
+    let left: Vec<bool> = (0..w * h)
+        .map(|i| bm.on[i] || near.as_ref().is_none_or(|d| f64::from(d[i]) > radius_mm))
+        .collect();
+    let (part, parts) = label(&left, w, h);
+    let mut inside: Vec<std::collections::BTreeSet<u32>> =
+        vec![std::collections::BTreeSet::new(); parts as usize + 1];
+    for i in 0..w * h {
+        if piece[i] > 0 && part[i] > 0 {
+            inside[part[i] as usize].insert(piece[i]);
+        }
+    }
+    inside.iter().map(|s| s.len()).filter(|&n| n > 1).sum()
 }
 
 const FAR: i32 = 1 << 20;
@@ -285,6 +335,7 @@ pub fn passes(scene: &Scene, plan: &Plan, max_gap_mm: f64) -> Result<Voronoi, St
         out.length_mm += len;
         pass.open.push(pts);
     }
+    out.joined = pieces_left_joined(&bm, &piece, &pass.open, tool_r, res);
     if !pass.open.is_empty() {
         out.passes.push(pass);
     }

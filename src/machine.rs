@@ -175,6 +175,7 @@ pub fn check_program(text: &str, limits: &Limits) -> Result<Checked, String> {
                 || d.code == codes::SYSTEM_COMMAND_IGNORED
                 || d.code == codes::CHARACTER_IGNORED
                 || d.code == codes::TEXT_AFTER_END
+                || d.code == codes::ORIGIN_CHANGED
         }) {
             return Err(format!(
                 "line {}: the program cannot be judged against the limits: {}",
