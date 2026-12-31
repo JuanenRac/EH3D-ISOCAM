@@ -451,6 +451,8 @@ pub enum Status {
     NoLayer,
     Failed(String),
     Gaps(usize),
+    Joined(usize),
+    CutoutMissed(String),
     NotDrawn(String),
     /// The reader found errors or doubts in a file, or the drill file leaves something out: the paths cannot be trusted.
     Unchecked(String),
@@ -560,6 +562,8 @@ impl Status {
                 &[crate::drill::explain(why, lang.code()).as_str()],
             ),
             Status::Gaps(n) => fill(Msg::Gaps.tr(lang), &[n.to_string().as_str()]),
+            Status::Joined(n) => fill(Msg::VoronoiJoined.tr(lang), &[n.to_string().as_str()]),
+            Status::CutoutMissed(why) => why.clone(),
             Status::NotDrawn(why) => fill(Msg::NotDrawn.tr(lang), &[why.as_str()]),
             Status::Unchecked(why) => fill(Msg::UncheckedBlocked.tr(lang), &[why.as_str()]),
             Status::MaskNotDrawn(why) => fill(Msg::MaskNotDrawn.tr(lang), &[why.as_str()]),
@@ -746,6 +750,8 @@ pub struct Window {
     pub passes: Vec<Pass>,
     /// The places where the tool does not fit and no path was laid.
     pub unfixed: usize,
+    /// The pieces of copper the Voronoi paths leave joined.
+    pub joined: usize,
     pub status: Status,
     /// What the readers did not understand or did not use, from the last file that was opened.
     pub notes: Vec<String>,
@@ -802,6 +808,7 @@ impl Window {
             refused_drills: None,
             passes: Vec::new(),
             unfixed: 0,
+            joined: 0,
             status: Status::Ready,
             notes: Vec::new(),
             stale: false,
@@ -1353,6 +1360,7 @@ impl Window {
         self.layer = Some(layer);
         self.passes.clear();
         self.unfixed = 0;
+        self.joined = 0;
         self.stale = false;
         self.view = self.raw_view();
         self.compute();
@@ -1376,6 +1384,7 @@ impl Window {
                 self.layer = Some(layer);
                 self.passes.clear();
                 self.unfixed = 0;
+                self.joined = 0;
                 self.stale = false;
                 self.view = self.raw_view();
                 self.compute();
@@ -1730,6 +1739,9 @@ impl Window {
         if !unchecked.is_empty() {
             return Some(Status::Unchecked(unchecked.join("; ")));
         }
+        if self.joined > 0 {
+            return Some(Status::Joined(self.joined));
+        }
         (self.unfixed > 0).then_some(Status::Gaps(self.unfixed))
     }
 
@@ -1742,6 +1754,7 @@ impl Window {
         if self.layer.is_none() {
             self.passes.clear();
             self.unfixed = 0;
+            self.joined = 0;
             return self.refresh_view();
         }
         let Some(settings) = self.ready_settings() else {
@@ -1756,14 +1769,16 @@ impl Window {
                 return false;
             }
         };
-        let built = build(&board.scene, &settings).and_then(|(passes, unfixed)| {
-            board::move_passes(&passes, &settings, &whole).map(|(moved, _)| (moved, unfixed))
+        let built = build(&board.scene, &settings).and_then(|(passes, unfixed, joined)| {
+            board::move_passes(&passes, &settings, &whole)
+                .map(|(moved, _)| (moved, unfixed, joined))
         });
         let shown = self.show(board, &whole, &settings);
         match (built, shown) {
-            (Ok((passes, unfixed)), Ok(())) => {
+            (Ok((passes, unfixed, joined)), Ok(())) => {
                 self.passes = passes;
                 self.unfixed = unfixed;
+                self.joined = joined;
                 self.stale = false;
                 self.status = self.blocker().unwrap_or_else(|| self.computed_status());
                 if self.toolpath_on {
@@ -2238,6 +2253,18 @@ impl Window {
                 return false;
             }
         };
+        if let Some((x, y)) = job.cutouts_missed.first() {
+            if !self.force {
+                self.status = Status::CutoutMissed(fill(
+                    Msg::CutoutTooNarrow.tr(self.lang),
+                    &[
+                        job.cutouts_missed.len().to_string().as_str(),
+                        format!("{x:.3}, {y:.3}").as_str(),
+                    ],
+                ));
+                return false;
+            }
+        }
         if let Some(why) = job.outside_table {
             self.status = Status::Failed(why);
             return false;
@@ -2365,7 +2392,7 @@ pub fn read_layer(path: &Path, settings: &Settings) -> Result<Layer, String> {
 }
 
 /// The passes of a layer for these settings and the number of places where the tool does not fit and nothing was laid (as the command line works them out).
-fn build(scene: &Scene, s: &Settings) -> Result<(Vec<Pass>, usize), String> {
+fn build(scene: &Scene, s: &Settings) -> Result<(Vec<Pass>, usize, usize), String> {
     let pl = s.plan()?;
     pl.validate()?;
     let close = close_pieces_scoped(
@@ -2376,9 +2403,11 @@ fn build(scene: &Scene, s: &Settings) -> Result<(Vec<Pass>, usize), String> {
         pl.res_mm,
     )?;
     let mut unfixed = close.len();
+    let mut joined = 0;
     let mut passes = if s.voronoi {
         let v = crate::voronoi::passes(scene, &pl, s.voronoi_max_gap_mm)?;
         unfixed = v.narrow.len();
+        joined = v.joined;
         v.passes
     } else {
         plan_with_pads(scene, &pl, s.around_pads())?
@@ -2392,7 +2421,7 @@ fn build(scene: &Scene, s: &Settings) -> Result<(Vec<Pass>, usize), String> {
     if !o.is_off() {
         optimize_passes(&mut passes, &o)?;
     }
-    Ok((passes, unfixed))
+    Ok((passes, unfixed, joined))
 }
 
 /// A copy of a file of the job in a new folder of the system, with its name; the caller removes the folder.

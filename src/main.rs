@@ -94,7 +94,7 @@ an inconclusive one with 0, and the output still says it.
 conflict_tolerance_scope = pads keeps the tolerance for the gaps beside a pad. A layer that is really a drill file, a plot or a drawing (and the other way round) is refused by name; kind says
 what a file is. hpgl_pen_map and hpgl_pen_speed_cm_s (0 = the machine's own) set the pens of a plot of holes and the speed of a plot. hpgl_isocam_style (on) writes a plot with a PA for each point and lines of about 75 columns, as the original program did. hpgl_arc_fit_tolerance_mm (0 = straight pieces) writes the runs of a plot of the isolation that lie on a circle as AA arcs. voronoi (no) lays one path along the middle of the gap between two pieces of copper instead of a path round each piece, along gaps no wider than voronoi_max_gap_mm.
 hpgl_shift_negative = no keeps the coordinates of the board in a plot, negative ones included, so that a plot and a drill file share one origin. isolate with plot_outline = yes and
---outline FILE puts the cut round the outline (the tool of route_tool_mm) first in the plot, on hpgl_outline_pen (0 = the pen after the others), the isolation on hpgl_isolation_pen
+--outline FILE puts the cut round the outline (the tool of route_tool_mm) last in the plot, on hpgl_outline_pen (0 = the pen after the others), the isolation on hpgl_isolation_pen
 (0 = as usual). ncd_isocam_style = yes writes a drill file as the Bungard programs do (M48 and %, tools by number, a repeated coordinate left out, CR LF, M00), and ncd_digits fills
 the coordinates with zeros in front (5 for whole mils in five digits).
 --drill-format mils|inch-2.4-tz|inch-2.4-lz|metric-3.3-tz|metric-3.3-lz (drill_format) is how a drill file that does not declare its number format is read; without it such a file is refused.
@@ -495,6 +495,10 @@ fn load_board(
                 "note: {o}: {} runs of the outline do not close and are left out",
                 outline.open.len()
             );
+            cli.unchecked.borrow_mut().push(format!(
+                "{o}: {}",
+                eh3d_isocam::board::loose_ends(&outline.open)
+            ));
         }
         board.outline = outline.closed;
     }
@@ -757,12 +761,13 @@ fn build_passes(
     board: &Board,
     centre: (f64, f64),
     moved: bool,
-) -> Result<(Vec<Pass>, usize), String> {
+) -> Result<(Vec<Pass>, usize, usize), String> {
     let s = &cli.settings;
     let pl = s.plan()?;
     warn_thin(cli, &board.scene, &mut |m| eprintln!("warning: {m}"))?;
     let close = close_scoped(s, &board.scene, &pl)?;
     let mut unfixed = close.len();
+    let mut joined = 0;
     let mut passes = if s.voronoi {
         let v = eh3d_isocam::voronoi::passes(&board.scene, &pl, s.voronoi_max_gap_mm)?;
         for n in &v.narrow {
@@ -772,6 +777,12 @@ fn build_passes(
             );
         }
         unfixed = v.narrow.len();
+        joined = v.joined;
+        if joined > 0 {
+            eprintln!(
+                "warning: {joined} pieces of copper stay joined by the copper that the Voronoi paths leave"
+            );
+        }
         v.passes
     } else {
         plan_with_pads(&board.scene, &pl, s.around_pads())?
@@ -836,7 +847,7 @@ fn build_passes(
             apply_to_passes(&mut passes, &t)?;
         }
     }
-    Ok((passes, unfixed))
+    Ok((passes, unfixed, joined))
 }
 
 /// The pads of the copper layer and the solder mask layer as their files have them, read only when a rule of the mask is asked for and a mask layer is named.
@@ -1089,8 +1100,14 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
                     ))
                 };
             }
-            let (passes, unfixed) =
+            let (passes, unfixed, joined) =
                 build_passes(&cli, &board, centre_of(&whole), cmd == "isolate")?;
+            if cmd == "isolate" && joined > 0 && !cli.force {
+                return Err(fill(
+                    Msg::VoronoiJoined.tr(Lang::from_env()),
+                    &[joined.to_string().as_str()],
+                ));
+            }
             // copper that is not drawn as the file says (a macro primitive, a limit of the composition passed) is not isolated: the cutter would go over it
             if cmd == "isolate" && !board.scene.notes.is_empty() && !cli.force {
                 return Err(format!(
@@ -1253,6 +1270,15 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
         }
         "rubout-area" => {
             let out = arg(&cli, 0, "rubout-area needs an output file")?;
+            // the lines are written where the area says: a job that is moved would be cleared somewhere else
+            let moved = !s.transform((0.0, 0.0))?.0.is_identity()
+                || s.mirror.is_some()
+                || s.rotate_quarters != 0
+                || s.panel_cols > 1
+                || s.panel_rows > 1;
+            if moved && !cli.force {
+                return Err(Msg::RuboutNotMoved.tr(Lang::from_env()).to_string());
+            }
             let layer = cli.positional.get(1).map(String::as_str);
             let pass = if s.rubout_style == RuboutStyle::Rings {
                 if layer.is_some() {
@@ -1433,7 +1459,7 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
         "report" => {
             let layer = arg(&cli, 0, "report needs a Gerber layer")?;
             let (board, whole) = load_board(&cli, Some(layer))?;
-            let (passes, unfixed) = build_passes(&cli, &board, centre_of(&whole), true)?;
+            let (passes, unfixed, _) = build_passes(&cli, &board, centre_of(&whole), true)?;
             let tools = if s.crib_file.is_empty() {
                 None
             } else {
@@ -1595,6 +1621,22 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
                         "the cut round the board: {why}; --force writes it anyway"
                     ));
                 }
+            }
+            if let Some((x, y)) = r.cutouts_missed.first() {
+                let why = fill(
+                    Msg::CutoutTooNarrow.tr(Lang::from_env()),
+                    &[
+                        r.cutouts_missed.len().to_string().as_str(),
+                        format!("{x:.3}, {y:.3}").as_str(),
+                    ],
+                );
+                if !cli.force {
+                    return Err(why);
+                }
+                eprintln!("warning: {why}");
+            }
+            if s.tab_count == 0 {
+                eprintln!("warning: tab_count is 0: no bridge holds the board when the cut ends");
             }
             if r.cutouts_dropped > 0 {
                 eprintln!(

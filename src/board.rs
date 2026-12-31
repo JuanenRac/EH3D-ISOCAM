@@ -165,7 +165,8 @@ pub fn read_outline_file(path: &Path, s: &Settings) -> Result<OutlineFile, Strin
     let name = file_name(path);
     let text = read_text(path, s)?;
     let o = read_outline(&name, &text).map_err(|e| format!("{name}: {e}"))?;
-    let unread = outline_unread(&name, &text);
+    let unread =
+        outline_unread(&name, &text).or_else(|| (!o.open.is_empty()).then(|| loose_ends(&o.open)));
     Ok(OutlineFile {
         path: path.to_path_buf(),
         name,
@@ -374,6 +375,9 @@ fn outside_map(passes: &[Pass], map: &HeightMap, s: &Settings) -> Option<String>
         .map(|&(x, y)| format!("a path goes to X{x:.3} Y{y:.3}, outside {area}"))
 }
 
+/// What the safe height has to keep above the highest point of a height map, in mm.
+const HEIGHTMAP_CLEARANCE_MM: f64 = 0.1;
+
 /// The G-code of the passes as the settings say, walked against the limits of the machine (its table, the margin kept from the edges, the deepest cut and the fastest spindle). A
 /// program that breaks a limit is refused with the line, unless `force` is given: then it is written and the notice comes back with it, to be shown.
 pub fn gcode_program(
@@ -384,6 +388,15 @@ pub fn gcode_program(
     let map = load_heightmap(s)?;
     let mut notes = Vec::new();
     if let Some(map) = &map {
+        // a rapid move goes at the safe height: the table may not reach it anywhere
+        let top = map.z.iter().copied().fold(0.0, f64::max);
+        let safe = s.job().safe_z_mm;
+        if top + HEIGHTMAP_CLEARANCE_MM >= safe {
+            return Err(format!(
+                "the height map goes up to {top:.3} mm and safe_z_mm is {safe:.3} mm: the rapid moves would cross the board; raise safe_z_mm above {:.3}",
+                top + HEIGHTMAP_CLEARANCE_MM
+            ));
+        }
         if let Some(why) = outside_map(passes, map, s) {
             if !s.heightmap_extrapolate_edge {
                 return Err(format!(
@@ -543,7 +556,7 @@ pub fn plot_outside_table(
     Ok(check_passes(&all, &limits).err())
 }
 
-/// The isolation passes (already moved by the scale and the reference points) as a plot file. With `plot_outline` the cut round the outline goes first, on its own pen.
+/// The isolation passes (already moved by the scale and the reference points) as a plot file. With `plot_outline` the cut round the outline goes last, on its own pen.
 pub fn isolation_plot(
     passes: &[Pass],
     s: &Settings,
@@ -564,7 +577,7 @@ pub fn isolation_plot(
             return Err("plot_outline needs the outline of the board: give --outline FILE".into());
         }
         let cut = plot_cut(s, whole, outline)?;
-        // the pens of the passes as they would be, then the cut in front of them
+        // the pens of the passes as they would be, then the cut after them
         let usual = |k: usize, p: &Pass| match pens {
             PenBy::Pass => k + 1,
             PenBy::Tool => p.tool + 1,
@@ -581,8 +594,8 @@ pub fn isolation_plot(
             0 => pen_of.iter().copied().max().unwrap_or(0) + 1,
             n => usize::from(n),
         };
-        pen_of.insert(0, outline_pen);
-        all.insert(0, cut);
+        pen_of.push(outline_pen);
+        all.push(cut);
         opts.pen_of_pass = pen_of;
     }
     finish_plot(s, write_opts(&all, &order, pens, &opts))
@@ -707,6 +720,8 @@ pub struct RouteJob {
     pub tabs: TabReport,
     /// The cutouts left out of the cut because they are smaller than `outline_min_cutout_mm`.
     pub cutouts_dropped: usize,
+    /// A point of each cutout the tool does not go into, because it is narrower than the tool.
+    pub cutouts_missed: Vec<(f64, f64)>,
     /// The corners rounded with `outline_corner_radius_mm`, and how many of them got a smaller radius because their sides are short.
     pub corners_rounded: usize,
     pub corners_limited: usize,
@@ -731,6 +746,7 @@ pub fn route_job(
         s.route_tool_mm,
         s.res_mm.min(s.route_tool_mm / 2.0),
     )?;
+    let cutouts_missed = missed_cutouts(&outline.closed, &pass);
     let tabs = if s.tab_count > 0 {
         add_tabs_clear_of_corners(
             &mut pass,
@@ -745,39 +761,125 @@ pub fn route_job(
     } else {
         TabReport::default()
     };
-    let mut passes = vec![pass];
+    // the cutouts first and the outside of the board last: once the outside is cut the board is loose
+    let mut passes = inner_first(&pass, &outline.closed);
     let (t, _) = s.transform(centre_of(whole))?;
     if !t.is_identity() {
         apply_to_passes(&mut passes, &t)?;
     }
-    let pass = passes.remove(0);
-    let outside_table = check_passes(std::slice::from_ref(&pass), &s.machine_limits()).err();
+    let outside_table = check_passes(&passes, &s.machine_limits()).err();
     let order = s.order();
     let text = if plot {
-        finish_plot(
-            s,
-            write_opts(
-                std::slice::from_ref(&pass),
-                &order,
-                PenBy::Pass,
-                &plot_options(s, whole),
-            ),
-        )?
+        let mut opts = plot_options(s, whole);
+        opts.pen_of_pass = vec![1; passes.len()];
+        finish_plot(s, write_opts(&passes, &order, PenBy::Pass, &opts))?
     } else {
-        let (cuts, _) = arrange(&pass.cuts(), &order, order.start);
-        write_route_excellon_in_format(&cuts, s.route_tool_mm, 1, s.excellon_format)?
+        let mut at = order.start;
+        let mut arranged = Vec::new();
+        for p in &passes {
+            let (cuts, end) = arrange(&p.cuts(), &order, at);
+            arranged.extend(cuts);
+            at = end;
+        }
+        write_route_excellon_in_format(&arranged, s.route_tool_mm, 1, s.excellon_format)?
     };
-    let cuts = pass.cuts();
+    let cuts: Vec<Cut> = passes.iter().flat_map(Pass::cuts).collect();
     Ok(RouteJob {
         text,
         paths: cuts.len(),
         cut_mm: cuts.iter().map(Cut::length_mm).sum(),
         tabs,
         cutouts_dropped,
+        cutouts_missed,
         corners_rounded,
         corners_limited,
         outside_table,
     })
+}
+
+/// Whether a point is inside a closed path (even-odd).
+fn inside(p: (f64, f64), path: &[(f64, f64)]) -> bool {
+    let mut odd = false;
+    let mut last = match path.last() {
+        Some(&l) => l,
+        None => return false,
+    };
+    for &q in path {
+        if (q.1 > p.1) != (last.1 > p.1)
+            && p.0 < (last.0 - q.0) * (p.1 - q.1) / (last.1 - q.1) + q.0
+        {
+            odd = !odd;
+        }
+        last = q;
+    }
+    odd
+}
+
+/// How many closed paths of the outline a point is inside.
+fn depth_of(p: (f64, f64), outline: &[Loop]) -> usize {
+    outline.iter().filter(|l| inside(p, l)).count()
+}
+
+/// The first point of every cutout (a path of the outline inside an odd number of others) with no path of the tool inside it.
+fn missed_cutouts(outline: &[Loop], cut: &Pass) -> Vec<(f64, f64)> {
+    outline
+        .iter()
+        .enumerate()
+        .filter_map(|(i, hole)| {
+            let &first = hole.first()?;
+            let around = outline
+                .iter()
+                .enumerate()
+                .filter(|(j, l)| *j != i && inside(first, l))
+                .count();
+            let reached = cut
+                .paths
+                .iter()
+                .any(|path| path.first().is_some_and(|&p| inside(p, hole)));
+            (around % 2 == 1 && !reached).then_some(first)
+        })
+        .collect()
+}
+
+/// The paths of the cut in groups, the deepest inside the board first and the outside of the board last.
+fn inner_first(cut: &Pass, outline: &[Loop]) -> Vec<Pass> {
+    let mut groups = std::collections::BTreeMap::new();
+    for (closed, path) in cut
+        .paths
+        .iter()
+        .map(|p| (true, p))
+        .chain(cut.open.iter().map(|p| (false, p)))
+    {
+        let depth = path.first().map_or(0, |&p| depth_of(p, outline));
+        let group = groups
+            .entry(std::cmp::Reverse(depth))
+            .or_insert_with(|| Pass {
+                paths: Vec::new(),
+                open: Vec::new(),
+                ..cut.clone()
+            });
+        if closed {
+            group.paths.push(path.clone());
+        } else {
+            group.open.push(path.clone());
+        }
+    }
+    groups.into_values().collect()
+}
+
+/// The loose ends of the runs of an outline that do not close, for a message.
+pub fn loose_ends(open: &[Loop]) -> String {
+    open.iter()
+        .take(4)
+        .filter_map(|run| Some((run.first()?, run.last()?)))
+        .map(|(a, b)| {
+            format!(
+                "the outline does not close from ({:.3}, {:.3}) to ({:.3}, {:.3})",
+                a.0, a.1, b.0, b.1
+            )
+        })
+        .collect::<Vec<_>>()
+        .join("; ")
 }
 
 /// The openings of the solder mask as a Gerber file.

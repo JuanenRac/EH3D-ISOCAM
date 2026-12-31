@@ -4,8 +4,22 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Voronoi paths that leave pieces joined are not written:** where the paths stop, the copper left on the board still touched both pieces, so two nets could be short-circuited with no word. `isolate` and the window now check that every piece ends up apart and refuse otherwise (`--force` or the box writes anyway).
+- **Large holes of a drill file in inches:** a diameter of 0.2 in or more was read back as millimetres (6 mm became 0.24 mm). A header that says `INCH` is now believed.
+- **Cutouts narrower than the routing tool** are no longer left out in silence: `route` and the window refuse and say where (`--force` or the box writes anyway).
+- **An outline that does not close** is not routed: a cutout could be taken for the board. The loose ends are told and `--force` writes anyway.
+- **The cutouts are cut first and the outside of the board last**, in `route` and in the plot with `plot_outline`, so the board is not loose while it is being cut.
+- **`rubout-area` with a job that is moved** (offset, scale, reference points, turning, mirroring or panel) is refused: its lines are not moved and would clear the wrong place.
+- **A height map that reaches the safe height** stops the G-code: the rapid moves would have crossed the board.
+- **A program that changes its work origin** (`G55` to `G59`, `G92.1`, `G92.2`) is no longer judged to fit the machine.
+- **`build.bat` ends with an error** when Rust is missing or the build fails.
+
 ### Changed
 
+- **Bridges are on from the start:** `tab_count` is 4 unless you set it. With 0, `route` warns that nothing holds the board.
+- **The shared libraries:** the workflows build against EH3D-CORE-LIBS v0.2.6.
 - **Pictures of the README:** taken again with the current window of the program.
 
 ## [0.3.2] - ISOCAM: Gerber study options and new shared base

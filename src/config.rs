@@ -345,7 +345,7 @@ impl Default for Settings {
             conflict_tolerance_mm: 0.0,
             problem_corner_angle_deg: 60.0,
             problem_track_gap_factor: 1.5,
-            tab_count: 0,
+            tab_count: 4,
             tab_width_mm: 1.0,
             tab_min_length_mm: 4.0,
             tab_corner_clearance_mm: 0.0,
