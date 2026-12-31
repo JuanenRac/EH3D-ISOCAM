@@ -284,12 +284,18 @@ pub fn write_fitted(
         if pass.diameter_mm > 0.0 {
             if tool.is_some_and(|t| (t - pass.diameter_mm).abs() > 1e-9) {
                 g.push_str(&format!(
-                    "M5\nG0 Z{}\n(change to a tool of {} {}; set the Z zero again with the new tool before pressing start)\nM0\nM3 S{}\n{wait}G0 Z{}\n",
+                    "M5\nG0 Z{}\n(change to a tool of {} {}; set the Z zero again with the new tool before pressing start)\nM0\nG0 Z{}\nM3 S{}\n{wait}",
                     nn(c(job.tool_change_z_mm), unit),
                     nn(c(pass.diameter_mm), unit),
                     if unit == Unit::Inch { "in" } else { "mm" },
-                    n(job.spindle_rpm),
-                    nn(c(job.safe_z_mm), unit)
+                    nn(c(job.safe_z_mm), unit),
+                    n(job.spindle_rpm)
+                ));
+            } else if tool.is_none() {
+                g.push_str(&format!(
+                    "(first tool: {} {})\n",
+                    nn(c(pass.diameter_mm), unit),
+                    if unit == Unit::Inch { "in" } else { "mm" }
                 ));
             }
             tool = Some(pass.diameter_mm);

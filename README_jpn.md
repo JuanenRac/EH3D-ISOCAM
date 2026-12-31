@@ -18,7 +18,7 @@ GPL-3.0-or-later - see LICENSE
   <img src="https://img.shields.io/badge/Stack-Rust-DEA601.svg" alt="Rust">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
   <img src="https://img.shields.io/badge/Version-0.3.3-0f6cbd.svg" alt="Version">
-  <img src="https://img.shields.io/badge/Maturity-scaffolding-FFB020.svg" alt="Maturity">
+  <img src="https://img.shields.io/badge/Maturity-functional-4CAF50.svg" alt="Maturity">
 </p>
 
 ---
@@ -35,8 +35,8 @@ GPL-3.0-or-later - see LICENSE
 | | |
 |---|---|
 | バージョン | `0.3.3` |
-| 成熟度 | 足場 |
-| テスト | 677 |
+| 成熟度 | 機能する |
+| テスト | 686 |
 | 技術スタック | Rust |
 | 実機での動作 | 未試験：ここにあるものは機械で動かしたことがありません |
 
@@ -54,7 +54,7 @@ GPL-3.0-or-later - see LICENSE
 | ファイルと配置 | 🟡 | ドリルファイルと基板外形を読み書きし、基板を両面およびパネル用に配置し、位置合わせ穴を追加し、設計ルールを検出位置つきで確認します。コンピュータ上でテスト済みで、他のプログラムが書いたファイルや実機では試していません。 |
 | 強制アイソレーション・補正・マスク | 🟡 | 工具が入らない隙間に沿う強制経路、軽い経路、基準点によるスケールと補正、ソルダーマスクの開口部、単位とパスのプレビュー。生成したレイヤーと破損入力でコンピュータ上でテストしましたが、実際の基板や機械では試しておらず、補正はカメラの実測値と比較していません。 |
 | コマンドライン | 🟡 | `eh3d-isocam` はライブラリと同じ関数を実行して結果を表示します。エラーはメッセージと 0 以外の終了コードで返ります。 |
-| テスト | 🟡 | 677 件のテストが通ります（`cargo test`）。通常ケース、境界ケース、破損入力を含みます。固定シードによるテーブルの移動範囲を持つ Bungard 機のシミュレーション（障害の注入と復旧を含む）も含まれます。 |
+| テスト | 🟡 | 686 件のテストが通ります（`cargo test`）。通常ケース、境界ケース、破損入力を含みます。固定シードによるテーブルの移動範囲を持つ Bungard 機のシミュレーション（障害の注入と復旧を含む）も含まれます。 |
 | セキュリティ | 🟡 | 安全な Rust のみ（`forbid(unsafe_code)`）。受け取ったファイルでパニックせず、不正な値は理由付きのエラーになります。独立したレビューはありません。 |
 | ウィンドウ | 🟠 | 作成済み（egui、`--features gui`）：レイヤーを開くかドロップ、拡大縮小と移動、主なパラメーターの編集、書き出し。ロジックはテスト済みで、リリース版のプログラムが画像に描き出します（`--shot`）が、画面で実際に使った人はまだいません。 |
 | 実機 | 🔴 | 未試験：ここにあるものは機械で実行したことがありません。 |
@@ -184,6 +184,7 @@ eh3d-isocam config                               every setting with its default,
 eh3d-isocam [gui] [LAYER.gtl]                    the window (a build with --features gui); with no arguments it opens
 eh3d-isocam gui [LAYER.gtl] --shot OUT.png [--size WxH] [--theme forge|dark|light] [--wait N] [--lang CODE] [--replace]   a picture of the window
 options: --config FILE  --outline FILE  --drills FILE  --force  and every setting by its name (--fine-tool-mm 0.15, --fine-tool-mm 8mil, --forced-isolation yes, --fiducial "0,0,0.1,0.05")
+既存のファイルは --replace を付けた場合だけ上書きします
 box of a board: --outline FILE, else the union of the layer, --drills, --mask-layer and --with-layer FILE (once for each); name the same files in every command
 old-style Gerber (no format statement): --apertures FILE  --gerber-format 2.3  --gerber-zeros leading|trailing  --gerber-units inch|mm  --aperture-units mil|mm|inch
 drill and routing files: --excellon-format auto|2.4   (2.4 = two digits before the point, four after)
@@ -222,7 +223,7 @@ cargo run --release --features gui -- --shot screen.png examples/sample.gtl   # 
 
 ## 🧪 テスト
 
-テストは 677 件あります（`cargo test`、CI では Windows と Linux で実行）。通常ケース、境界ケース、破損入力を確認し、空のファイル、ゴミデータ、途中で切れたファイルでもパニックしません。CI は `cargo fmt --check`、警告をエラーにした `cargo clippy`、`python -I tools/ci_validate.py` も実行します。
+テストは 686 件あります（`cargo test`、CI では Windows と Linux で実行）。通常ケース、境界ケース、破損入力を確認し、空のファイル、ゴミデータ、途中で切れたファイルでもパニックしません。CI は `cargo fmt --check`、警告をエラーにした `cargo clippy`、`python -I tools/ci_validate.py` も実行します。
 
 ## 🏗️ ビルドとリリース
 
@@ -230,7 +231,7 @@ cargo run --release --features gui -- --shot screen.png examples/sample.gtl   # 
 
 ### ダウンロード
 
-各バージョンには、Windows（64 ビットと 32 ビット）、Linux（64 ビット）、macOS（Apple silicon と Intel）向けの、ウィンドウ付きのプログラムが `<名前>-<バージョン>-<システム>.zip`（Windows）または `.tar.gz` として含まれ、プログラム、ライセンス、README、アイコン、サンプルが入っています。ファイルは GitHub Actions でビルドされ、SHA-256 とともに `eh3d-release.json` に記載され、EH3D の鍵で署名されています。ダウンロードを確認するには、隣にある `.sha256` ファイルとハッシュを比較し（`sha256sum -c`）、隣にある `.sig` ファイルで署名を確認します（`ssh-keygen -Y verify`）。各バージョンには、そのすべてのファイルの SHA-256 を記載した `SHA256SUMS` ファイルもあります（`sha256sum -c --ignore-missing SHA256SUMS`）。このファイルが追加される前に公開されたバージョンにはありません。
+各バージョンには、Windows（64 ビットと 32 ビット）と Linux（64 ビット）向けの、ウィンドウ付きのプログラムが `<名前>-<バージョン>-<システム>.zip`（Windows）または `.tar.gz` として含まれ、プログラム、ライセンス、README、アイコン、サンプルが入っています。ファイルは GitHub Actions でビルドされ、SHA-256 とともに `eh3d-release.json` に記載され、EH3D の鍵で署名されています。ダウンロードを確認するには、隣にある `.sha256` ファイルとハッシュを比較し（`sha256sum -c`）、隣にある `.sig` ファイルで署名を確認します（`ssh-keygen -Y verify`）。各バージョンには、そのすべてのファイルの SHA-256 を記載した `SHA256SUMS` ファイルもあります（`sha256sum -c --ignore-missing SHA256SUMS`）。このファイルが追加される前に公開されたバージョンにはありません。
 
 ## 📂 リポジトリの構成
 
@@ -346,7 +347,7 @@ EH3D-ISOCAM/
 
 * ウィンドウは画面でまだ確認しておらず、表示するパラメーター以外は既定の設定を使い、`info`、`preview`、`rubout-area` の各コマンドには対応していません。これらはコマンドラインで行います。
 * 実機でも実際のファイル群でも試しておらず、独立したレビューも受けていません。
-* 経路の精度は半セル分で、曲線そのものではありません。ボロノイ方式は合成トラックでしか試していません。強制経路では、隙間より太い工具が両側の銅に触れます。基準点による補正は経路を動かしますが、工具のオフセット量は変わりません。スケールは基板の中心を基準にします。シルク層はなく、この経路で基板を削った例もありません。
+* 経路の精度は半セル分で、曲線そのものではありません。ボロノイ方式は合成トラックでしか試していません。強制経路では、隙間より太い工具が両側の銅に触れます。基準点による補正は経路を動かしますが、工具のオフセット量は変わりません。スケールは基板の中心を基準にします。この経路で基板を削った例はありません。
 * ソルダーマスクは描かれたとおりのパッド（マクロやブロックアパーチャの図形を含むすべてのフラッシュ）に従い、配線は覆われたままで、負の余白は領域を縮めません。
 * 残り銅の除去は銅から離れた位置での太い工具1本の輪によるもので、その工具より狭い場所には銅が残り、基板の縁には沿いません。
 * 細い工具のために省く区間は2セル分の余裕を持つグリッドで判断され、切り残すより二重に切ることを選びます。
@@ -358,7 +359,6 @@ EH3D-ISOCAM/
 
 * ウィンドウを画面で確認し、コマンドラインのプレビューもウィンドウで行えるようにする。
 * ボロノイ方式と基準点による補正を、実際に切削した基板とカメラの実測値と比較する。
-* シルク層。
 * 実際に削った基板と経路を比較し、実際のファイルやスイートの他のプログラムで試す。
 
 ## 🌍 言語

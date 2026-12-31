@@ -121,6 +121,7 @@ fn the_command_line_starts_the_gcode_with_the_standard_header_and_the_program_ha
     let run = std::process::Command::new(env!("CARGO_BIN_EXE_eh3d-isocam"))
         .args([
             "isolate",
+            "--replace",
             sample,
             out.to_str().unwrap(),
             "--coarse-tool-mm",

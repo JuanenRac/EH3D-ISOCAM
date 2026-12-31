@@ -14,6 +14,25 @@ use eh3d_isocam::transform::{
 };
 use std::process::Command;
 
+/// The flag that lets a command write over what an earlier run of the tests left.
+fn again<S: AsRef<str>>(args: &[S]) -> Option<&'static str> {
+    args.first()
+        .map(AsRef::as_ref)
+        .filter(|c| {
+            [
+                "isolate",
+                "drills",
+                "route",
+                "mask",
+                "silk",
+                "rubout-area",
+                "preview",
+            ]
+            .contains(c)
+        })
+        .map(|_| "--replace")
+}
+
 fn scene(shapes: Vec<Shape>) -> Scene {
     Scene {
         shapes,
@@ -449,6 +468,7 @@ fn the_rules_are_checked_and_empty_layers_do_not_panic() {
 fn run(args: &[&str]) -> (bool, String, String) {
     let out = Command::new(env!("CARGO_BIN_EXE_eh3d-isocam"))
         .args(args)
+        .args(again(args))
         .output()
         .expect("the program starts");
     (

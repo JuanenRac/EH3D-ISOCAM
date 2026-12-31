@@ -9,6 +9,25 @@ use std::fs;
 use std::path::PathBuf;
 use std::process::Command;
 
+/// The flag that lets a command write over what an earlier run of the tests left.
+fn again<S: AsRef<str>>(args: &[S]) -> Option<&'static str> {
+    args.first()
+        .map(AsRef::as_ref)
+        .filter(|c| {
+            [
+                "isolate",
+                "drills",
+                "route",
+                "mask",
+                "silk",
+                "rubout-area",
+                "preview",
+            ]
+            .contains(c)
+        })
+        .map(|_| "--replace")
+}
+
 const BOARD: &str = "%FSLAX24Y24*%\n%MOMM*%\n%ADD10C,1.0*%\nD10*\nX50000Y50000D03*\nM02*\n";
 const NO_END: &str = "%FSLAX24Y24*%\n%MOMM*%\n%ADD10C,1.0*%\nD10*\nX50000Y50000D03*\n";
 
@@ -21,6 +40,7 @@ fn folder(name: &str) -> PathBuf {
 fn run(args: &[&str]) -> (bool, String, String) {
     let out = Command::new(env!("CARGO_BIN_EXE_eh3d-isocam"))
         .args(args)
+        .args(again(args))
         .output()
         .expect("the program runs");
     (
@@ -105,6 +125,7 @@ fn the_note_about_the_lighter_paths_is_printed_only_when_they_changed() {
 fn run_in(lang: &str, args: &[&str]) -> (bool, String, String) {
     let out = Command::new(env!("CARGO_BIN_EXE_eh3d-isocam"))
         .args(args)
+        .args(again(args))
         .env("LC_ALL", lang)
         .output()
         .expect("the program runs");

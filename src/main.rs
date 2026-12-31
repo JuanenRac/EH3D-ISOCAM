@@ -79,10 +79,11 @@ Every option is a setting of the configuration file: --config FILE reads one, an
 inch). --output-units inch writes G20 and inches, --report-units changes what the screen shows. --units mm|inch gives the units of a drill file that does not say them, and --fiducials-csv FILE reads the pairs of marks of --fiducial from a table (design x, design y, measured x, measured y).
 Also --outline FILE and --drills FILE name the outline and the holes that go
 with the layer, --align adds the holes that hold the board when it is turned over, and --force writes although the tool does not fit between pieces of copper.
+A file that is there already is written over only with --replace.
 An old-style Gerber layer (no format statement) needs --apertures FILE, the list of its apertures (one D code and its size per line), and the format it is written in
 (--gerber-format 2.3, --gerber-zeros leading|trailing, --gerber-units inch|mm, --aperture-units mil|mm|inch, --aperture-size-column 1).
 isolate refuses to write when the tool does not fit between pieces of copper (run check to see where) unless --force is given; with --forced-isolation yes it lays a path along
-every such gap that is not narrower than --forced-min-gap-mm and refuses only for the narrower ones. Files are read with a size limit (--max-bytes N, 268435456 by default); text that
+every such gap that is not narrower than --forced-min-gap-mm and refuses only for the narrower ones. Files are read with a size limit (--max-bytes N, else max_input_mb, 64 MiB by default); text that
 is not UTF-8 is read as Latin-1 with a warning, and the notices of the Gerber reader are shown with their code: --hide CODE[,CODE] leaves out the notices of those codes. --optimize-tolerance-mm and --spike-max-mm make the paths lighter;
 --scale-x/--scale-y (about the centre of the board) and --fiducial \"DESIGN_X,DESIGN_Y,MEASURED_X,MEASURED_Y\" (two or more times) scale and correct the work for a stretched or turned board; --offset-x-mm and --offset-y-mm then move every output on the table.
 isolate --net X,Y isolates only the net that holds the point (up to half a millimetre from its copper) with the tool of net_tool_mm. route puts bridges on the cut with tab_count,
@@ -133,6 +134,8 @@ struct Cli {
     units: Option<eh3d_parser_excellon::Units>,
     /// Keeps the file that is written on the EH3D server as an artifact (`--to-server`).
     to_server: bool,
+    /// Writes over a file that is there already (`--replace`).
+    replace: bool,
     /// The command that is run, told to the server with the artifact.
     command: String,
     /// The files read while the command line was understood (the settings file and the table of marks).
@@ -182,10 +185,12 @@ fn parse_cli(args: Vec<String>) -> Result<Cli, String> {
         hide: Vec::new(),
         units: None,
         to_server: false,
+        replace: false,
         command: String::new(),
         read_files: Vec::new(),
         unchecked: RefCell::new(Vec::new()),
     };
+    let mut explicit_limit = false;
     // the configuration file first, so that the options on the command line win over it
     if let Some(i) = args.iter().position(|a| a == "--config") {
         let file = args
@@ -208,6 +213,7 @@ fn parse_cli(args: Vec<String>) -> Result<Cli, String> {
         match a.as_str() {
             "--force" => cli.force = true,
             "--to-server" => cli.to_server = true,
+            "--replace" => cli.replace = true,
             "--align" => cli.align = true,
             "--config" | "--input-units" => {
                 it.next();
@@ -228,6 +234,7 @@ fn parse_cli(args: Vec<String>) -> Result<Cli, String> {
             }
             "--max-bytes" => {
                 let v = it.next().ok_or_else(|| format!("{a} needs a value"))?;
+                explicit_limit = true;
                 cli.max_bytes = v
                     .trim()
                     .parse::<usize>()
@@ -280,6 +287,10 @@ fn parse_cli(args: Vec<String>) -> Result<Cli, String> {
         }
     }
     cli.settings.validate()?;
+    // without --max-bytes the limit is the setting, the same one the window and the server use
+    if !explicit_limit {
+        cli.max_bytes = eh3d_isocam::board::input_limit(&cli.settings);
+    }
     Ok(cli)
 }
 
@@ -583,6 +594,15 @@ fn gcode_header(cli: &Cli, source: Option<&str>) -> String {
     )
 }
 
+/// The extensions of a program of paths: G-code, a DXF drawing or a plot.
+const PROGRAM_OUTPUTS: [&str; 11] = [
+    "nc", "ngc", "gcode", "gc", "tap", "cnc", "dxf", "plt", "hpgl", "hp", "hgl",
+];
+/// The extensions of a drill or routing file and of a plot of one.
+const DRILL_OUTPUTS: [&str; 10] = [
+    "ncd", "drl", "drd", "xln", "exc", "txt", "plt", "hpgl", "hp", "hgl",
+];
+
 /// Writes an output file. The output may not be a file the run reads (the layer, the outline, the holes, the mask, the apertures, the settings, the table of marks, the height map or
 /// the table of tools): that would destroy the input. Nor may it be a `.eh3d` project, which holds the work of other programs. `out_index` is the place of the output among the
 /// positional arguments, so that it is not compared with itself.
@@ -626,6 +646,22 @@ fn write_text(cli: &Cli, out_index: usize, out: &str, text: String) -> Result<()
         return Err(format!(
             "{out}: the output file is also an input of this run; write the result to a new file"
         ));
+    }
+    let kinds: &[&str] = match cli.command.as_str() {
+        "isolate" | "silk" | "rubout-area" => &PROGRAM_OUTPUTS,
+        "drills" | "route" => &DRILL_OUTPUTS,
+        _ => &[],
+    };
+    let extension = eh3d_isocam::board::extension(std::path::Path::new(out));
+    if !kinds.is_empty() && !kinds.contains(&extension.as_str()) {
+        return Err(fill(
+            Msg::OutputKind.tr(Lang::from_env()),
+            &[out, kinds.join(", ").as_str()],
+        ));
+    }
+    // a file that is there is written over only when the person says so
+    if !cli.replace && std::path::Path::new(out).is_file() {
+        return Err(fill(Msg::OutputExists.tr(Lang::from_env()), &[out]));
     }
     eh3d_isocam::gcode::write_program(std::path::Path::new(out), text.as_bytes())
         .map_err(|e| format!("{out}: {e}"))?;
@@ -688,7 +724,10 @@ fn note_plot_shift(cli: &Cli, s: &Settings, whole: &eh3d_gerberviewer::scene::Bo
 }
 
 fn is_plot(path: &str) -> bool {
-    path.to_ascii_lowercase().ends_with(".plt")
+    let lower = path.to_ascii_lowercase();
+    [".plt", ".hpgl", ".hp", ".hgl"]
+        .iter()
+        .any(|end| lower.ends_with(end))
 }
 
 /// A DXF drawing of paths has no program to walk: its paths are checked against the table before it is written; with `--force` it is only said.
@@ -1402,8 +1441,13 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
             };
             write_text(&cli, 0, out, text)?;
             println!(
-                "{} lines of {} written to {out}",
-                pass.open.len(),
+                "{} {} of {} written to {out}",
+                pass.open.len() + pass.paths.len(),
+                if s.rubout_style == RuboutStyle::Rings {
+                    "rings"
+                } else {
+                    "lines"
+                },
                 len(&cli, s.rubout_lines_tool_mm)
             );
             Ok(())

@@ -13,6 +13,25 @@ use eh3d_isocam::drill::{
 use eh3d_isocam::order::Cut;
 use std::process::Command;
 
+/// The flag that lets a command write over what an earlier run of the tests left.
+fn again<S: AsRef<str>>(args: &[S]) -> Option<&'static str> {
+    args.first()
+        .map(AsRef::as_ref)
+        .filter(|c| {
+            [
+                "isolate",
+                "drills",
+                "route",
+                "mask",
+                "silk",
+                "rubout-area",
+                "preview",
+            ]
+            .contains(c)
+        })
+        .map(|_| "--replace")
+}
+
 const INCH_MM: f64 = 25.4;
 
 fn tmp(name: &str) -> String {
@@ -22,6 +41,7 @@ fn tmp(name: &str) -> String {
 fn run(args: &[&str]) -> (bool, String, String) {
     let out = Command::new(env!("CARGO_BIN_EXE_eh3d-isocam"))
         .args(args)
+        .args(again(args))
         .output()
         .expect("the program runs");
     (

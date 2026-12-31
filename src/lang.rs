@@ -187,10 +187,14 @@ pub enum Msg {
     CutoutTooNarrow,
     RuboutNotMoved,
     UncheckedBlocked,
+    OutputExists,
+    OverwriteAsk,
+    OutputKind,
+    NotePlotMoved,
 }
 
 impl Msg {
-    pub const ALL: [Msg; 177] = [
+    pub const ALL: [Msg; 181] = [
         Msg::Open,
         Msg::Export,
         Msg::Compute,
@@ -368,6 +372,10 @@ impl Msg {
         Msg::CutoutTooNarrow,
         Msg::RuboutNotMoved,
         Msg::UncheckedBlocked,
+        Msg::OutputExists,
+        Msg::OverwriteAsk,
+        Msg::OutputKind,
+        Msg::NotePlotMoved,
     ];
 
     /// The words in the order English, Spanish, German, French, Italian, Japanese, Chinese, Portuguese.
@@ -2142,6 +2150,46 @@ impl Msg {
                 "外形ファイルのフラッシュ図形 {0} 個は切断線に含まれません",
                 "外形文件中的 {0} 个闪绘图形不属于切割路径",
                 "{0} formas estampadas do ficheiro de contorno não fazem parte do corte",
+            ],
+            Msg::OutputExists => [
+                "{0} is there already: add --replace to write over it",
+                "{0} ya existe: añada --replace para escribir encima",
+                "{0} ist schon vorhanden: zum Überschreiben --replace angeben",
+                "{0} existe déjà : ajoutez --replace pour l'écraser",
+                "{0} esiste già: aggiungi --replace per sovrascriverlo",
+                "{0} はすでに存在します。上書きするには --replace を付けてください",
+                "{0} 已存在：如需覆盖请加 --replace",
+                "{0} já existe: acrescente --replace para escrever por cima",
+            ],
+            Msg::OverwriteAsk => [
+                "{0} is there already. Write over it?",
+                "{0} ya existe. ¿Escribir encima?",
+                "{0} ist schon vorhanden. Überschreiben?",
+                "{0} existe déjà. L'écraser ?",
+                "{0} esiste già. Sovrascriverlo?",
+                "{0} はすでに存在します。上書きしますか？",
+                "{0} 已存在。是否覆盖？",
+                "{0} já existe. Escrever por cima?",
+            ],
+            Msg::OutputKind => [
+                "{0}: this kind of file is not written here; use one of {1}",
+                "{0}: aquí no se escribe ese tipo de fichero; use uno de {1}",
+                "{0}: diese Dateiart wird hier nicht geschrieben; verwenden Sie eine von {1}",
+                "{0} : ce type de fichier n'est pas écrit ici ; utilisez l'un de {1}",
+                "{0}: questo tipo di file non viene scritto qui; usare uno tra {1}",
+                "{0}: この種類のファイルは書き出せません。{1} のいずれかを使ってください",
+                "{0}：此处不写入这种文件；请使用 {1} 之一",
+                "{0}: este tipo de ficheiro não é escrito aqui; use um de {1}",
+            ],
+            Msg::NotePlotMoved => [
+                "plots of this board are moved by {0} mm in X and {1} mm in Y so that no coordinate is negative; drill and routing files and G-code are not moved",
+                "los plots de esta placa se mueven {0} mm en X y {1} mm en Y para que no haya coordenadas negativas; los ficheros de taladros y de contorno y el G-code no se mueven",
+                "Plots dieser Platine werden um {0} mm in X und {1} mm in Y verschoben, damit keine Koordinate negativ ist; Bohr- und Fräsdateien und G-Code werden nicht verschoben",
+                "les tracés de cette carte sont décalés de {0} mm en X et {1} mm en Y pour qu'aucune coordonnée ne soit négative ; les fichiers de perçage et de détourage et le G-code ne le sont pas",
+                "i plot di questa scheda sono spostati di {0} mm in X e {1} mm in Y perché nessuna coordinata sia negativa; i file di foratura e di contorno e il G-code non sono spostati",
+                "この基板のプロットは、座標が負にならないように X 方向に {0} mm、Y 方向に {1} mm 移動します。穴あけファイル、外形ファイル、G コードは移動しません",
+                "此电路板的绘图文件在 X 方向移动 {0} mm、在 Y 方向移动 {1} mm，使坐标不为负；钻孔文件、外形文件和 G 代码不移动",
+                "os plots desta placa são deslocados {0} mm em X e {1} mm em Y para que não haja coordenadas negativas; os ficheiros de furação e de contorno e o G-code não são deslocados",
             ],
         }
     }

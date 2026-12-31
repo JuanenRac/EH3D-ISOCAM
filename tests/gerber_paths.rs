@@ -15,6 +15,25 @@ use eh3d_isocam::window::{Status, Window};
 use std::path::PathBuf;
 use std::process::Command;
 
+/// The flag that lets a command write over what an earlier run of the tests left.
+fn again<S: AsRef<str>>(args: &[S]) -> Option<&'static str> {
+    args.first()
+        .map(AsRef::as_ref)
+        .filter(|c| {
+            [
+                "isolate",
+                "drills",
+                "route",
+                "mask",
+                "silk",
+                "rubout-area",
+                "preview",
+            ]
+            .contains(c)
+        })
+        .map(|_| "--replace")
+}
+
 const HEAD: &str = "%FSLAX24Y24*%\n%MOMM*%\n%ADD10C,0.1*%\nD10*\nG01*\n";
 /// A box of 10 x 5 mm from the origin.
 const BOX: &str = "X0Y0D02*\nX100000Y0D01*\nX100000Y50000D01*\nX0Y50000D01*\nX0Y0D01*\n";
@@ -36,6 +55,7 @@ fn gerber(body: &str) -> String {
 fn run(args: &[&str]) -> (bool, String, String) {
     let out = Command::new(env!("CARGO_BIN_EXE_eh3d-isocam"))
         .args(args)
+        .args(again(args))
         .env("LC_ALL", "en")
         .output()
         .expect("the program starts");

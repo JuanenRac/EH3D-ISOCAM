@@ -105,6 +105,7 @@ fn the_command_line_reads_an_old_style_layer_with_its_list() {
     let out = Command::new(env!("CARGO_BIN_EXE_eh3d-isocam"))
         .args([
             "isolate",
+            "--replace",
             g.to_str().unwrap(),
             o.to_str().unwrap(),
             "--apertures",

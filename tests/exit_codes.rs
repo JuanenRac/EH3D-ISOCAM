@@ -7,11 +7,31 @@
 
 use std::process::Command;
 
+/// The flag that lets a command write over what an earlier run of the tests left.
+fn again<S: AsRef<str>>(args: &[S]) -> Option<&'static str> {
+    args.first()
+        .map(AsRef::as_ref)
+        .filter(|c| {
+            [
+                "isolate",
+                "drills",
+                "route",
+                "mask",
+                "silk",
+                "rubout-area",
+                "preview",
+            ]
+            .contains(c)
+        })
+        .map(|_| "--replace")
+}
+
 const BIN: &str = env!("CARGO_BIN_EXE_eh3d-isocam");
 
 fn code(args: &[&str]) -> (i32, String) {
     let out = Command::new(BIN)
         .args(args)
+        .args(again(args))
         .current_dir(env!("CARGO_MANIFEST_DIR"))
         .output()
         .expect("the program runs");
@@ -105,6 +125,7 @@ fn written(name: &str, text: &str) -> String {
 fn said(args: &[&str]) -> (i32, String) {
     let out = Command::new(BIN)
         .args(args)
+        .args(again(args))
         .current_dir(env!("CARGO_MANIFEST_DIR"))
         .env("LC_ALL", "en_US.UTF-8")
         .output()
@@ -198,6 +219,7 @@ fn a_dry_run_of_a_program_with_no_move_is_not_a_pass() {
 fn refused(args: &[&str]) -> (i32, String) {
     let out = Command::new(BIN)
         .args(args)
+        .args(again(args))
         .current_dir(env!("CARGO_MANIFEST_DIR"))
         .env("LC_ALL", "en_US.UTF-8")
         .output()

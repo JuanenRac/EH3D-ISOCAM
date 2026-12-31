@@ -9,6 +9,25 @@ use eh3d_isocam::config::Settings;
 use eh3d_isocam::crib::{apply, cutting_width_mm, depth_for_width_mm, parse_csv, CribTool, Kind};
 use std::process::Command;
 
+/// The flag that lets a command write over what an earlier run of the tests left.
+fn again<S: AsRef<str>>(args: &[S]) -> Option<&'static str> {
+    args.first()
+        .map(AsRef::as_ref)
+        .filter(|c| {
+            [
+                "isolate",
+                "drills",
+                "route",
+                "mask",
+                "silk",
+                "rubout-area",
+                "preview",
+            ]
+            .contains(c)
+        })
+        .map(|_| "--replace")
+}
+
 const HEAD: &str = "id,name,kind,diameter_mm,flutes,length_mm,tip_angle_deg,shank_mm,material,hours,meters,holes,max_hours,max_holes";
 const SAMPLE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/examples/sample.gtl");
 const CRIB: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/examples/crib.csv");
@@ -20,6 +39,7 @@ fn tmp(name: &str) -> String {
 fn run(args: &[&str]) -> (bool, String, String) {
     let out = Command::new(env!("CARGO_BIN_EXE_eh3d-isocam"))
         .args(args)
+        .args(again(args))
         .output()
         .expect("the program runs");
     (

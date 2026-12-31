@@ -807,6 +807,30 @@ impl App {
         }
     }
 
+    /// Asks before a file that is there is written over.
+    fn overwrite_window(&mut self, ctx: &egui::Context) {
+        let Some((_, path)) = &self.win.overwrite else {
+            return;
+        };
+        let lang = self.win.lang;
+        let line = Status::Exists(crate::board::file_name(path)).text(lang);
+        let (mut write, mut cancel) = (false, false);
+        let answer = egui::Modal::new(egui::Id::unique("confirm_overwrite")).show(ctx, |ui| {
+            ui.set_max_width(420.0);
+            ui.colored_label(DANGER, line.as_str());
+            ui.add_space(8.0);
+            ui.horizontal(|ui| {
+                write = ui.button(S::Write.tr(lang.code())).clicked();
+                cancel = ui.button(Msg::Cancel.tr(lang)).clicked();
+            });
+        });
+        if write {
+            self.win.confirm_overwrite();
+        } else if cancel || answer.should_close() {
+            self.win.cancel_overwrite();
+        }
+    }
+
     /// Asks for the number format of a drill file that does not declare it. No format is marked: only a click on one chooses it.
     fn format_window(&mut self, ctx: &egui::Context) {
         let Some(file) = &self.win.format_ask else {
@@ -1091,6 +1115,7 @@ impl eframe::App for App {
         self.dialog_window(&ctx);
         self.tool_preview_window(&ctx);
         self.confirm_window(&ctx);
+        self.overwrite_window(&ctx);
         self.changed_window(&ctx);
         self.format_window(&ctx);
         self.dry_run_window(&ctx);

@@ -16,6 +16,25 @@ use eh3d_parser_gcode::{interpret, parse, Dialect, Motion};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+/// The flag that lets a command write over what an earlier run of the tests left.
+fn again<S: AsRef<str>>(args: &[S]) -> Option<&'static str> {
+    args.first()
+        .map(AsRef::as_ref)
+        .filter(|c| {
+            [
+                "isolate",
+                "drills",
+                "route",
+                "mask",
+                "silk",
+                "rubout-area",
+                "preview",
+            ]
+            .contains(c)
+        })
+        .map(|_| "--replace")
+}
+
 const BIN: &str = env!("CARGO_BIN_EXE_eh3d-isocam");
 
 fn root() -> PathBuf {
@@ -32,6 +51,7 @@ fn dir(tag: &str) -> PathBuf {
 fn run(args: &[&str]) -> (bool, String, String) {
     let out = Command::new(BIN)
         .args(args)
+        .args(again(args))
         .current_dir(root())
         .output()
         .expect("the program runs");
