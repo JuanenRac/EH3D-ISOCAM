@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.3.4] - One origin for all that is cut and safer outputs
+
 ### Before updating
 
 - The command line writes over a file that is there only with `--replace`, and refuses an output name of a kind it does not write. Not tried on a machine.
