@@ -434,6 +434,8 @@ impl DrillUnits {
 #[derive(Debug, Clone, PartialEq)]
 pub enum Status {
     Ready,
+    /// A configuration file was read: its settings are the ones of the window now.
+    SettingsOpened(String),
     Opened {
         name: String,
         shapes: usize,
@@ -559,6 +561,7 @@ impl Status {
             }
             Status::Exported { file } => fill(Msg::Exported.tr(lang), &[file.as_str()]),
             Status::Exists(file) => fill(Msg::OverwriteAsk.tr(lang), &[file.as_str()]),
+            Status::SettingsOpened(file) => fill(Msg::SettingsOpened.tr(lang), &[file.as_str()]),
             Status::NoLayer => Msg::NoLayer.tr(lang).to_string(),
             Status::Failed(why) => fill(
                 Msg::Failed.tr(lang),
@@ -644,6 +647,7 @@ impl Status {
             | Status::HolesOpened { .. }
             | Status::MaskOpened { .. }
             | Status::MarksLoaded(_)
+            | Status::SettingsOpened(_)
             | Status::ProjectOpened { .. }
             | Status::ProjectSaved { .. } => false,
             Status::Simulated { findings, .. } => *findings > 0,
@@ -1652,10 +1656,46 @@ impl Window {
         true
     }
 
+    /// Reads a configuration file, the same as `--config` of the command line: its settings become the parameters of the window.
+    pub fn open_settings(&mut self, path: &Path) -> bool {
+        let settings = board::read_text(path, &self.base).and_then(|text| {
+            Settings::parse(&text).map_err(|why| format!("{}: {why}", path.display()))
+        });
+        let settings = match settings {
+            Ok(s) => s,
+            Err(why) => {
+                self.status = Status::Failed(why);
+                return false;
+            }
+        };
+        self.fields = default_fields(&settings);
+        self.mirror = settings.mirror;
+        self.plot_outline = settings.plot_outline;
+        self.base = settings;
+        self.stale = true;
+        self.notes.clear();
+        // a drill file is read by the settings (its number format): it is read again
+        if let Some(drills) = self.drills.as_ref().map(|d| d.path.clone()) {
+            if !self.open_drills(&drills) {
+                self.drills = None;
+                return false;
+            }
+        }
+        let name = path.file_name().map_or_else(
+            || path.display().to_string(),
+            |n| n.to_string_lossy().into_owned(),
+        );
+        self.settle(Status::SettingsOpened(name));
+        true
+    }
+
     /// Opens a file by what it is: a drill file, an outline (a DXF drawing, a plot file or an outline layer) or else a copper layer.
     pub fn open_dropped(&mut self, path: &Path) -> bool {
         if suite::is_project(path) {
             return self.open_project(path);
+        }
+        if board::extension(path).eq_ignore_ascii_case("cfg") {
+            return self.open_settings(path);
         }
         let text = match board::read_text(path, &self.base) {
             Ok(t) => t,

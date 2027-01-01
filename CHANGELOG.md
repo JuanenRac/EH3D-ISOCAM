@@ -4,6 +4,11 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Settings in the window:** a configuration file (`.cfg`) dropped on the window, or given to it to open, sets its parameters and the settings that have no box, as `--config` does. Before, the window always worked from the factory settings.
+- **The cut round the outline in a plot (`plot_outline`)** now follows the rules of `route`: it leaves the bridges of the settings (`tab_count`), cuts the cutouts before the outside of the board, and nothing is written when a cutout is narrower than the routing tool. Before, it cut the board right round and left such a cutout out without a word. Not tried on a machine.
+
 ## [0.3.4] - One origin for all that is cut and safer outputs
 
 ### Before updating

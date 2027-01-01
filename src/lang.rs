@@ -191,10 +191,11 @@ pub enum Msg {
     OverwriteAsk,
     OutputKind,
     NotePlotMoved,
+    SettingsOpened,
 }
 
 impl Msg {
-    pub const ALL: [Msg; 181] = [
+    pub const ALL: [Msg; 182] = [
         Msg::Open,
         Msg::Export,
         Msg::Compute,
@@ -376,6 +377,7 @@ impl Msg {
         Msg::OverwriteAsk,
         Msg::OutputKind,
         Msg::NotePlotMoved,
+        Msg::SettingsOpened,
     ];
 
     /// The words in the order English, Spanish, German, French, Italian, Japanese, Chinese, Portuguese.
@@ -2190,6 +2192,16 @@ impl Msg {
                 "この基板のプロットは、座標が負にならないように X 方向に {0} mm、Y 方向に {1} mm 移動します。穴あけファイル、外形ファイル、G コードは移動しません",
                 "此电路板的绘图文件在 X 方向移动 {0} mm、在 Y 方向移动 {1} mm，使坐标不为负；钻孔文件、外形文件和 G 代码不移动",
                 "os plots desta placa são deslocados {0} mm em X e {1} mm em Y para que não haja coordenadas negativas; os ficheiros de furação e de contorno e o G-code não são deslocados",
+            ],
+            Msg::SettingsOpened => [
+                "Settings read from {0}",
+                "Ajustes leídos de {0}",
+                "Einstellungen aus {0} gelesen",
+                "Réglages lus dans {0}",
+                "Impostazioni lette da {0}",
+                "{0} から設定を読み込みました",
+                "已从 {0} 读取设置",
+                "Definições lidas de {0}",
             ],
         }
     }
