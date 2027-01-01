@@ -458,12 +458,17 @@ fn flag(key: &str, v: &str) -> Result<bool, String> {
 
 impl Settings {
     /// How these settings say a layer is turned into shapes.
+    // the library of the pinned version has only the four fields written here, a newer one has more: the
+    // rest from the default is needed with the newer one and useless with the pinned one
+    #[allow(clippy::needless_update)]
     pub fn compose(&self) -> Compose {
         Compose {
             enabled: self.compose_layers,
             max_repeated: self.step_repeat_max_commands,
             max_items: self.compose_max_items,
             max_cuts: self.compose_max_cuts,
+            // limits with no key of their own keep the value of the library
+            ..Compose::default()
         }
     }
 
