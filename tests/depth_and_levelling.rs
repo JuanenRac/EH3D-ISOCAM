@@ -122,7 +122,7 @@ fn the_levels_go_down_by_the_step_and_end_at_the_whole_depth() {
 #[test]
 fn with_no_step_the_program_is_the_one_of_a_single_plunge() {
     let g = write(&square(), &Job::default());
-    let want = "G21\nG90\nG0 Z2\nM3 S24000\n(pass 1 at 0 mm from the copper, 1 paths)\nG0 X0 Y0\nG1 Z-0.06 F60\nG1 X5 Y0 F300\nG1 X5 Y5\nG1 X0 Y5\nG1 X0 Y0\nG0 Z2\nM5\nM2\n";
+    let want = "G21\nG90\nG0 Z2\nM3 S24000\n(first tool: 0.2 mm)\n(pass 1 at 0 mm from the copper, 1 paths)\nG0 X0 Y0\nG1 Z-0.06 F60\nG1 X5 Y0 F300\nG1 X5 Y5\nG1 X0 Y5\nG1 X0 Y0\nG0 Z2\nM5\nM2\n";
     assert_eq!(g, want);
 }
 

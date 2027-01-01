@@ -429,7 +429,7 @@ fn a_plot_of_the_isolation_outside_the_table_is_refused() {
 }
 
 #[test]
-fn the_window_says_what_a_forced_program_breaks_and_refuses_holes_outside_the_table() {
+fn the_window_says_what_a_forced_program_breaks_and_forces_holes_only_when_told() {
     use eh3d_isocam::lang::Lang;
     use eh3d_isocam::window::{Status, Window};
     let d = dir("window");
@@ -462,12 +462,22 @@ fn the_window_says_what_a_forced_program_breaks_and_refuses_holes_outside_the_ta
     let holes = d.join("board.drl");
     std::fs::write(&holes, "M48\nMETRIC,TZ\nT01C0.8\n%\nT01\nX20.0Y2.0\nM30\n").unwrap();
     assert!(w.open_drills(&holes), "{:?}", w.status);
+    w.set_force(false);
     assert!(!w.export_drills(&d.join("holes.ncd")));
     assert!(!d.join("holes.ncd").exists());
     assert!(
         matches!(&w.status, Status::Failed(why) if why.contains("outside the table")),
         "{:?}",
         w.status
+    );
+    // "Write anyway" writes them and says what they break
+    w.set_force(true);
+    w.notes.clear();
+    assert!(w.export_drills(&d.join("holes.ncd")), "{:?}", w.status);
+    assert!(
+        w.notes.iter().any(|n| n.contains("outside the table")),
+        "{:?}",
+        w.notes
     );
     let _ = std::fs::remove_dir_all(&d);
 }

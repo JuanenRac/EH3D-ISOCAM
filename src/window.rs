@@ -2270,7 +2270,7 @@ impl Window {
                 outside => {
                     let written = self.write_out(out, job.text);
                     let mut notes: Vec<String> = outside.into_iter().collect();
-                    notes.extend(self.plot_moved(&settings, &whole));
+                    notes.extend(self.plot_moved(&settings, &whole).filter(|_| plot));
                     if written && !notes.is_empty() {
                         self.notes = notes;
                     }
@@ -2343,7 +2343,7 @@ impl Window {
             return false;
         }
         let mut notes: Vec<String> = job.outside_table.iter().cloned().collect();
-        notes.extend(self.plot_moved(&settings, &whole));
+        notes.extend(self.plot_moved(&settings, &whole).filter(|_| plot));
         let at_corners = job.tabs.corner_bridges;
         if at_corners > 0 {
             notes.push(fill(
