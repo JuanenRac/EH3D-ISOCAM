@@ -445,7 +445,7 @@ fn the_command_line_writes_dxf_plots_of_holes_and_clipped_fills() {
     let exe = env!("CARGO_BIN_EXE_eh3d-isocam");
     let dxf_path = format!("{dir}/kinds_out.dxf");
     let o = Command::new(exe)
-        .args(["isolate", sample, &dxf_path])
+        .args(["isolate", sample, &dxf_path, "--replace"])
         .output()
         .unwrap();
     assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
@@ -458,6 +458,7 @@ fn the_command_line_writes_dxf_plots_of_holes_and_clipped_fills() {
     let o = Command::new(exe)
         .args([
             "drills",
+            "--replace",
             &drl,
             &plt,
             "--hpgl-pen-map",
@@ -478,6 +479,7 @@ fn the_command_line_writes_dxf_plots_of_holes_and_clipped_fills() {
     let o = Command::new(exe)
         .args([
             "rubout-area",
+            "--replace",
             &nc,
             sample,
             "--area",
@@ -493,6 +495,7 @@ fn the_command_line_writes_dxf_plots_of_holes_and_clipped_fills() {
     let o = Command::new(exe)
         .args([
             "rubout-area",
+            "--replace",
             &boxed,
             "--area",
             "0,0,18,18",

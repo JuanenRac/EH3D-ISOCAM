@@ -448,6 +448,8 @@ pub enum Status {
     Exported {
         file: String,
     },
+    /// The file to write is there already and the person has not said to write over it.
+    Exists(String),
     NoLayer,
     Failed(String),
     Gaps(usize),
@@ -556,6 +558,7 @@ impl Status {
                 )
             }
             Status::Exported { file } => fill(Msg::Exported.tr(lang), &[file.as_str()]),
+            Status::Exists(file) => fill(Msg::OverwriteAsk.tr(lang), &[file.as_str()]),
             Status::NoLayer => Msg::NoLayer.tr(lang).to_string(),
             Status::Failed(why) => fill(
                 Msg::Failed.tr(lang),
@@ -722,6 +725,8 @@ pub struct Window {
     pub fields: Vec<Field>,
     /// Write although the tool does not fit between pieces of copper or the layer has copper that is not drawn.
     pub force: bool,
+    /// The job and the file that wait for a yes because the file is there already.
+    pub overwrite: Option<(Job, PathBuf)>,
     pub layer: Option<Layer>,
     /// The holes of a drill file.
     pub drills: Option<DrillFile>,
@@ -793,6 +798,7 @@ impl Window {
             lang,
             fields: default_fields(&base),
             force: false,
+            overwrite: None,
             layer: None,
             drills: None,
             outline: None,
@@ -1708,8 +1714,36 @@ impl Window {
         self.settle(Status::Ready);
     }
 
-    /// Does what a window of files was asked for with the file the person chose.
+    /// Does what a window of files was asked for with the file the person chose. A file that is there is written over only after the person says so
+    /// ([`Window::confirm_overwrite`]).
     pub fn run_job(&mut self, job: Job, path: &Path) -> bool {
+        let writes = matches!(
+            job,
+            Job::ExportPaths | Job::ExportDrills | Job::ExportRoute | Job::ExportMask
+        );
+        if writes && path.is_file() && self.output_allowed(path) {
+            self.status = Status::Exists(board::file_name(path));
+            self.overwrite = Some((job, path.to_path_buf()));
+            return true;
+        }
+        self.do_job(job, path)
+    }
+
+    /// The person said yes to writing over the file that was asked about.
+    pub fn confirm_overwrite(&mut self) -> bool {
+        match self.overwrite.take() {
+            Some((job, path)) => self.do_job(job, &path),
+            None => false,
+        }
+    }
+
+    /// The person said no: nothing is written.
+    pub fn cancel_overwrite(&mut self) {
+        self.overwrite = None;
+        self.status = Status::Ready;
+    }
+
+    fn do_job(&mut self, job: Job, path: &Path) -> bool {
         match job {
             Job::OpenLayer => self.open(path),
             Job::OpenDrills => self.open_drills(path),
@@ -1980,6 +2014,16 @@ impl Window {
         if !self.output_allowed(out) {
             return false;
         }
+        const KINDS: [&str; 11] = [
+            "nc", "ngc", "gcode", "gc", "tap", "cnc", "dxf", "plt", "hpgl", "hp", "hgl",
+        ];
+        if !KINDS.contains(&board::extension(out).as_str()) {
+            self.status = Status::Failed(fill(
+                Msg::OutputKind.tr(self.lang),
+                &[board::file_name(out).as_str(), KINDS.join(", ").as_str()],
+            ));
+            return false;
+        }
         if let Some(block) = self.blocker() {
             self.status = block;
             return false;
@@ -2003,13 +2047,23 @@ impl Window {
         }
     }
 
+    /// What to tell when the plots of this board are moved: the other files of the same board stay where they are.
+    fn plot_moved(&self, s: &Settings, whole: &eh3d_gerberviewer::scene::Bounds) -> Option<String> {
+        board::plot_shift(s, whole).map(|(x, y)| {
+            fill(
+                Msg::NotePlotMoved.tr(self.lang),
+                &[format!("{x:.3}").as_str(), format!("{y:.3}").as_str()],
+            )
+        })
+    }
+
     /// The text of the file of the paths for its name.
     fn render_paths(&self, s: &Settings, out: &Path) -> Result<(String, Vec<String>), String> {
         let Some(layer) = &self.layer else {
             return Err(String::new());
         };
         match board::extension(out).as_str() {
-            "plt" => {
+            "plt" | "hpgl" | "hp" | "hgl" => {
                 let (laid, whole) = self.lay_all(s)?;
                 let mut warnings = Vec::new();
                 if let Some(why) =
@@ -2021,6 +2075,7 @@ impl Window {
                     warnings.push(why);
                 }
                 let text = board::isolation_plot(&self.passes, s, &whole, &laid.outline)?;
+                warnings.extend(self.plot_moved(s, &whole));
                 Ok((text, warnings))
             }
             "dxf" => {
@@ -2202,14 +2257,25 @@ impl Window {
                 return false;
             }
         };
-        let plot = board::extension(out) == "plt";
+        let plot = matches!(
+            board::extension(out).as_str(),
+            "plt" | "hpgl" | "hp" | "hgl"
+        );
         match board::drills_job(laid.holes, &whole, &settings, self.align, plot) {
             Ok(job) => match job.outside_table {
-                Some(why) => {
+                Some(why) if !self.force => {
                     self.status = Status::Failed(why);
                     false
                 }
-                None => self.write_out(out, job.text),
+                outside => {
+                    let written = self.write_out(out, job.text);
+                    let mut notes: Vec<String> = outside.into_iter().collect();
+                    notes.extend(self.plot_moved(&settings, &whole).filter(|_| plot));
+                    if written && !notes.is_empty() {
+                        self.notes = notes;
+                    }
+                    written
+                }
             },
             Err(why) => {
                 self.status = Status::Failed(why);
@@ -2245,7 +2311,10 @@ impl Window {
                 return false;
             }
         };
-        let plot = board::extension(out) == "plt";
+        let plot = matches!(
+            board::extension(out).as_str(),
+            "plt" | "hpgl" | "hp" | "hgl"
+        );
         let job = match board::route_job(&laid.outline, &whole, &settings, plot) {
             Ok(j) => j,
             Err(why) => {
@@ -2265,15 +2334,16 @@ impl Window {
                 return false;
             }
         }
-        if let Some(why) = job.outside_table {
-            self.status = Status::Failed(why);
+        if let Some(why) = job.outside_table.as_ref().filter(|_| !self.force) {
+            self.status = Status::Failed(why.clone());
             return false;
         }
         let loose = job.tabs.paths_left_closed;
         if !self.write_out(out, job.text) {
             return false;
         }
-        let mut notes = Vec::new();
+        let mut notes: Vec<String> = job.outside_table.iter().cloned().collect();
+        notes.extend(self.plot_moved(&settings, &whole).filter(|_| plot));
         let at_corners = job.tabs.corner_bridges;
         if at_corners > 0 {
             notes.push(fill(

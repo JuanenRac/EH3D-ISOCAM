@@ -307,8 +307,17 @@ pub fn plot_origin(s: &Settings, whole: &Bounds) -> Option<(f64, f64)> {
     .map(|p| t.apply(p));
     let min_x = corners.iter().map(|p| p.0).fold(f64::INFINITY, f64::min);
     let min_y = corners.iter().map(|p| p.1).fold(f64::INFINITY, f64::min);
-    let m = s.hpgl_margin_mm;
-    Some((min_x - m, min_y - m))
+    // the cut round the board runs half its tool outside the board
+    let m = s.hpgl_margin_mm.max(s.route_tool_mm / 2.0);
+    // a board that is moved anyway makes room as well for the holes that hold it when it is turned over, which are outside it
+    let side = |edge: f64| {
+        if edge - m < 0.0 {
+            edge - m.max(s.alignment_margin_mm)
+        } else {
+            edge - m
+        }
+    };
+    Some((side(min_x), side(min_y)))
 }
 
 /// How far the plots of a job are moved so that no coordinate is negative, in mm; `None` when they stay where the drill file has them.
@@ -319,6 +328,17 @@ pub fn plot_shift(s: &Settings, whole: &Bounds) -> Option<(f64, f64)> {
     let (x, y) = plot_origin(s, whole)?;
     let (dx, dy) = ((-x).max(0.0), (-y).max(0.0));
     (dx > 0.0 || dy > 0.0).then_some((dx, dy))
+}
+
+/// The passes where a plot puts them.
+fn shifted(passes: &[Pass], (dx, dy): (f64, f64)) -> Vec<Pass> {
+    let mut moved = passes.to_vec();
+    for p in &mut moved {
+        for q in p.paths.iter_mut().chain(p.open.iter_mut()).flatten() {
+            *q = (q.0 + dx, q.1 + dy);
+        }
+    }
+    moved
 }
 
 /// How a plot is written, from the settings.
@@ -553,6 +573,9 @@ pub fn plot_outside_table(
     if s.plot_outline && !outline.is_empty() {
         all.push(plot_cut(s, whole, outline)?);
     }
+    if let Some(by) = plot_shift(s, whole) {
+        all = shifted(&all, by);
+    }
     Ok(check_passes(&all, &limits).err())
 }
 
@@ -663,7 +686,15 @@ pub fn drills_job(
         holes = order_holes(&holes, start, s.drill_order);
     }
     let travel_mm = drill_travel_mm(&holes, start);
-    let outside_table = check_holes(&holes, &s.machine_limits()).err();
+    // the table is checked where the file puts the holes: a plot is moved
+    let mut placed = holes.clone();
+    if let Some((dx, dy)) = plot.then(|| plot_shift(s, whole)).flatten() {
+        for h in &mut placed {
+            h.x_mm += dx;
+            h.y_mm += dy;
+        }
+    }
+    let outside_table = check_holes(&placed, &s.machine_limits()).err();
     let text = if plot {
         finish_plot(
             s,
@@ -767,7 +798,11 @@ pub fn route_job(
     if !t.is_identity() {
         apply_to_passes(&mut passes, &t)?;
     }
-    let outside_table = check_passes(&passes, &s.machine_limits()).err();
+    let outside_table = match plot.then(|| plot_shift(s, whole)).flatten() {
+        Some(by) => check_passes(&shifted(&passes, by), &s.machine_limits()),
+        None => check_passes(&passes, &s.machine_limits()),
+    }
+    .err();
     let order = s.order();
     let text = if plot {
         let mut opts = plot_options(s, whole);

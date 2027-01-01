@@ -16,6 +16,25 @@ use eh3d_isocam::window::Window;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+/// The flag that lets a command write over what an earlier run of the tests left.
+fn again<S: AsRef<str>>(args: &[S]) -> Option<&'static str> {
+    args.first()
+        .map(AsRef::as_ref)
+        .filter(|c| {
+            [
+                "isolate",
+                "drills",
+                "route",
+                "mask",
+                "silk",
+                "rubout-area",
+                "preview",
+            ]
+            .contains(c)
+        })
+        .map(|_| "--replace")
+}
+
 const BIN: &str = env!("CARGO_BIN_EXE_eh3d-isocam");
 
 fn root() -> PathBuf {
@@ -33,6 +52,7 @@ fn dir(tag: &str) -> PathBuf {
 fn run(args: &[&str]) -> (bool, String, String) {
     let out = Command::new(BIN)
         .args(args)
+        .args(again(args))
         .current_dir(root())
         .output()
         .expect("the program runs");
@@ -256,8 +276,8 @@ fn a_plot_nearer_to_zero_than_the_margin_is_moved_and_said_so() {
     let outline = d.join("o.gko");
     outline_layer(&outline, 0, 20);
     let (b, said) = route_plot(&outline, &d.join("a.plt"), &[]);
-    // moved by the margin of 1 mm, so that the tool outside the board stays on positive coordinates
-    assert!(close(b.0, 0.5) && close(b.1, 0.5), "{b:?}");
+    // a board that has to move makes room for the alignment holes (5 mm); the tool runs 0.5 mm outside the board
+    assert!(close(b.0, 4.5) && close(b.1, 4.5), "{b:?}");
     assert!(said.contains("the plot is moved"), "{said}");
     let (b, said) = route_plot(&outline, &d.join("b.plt"), &["--hpgl-shift-negative", "no"]);
     assert!(close(b.0, -0.5) && close(b.1, -0.5), "{b:?}");
@@ -383,11 +403,11 @@ fn with_no_outline_the_plots_of_one_board_keep_one_origin() {
         &["--with-layer", &copper],
         &["drills", &drills],
     );
-    // the union starts at -5.4 and the margin is 1 mm: everything moves 6.4 mm
+    // the union starts at -5.4 and a board that moves keeps 5 mm for the alignment holes: everything moves 10.4 mm
     let b = plotter::parse(&iso).bounds_mm().unwrap();
-    assert!(close((b.0 + b.2) / 2.0, 26.4), "{b:?}");
+    assert!(close((b.0 + b.2) / 2.0, 30.4), "{b:?}");
     let flat: String = holes.split_whitespace().collect();
-    assert!(flat.contains("56,") && flat.contains("1856,"), "{holes}");
+    assert!(flat.contains("216,") && flat.contains("2016,"), "{holes}");
     let _ = std::fs::remove_dir_all(&d);
 }
 

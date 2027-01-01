@@ -17,6 +17,25 @@ use eh3d_isocam::lang::Lang;
 use eh3d_isocam::order::{arrange, is_clockwise, Cut, Order};
 use eh3d_isocam::window::Window;
 
+/// The flag that lets a command write over what an earlier run of the tests left.
+fn again<S: AsRef<str>>(args: &[S]) -> Option<&'static str> {
+    args.first()
+        .map(AsRef::as_ref)
+        .filter(|c| {
+            [
+                "isolate",
+                "drills",
+                "route",
+                "mask",
+                "silk",
+                "rubout-area",
+                "preview",
+            ]
+            .contains(c)
+        })
+        .map(|_| "--replace")
+}
+
 fn hole(tool: u8, x: f64, y: f64, d: f64) -> Hole {
     Hole {
         tool,
@@ -644,6 +663,7 @@ fn the_drill_file_says_that_its_coordinates_are_whole_mils_and_still_reads_back(
 fn run_cli(args: &[&str]) -> (bool, String, String) {
     let out = std::process::Command::new(env!("CARGO_BIN_EXE_eh3d-isocam"))
         .args(args)
+        .args(again(args))
         .output()
         .expect("the program runs");
     (

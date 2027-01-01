@@ -17,6 +17,25 @@ use eh3d_isocam::units::Unit;
 use std::path::PathBuf;
 use std::process::Command;
 
+/// The flag that lets a command write over what an earlier run of the tests left.
+fn again<S: AsRef<str>>(args: &[S]) -> Option<&'static str> {
+    args.first()
+        .map(AsRef::as_ref)
+        .filter(|c| {
+            [
+                "isolate",
+                "drills",
+                "route",
+                "mask",
+                "silk",
+                "rubout-area",
+                "preview",
+            ]
+            .contains(c)
+        })
+        .map(|_| "--replace")
+}
+
 const BIN: &str = env!("CARGO_BIN_EXE_eh3d-isocam");
 
 fn root() -> PathBuf {
@@ -308,6 +327,7 @@ fn the_command_line_writes_arcs_and_says_what_it_saved() {
         args.extend_from_slice(extra);
         Command::new(BIN)
             .args(&args)
+            .args(again(&args))
             .current_dir(root())
             .env("LC_ALL", "en_GB.UTF-8")
             .output()

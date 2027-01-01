@@ -16,6 +16,25 @@ use eh3d_isocam::order::Order;
 use eh3d_isocam::transform::{lay_out, Axis, Board, Layout};
 use std::process::Command;
 
+/// The flag that lets a command write over what an earlier run of the tests left.
+fn again<S: AsRef<str>>(args: &[S]) -> Option<&'static str> {
+    args.first()
+        .map(AsRef::as_ref)
+        .filter(|c| {
+            [
+                "isolate",
+                "drills",
+                "route",
+                "mask",
+                "silk",
+                "rubout-area",
+                "preview",
+            ]
+            .contains(c)
+        })
+        .map(|_| "--replace")
+}
+
 fn hole(tool: u8, x_mil: f64, y_mil: f64, d: f64) -> Hole {
     Hole {
         tool,
@@ -233,6 +252,7 @@ fn isolate_puts_the_cut_round_the_outline_last_and_keeps_the_origin() {
         args.extend_from_slice(extra);
         let done = Command::new(env!("CARGO_BIN_EXE_eh3d-isocam"))
             .args(&args)
+            .args(again(&args))
             .output()
             .unwrap();
         (

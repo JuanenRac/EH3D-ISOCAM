@@ -4,6 +4,24 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Before updating
+
+- The command line writes over a file that is there only with `--replace`, and refuses an output name of a kind it does not write. Not tried on a machine.
+
+### Fixed
+
+- **One origin holds all that is cut:** the move that keeps plot coordinates positive now leaves room for half of the routing tool and, on a board that is moved, for the alignment holes. A plot that would still have a negative coordinate is refused.
+- **The table of the machine is checked where a plot puts the work**, after that move.
+- **The window asks before it writes over a file**, and says by how much a plot is moved, as the drill file is not.
+- **`--replace`** is needed on the command line to write over a file.
+- **Output names** with an extension that is not written are refused; `.hpgl`, `.hp` and `.hgl` give a plot like `.plt`.
+- **After a tool change the tool is lifted before the spindle starts**, and the first tool is named in the program.
+- **Two drill diameters on one pen** of a plot of holes are refused.
+- **`rubout-area` with rings** counts the rings it wrote.
+- **"Write anyway" in the window** also writes drills and the cut round the board that leave the table.
+- **The size limit of the command line** is `max_input_mb` (64 MiB) unless `--max-bytes` is given.
+- **The README** no longer promises macOS packages or says there is no silkscreen, and gives the maturity of the manifest.
+
 ## [0.3.3] - Outputs that would short or break the board are refused
 
 ### Before updating

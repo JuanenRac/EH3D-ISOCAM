@@ -69,6 +69,16 @@ fn units(v: f64, per_mm: f64) -> i64 {
     (v * per_mm).round() as i64
 }
 
+/// Refuses a plot that would still have a negative coordinate after being moved with the job.
+fn not_negative((x, y): (f64, f64), per_mm: f64) -> Result<(), String> {
+    if (x.is_finite() && units(x, per_mm) < 0) || (y.is_finite() && units(y, per_mm) < 0) {
+        return Err(format!(
+            "the plot would still have a negative coordinate ({x:.3}, {y:.3}) after the move that the whole board shares: raise hpgl_margin_mm for every output of this board, or set hpgl_shift_negative = no"
+        ));
+    }
+    Ok(())
+}
+
 /// The passes as HP-GL, one pen for each pass, in the default order (the path whose first point is nearest next). Coordinates may not be negative in a plot file, so the paths
 /// are moved when they are.
 pub fn write(passes: &[Pass]) -> Result<String, String> {
@@ -225,6 +235,7 @@ pub fn write_opts(
             crate::arcs::MAX_TOLERANCE_MM
         ));
     }
+    let lowest = (min_x, min_y);
     let (min_x, min_y) = opts.origin.unwrap_or((min_x, min_y));
     let (dx, dy) = if opts.keep_negative {
         (0.0, 0.0)
@@ -234,6 +245,9 @@ pub fn write_opts(
             if min_y < 0.0 { -min_y } else { 0.0 },
         )
     };
+    if !opts.keep_negative && opts.origin.is_some() {
+        not_negative((lowest.0 + dx, lowest.1 + dy), per_mm)?;
+    }
     let mut s = String::from("IN;\n");
     let mut at = order.start;
     let mut pen = 0;
@@ -461,6 +475,7 @@ pub fn write_holes_scaled(
     let pens = pens_for(&tools, map)?;
     let min_x = holes.iter().map(|h| h.x_mm).fold(f64::INFINITY, f64::min);
     let min_y = holes.iter().map(|h| h.y_mm).fold(f64::INFINITY, f64::min);
+    let (lowest_x, lowest_y) = (min_x, min_y);
     let (min_x, min_y) = origin.unwrap_or((min_x, min_y));
     let (dx, dy) = if keep_negative {
         (0.0, 0.0)
@@ -470,6 +485,23 @@ pub fn write_holes_scaled(
             if min_y < 0.0 { -min_y } else { 0.0 },
         )
     };
+    if !keep_negative {
+        not_negative((lowest_x + dx, lowest_y + dy), per_mm)?;
+    }
+    // the pen is the drill the machine takes: two widths on one pen would be drilled with one of them
+    let mut width_of: std::collections::BTreeMap<u8, (u8, f64)> = Default::default();
+    for h in holes {
+        let Some(&(_, pen)) = pens.iter().find(|(t, _)| *t == h.tool) else {
+            continue;
+        };
+        let (first, width) = *width_of.entry(pen).or_insert((h.tool, h.diameter_mm));
+        if (width - h.diameter_mm).abs() > 0.005 {
+            return Err(format!(
+                "drill tools {first} ({width} mm) and {} ({} mm) share pen {pen}: give each diameter a pen of its own in hpgl_pen_map",
+                h.tool, h.diameter_mm
+            ));
+        }
+    }
     let mut order: Vec<(u8, u8)> = pens.clone();
     order.sort_by_key(|(_, p)| *p);
     let mut s = String::from("IN;\n");

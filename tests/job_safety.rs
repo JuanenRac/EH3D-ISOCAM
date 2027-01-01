@@ -11,6 +11,25 @@ use eh3d_isocam::machine::Profile;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+/// The flag that lets a command write over what an earlier run of the tests left.
+fn again<S: AsRef<str>>(args: &[S]) -> Option<&'static str> {
+    args.first()
+        .map(AsRef::as_ref)
+        .filter(|c| {
+            [
+                "isolate",
+                "drills",
+                "route",
+                "mask",
+                "silk",
+                "rubout-area",
+                "preview",
+            ]
+            .contains(c)
+        })
+        .map(|_| "--replace")
+}
+
 const BIN: &str = env!("CARGO_BIN_EXE_eh3d-isocam");
 
 fn root() -> PathBuf {
@@ -29,6 +48,7 @@ fn dir(tag: &str) -> PathBuf {
 fn run(args: &[&str]) -> (bool, String, String) {
     let out = Command::new(BIN)
         .args(args)
+        .args(again(args))
         .current_dir(root())
         .output()
         .expect("the program runs");
@@ -232,6 +252,7 @@ fn the_settings_file_of_the_example_has_the_machine_keys() {
 fn run_in(lang: &str, args: &[&str]) -> (bool, String, String) {
     let out = Command::new(BIN)
         .args(args)
+        .args(again(args))
         .env("LC_ALL", lang)
         .current_dir(root())
         .output()
@@ -408,7 +429,7 @@ fn a_plot_of_the_isolation_outside_the_table_is_refused() {
 }
 
 #[test]
-fn the_window_says_what_a_forced_program_breaks_and_refuses_holes_outside_the_table() {
+fn the_window_says_what_a_forced_program_breaks_and_forces_holes_only_when_told() {
     use eh3d_isocam::lang::Lang;
     use eh3d_isocam::window::{Status, Window};
     let d = dir("window");
@@ -441,12 +462,22 @@ fn the_window_says_what_a_forced_program_breaks_and_refuses_holes_outside_the_ta
     let holes = d.join("board.drl");
     std::fs::write(&holes, "M48\nMETRIC,TZ\nT01C0.8\n%\nT01\nX20.0Y2.0\nM30\n").unwrap();
     assert!(w.open_drills(&holes), "{:?}", w.status);
+    w.set_force(false);
     assert!(!w.export_drills(&d.join("holes.ncd")));
     assert!(!d.join("holes.ncd").exists());
     assert!(
         matches!(&w.status, Status::Failed(why) if why.contains("outside the table")),
         "{:?}",
         w.status
+    );
+    // "Write anyway" writes them and says what they break
+    w.set_force(true);
+    w.notes.clear();
+    assert!(w.export_drills(&d.join("holes.ncd")), "{:?}", w.status);
+    assert!(
+        w.notes.iter().any(|n| n.contains("outside the table")),
+        "{:?}",
+        w.notes
     );
     let _ = std::fs::remove_dir_all(&d);
 }
