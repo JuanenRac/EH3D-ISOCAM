@@ -464,6 +464,8 @@ impl Settings {
             max_repeated: self.step_repeat_max_commands,
             max_items: self.compose_max_items,
             max_cuts: self.compose_max_cuts,
+            // limits with no key of their own keep the value of the library
+            ..Compose::default()
         }
     }
 
