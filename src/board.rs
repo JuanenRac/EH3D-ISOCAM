@@ -542,20 +542,40 @@ impl ArcComparison {
     }
 }
 
-/// The cut round the outline that a plot of the isolation carries with `plot_outline`, laid out as the passes are.
-fn plot_cut(s: &Settings, whole: &Bounds, outline: &[Loop]) -> Result<Pass, String> {
+/// The cut round the outline that a plot of the isolation carries with `plot_outline`, as `route` cuts it: with the bridges of the settings, the cutouts first and the outside
+/// of the board last, laid out as the passes are. A cutout that the routing tool does not go into is refused, as it would be missing from the board.
+fn plot_cut(s: &Settings, whole: &Bounds, outline: &[Loop]) -> Result<Vec<Pass>, String> {
     let o = Outline {
         closed: shape_outline(outline, s).0,
         open: Vec::new(),
     };
     let mut cut = route_outline(&o, s.route_tool_mm, s.res_mm.min(s.route_tool_mm / 2.0))?;
+    let missed = missed_cutouts(&o.closed, &cut);
+    if let Some(&(x, y)) = missed.first() {
+        return Err(format!(
+            "plot_outline: {} cutout(s) of the outline are narrower than the routing tool of {} mm and would not be cut, the first near ({x:.3}, {y:.3}); use a narrower route_tool_mm or plot_outline = no",
+            missed.len(),
+            s.route_tool_mm
+        ));
+    }
+    if s.tab_count > 0 {
+        add_tabs_clear_of_corners(
+            &mut cut,
+            s.route_tool_mm,
+            &Tabs {
+                count: s.tab_count,
+                width_mm: s.tab_width_mm,
+                min_length_mm: s.tab_min_length_mm,
+            },
+            s.tab_corner_clearance_mm,
+        )?;
+    }
+    let mut cuts = inner_first(&cut, &o.closed);
     let (t, _) = s.transform(centre_of(whole))?;
     if !t.is_identity() {
-        let mut one = vec![cut];
-        apply_to_passes(&mut one, &t)?;
-        cut = one.remove(0);
+        apply_to_passes(&mut cuts, &t)?;
     }
-    Ok(cut)
+    Ok(cuts)
 }
 
 /// The first place where a plot of the isolation leaves the table of the machine, the cut round the outline of `plot_outline` included; None when it fits or no table is set.
@@ -571,7 +591,7 @@ pub fn plot_outside_table(
     }
     let mut all = passes.to_vec();
     if s.plot_outline && !outline.is_empty() {
-        all.push(plot_cut(s, whole, outline)?);
+        all.extend(plot_cut(s, whole, outline)?);
     }
     if let Some(by) = plot_shift(s, whole) {
         all = shifted(&all, by);
@@ -599,7 +619,7 @@ pub fn isolation_plot(
         if outline.is_empty() {
             return Err("plot_outline needs the outline of the board: give --outline FILE".into());
         }
-        let cut = plot_cut(s, whole, outline)?;
+        let cuts = plot_cut(s, whole, outline)?;
         // the pens of the passes as they would be, then the cut after them
         let usual = |k: usize, p: &Pass| match pens {
             PenBy::Pass => k + 1,
@@ -617,8 +637,8 @@ pub fn isolation_plot(
             0 => pen_of.iter().copied().max().unwrap_or(0) + 1,
             n => usize::from(n),
         };
-        pen_of.push(outline_pen);
-        all.push(cut);
+        pen_of.resize(pen_of.len() + cuts.len(), outline_pen);
+        all.extend(cuts);
         opts.pen_of_pass = pen_of;
     }
     finish_plot(s, write_opts(&all, &order, pens, &opts))
