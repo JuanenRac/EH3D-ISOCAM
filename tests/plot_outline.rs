@@ -17,10 +17,15 @@ fn outline(cutout_width: u32) -> String {
 }
 
 fn plot(name: &str, cutout_width: u32, tabs: &str) -> (bool, String, String) {
-    let dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("plot_outline_{name}"));
+    let dir =
+        std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("plot_outline_{name}"));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    let (layer, edge, out) = (dir.join("layer.gtl"), dir.join("edge.gko"), dir.join("out.plt"));
+    let (layer, edge, out) = (
+        dir.join("layer.gtl"),
+        dir.join("edge.gko"),
+        dir.join("out.plt"),
+    );
     std::fs::write(&layer, LAYER).unwrap();
     std::fs::write(&edge, outline(cutout_width)).unwrap();
     let done = Command::new(env!("CARGO_BIN_EXE_eh3d-isocam"))

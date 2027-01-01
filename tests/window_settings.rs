@@ -34,6 +34,10 @@ fn a_configuration_file_sets_the_parameters_of_the_window() {
 
     std::fs::write(&cfg, "no_such_key = 1\n").unwrap();
     assert!(!window.open_dropped(&cfg));
-    assert!(matches!(window.status, Status::Failed(_)), "{:?}", window.status);
+    assert!(
+        matches!(window.status, Status::Failed(_)),
+        "{:?}",
+        window.status
+    );
     assert_eq!(window.settings().unwrap().fine_tool_mm, 0.33);
 }
